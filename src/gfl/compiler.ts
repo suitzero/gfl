@@ -1,6 +1,8 @@
 import type { ASTNode } from './types';
+import { getParam, validateAST } from './schema';
 
 export function compileToGLSL(ast: ASTNode, budget: number = Infinity): string {
+    validateAST(ast);
     const glsl: string[] = [];
     
     // Header & Boilerplate
@@ -27,8 +29,9 @@ float opSmoothUnion(float d1, float d2, float k) {
 
     let mapFunctionBody = '';
     
-    let cameraPos = [0.0, 0.0, 5.0];
-    let cameraFov = 45.0;
+    const defaultCamera: ASTNode = { type: 'camera', children: [], params: {}, cost: 0 };
+    let cameraPos: number[] = getParam(defaultCamera, 'position');
+    let cameraFov: number = getParam(defaultCamera, 'fov');
     
     let geometryRoot: ASTNode | null = ast;
     
@@ -36,8 +39,8 @@ float opSmoothUnion(float d1, float d2, float k) {
         const geoms: ASTNode[] = [];
         for (const child of ast.children) {
             if (child.type === 'camera') {
-                if (child.params.position) cameraPos = child.params.position;
-                if (child.params.fov !== undefined) cameraFov = child.params.fov;
+                cameraPos = getParam(child, 'position');
+                cameraFov = getParam(child, 'fov');
             } else if (child.type === 'light') {
                 // parse light if needed
             } else {
@@ -81,7 +84,7 @@ float opSmoothUnion(float d1, float d2, float k) {
         
         switch (node.type) {
             case 'sphere': {
-                const r = node.params.radius ?? 1.0;
+                const r = getParam(node, 'radius');
                 let centerStr = '';
                 if (node.params.center) {
                     const c = node.params.center;
@@ -91,26 +94,20 @@ float opSmoothUnion(float d1, float d2, float k) {
                 break;
             }
             case 'box': {
-                let sizeStr = 'vec3(1.0, 1.0, 1.0)';
-                if (node.params.size) {
-                    const s = node.params.size;
-                    sizeStr = `vec3(${s[0].toFixed(5)}, ${s[1].toFixed(5)}, ${s[2].toFixed(5)})`;
-                }
+                const s = getParam(node, 'size');
+                const sizeStr = `vec3(${s[0].toFixed(5)}, ${s[1].toFixed(5)}, ${s[2].toFixed(5)})`;
                 code += `    float ${outVar} = sdBox(${pVar}, ${sizeStr});\n`;
                 break;
             }
             case 'plane': {
-                let nStr = 'vec3(0.0, 1.0, 0.0)';
-                if (node.params.normal) {
-                    const n = node.params.normal;
-                    nStr = `vec3(${n[0].toFixed(5)}, ${n[1].toFixed(5)}, ${n[2].toFixed(5)})`;
-                }
-                const h = node.params.offset ?? 0.0;
+                const n = getParam(node, 'normal');
+                const nStr = `vec3(${n[0].toFixed(5)}, ${n[1].toFixed(5)}, ${n[2].toFixed(5)})`;
+                const h = getParam(node, 'offset');
                 code += `    float ${outVar} = sdPlane(${pVar}, ${nStr}, ${h.toFixed(5)});\n`;
                 break;
             }
             case 'translate': {
-                const offset = node.params.offset || [0,0,0];
+                const offset = getParam(node, 'offset');
                 const offStr = `vec3(${offset[0].toFixed(5)}, ${offset[1].toFixed(5)}, ${offset[2].toFixed(5)})`;
                 const newP = `p${varCount++}`;
                 code += `    vec3 ${newP} = ${pVar} - ${offStr};\n`;
@@ -124,7 +121,7 @@ float opSmoothUnion(float d1, float d2, float k) {
                 break;
             }
             case 'scale': {
-                const factor = node.params.factor ?? 1.0;
+                const factor = getParam(node, 'factor');
                 const newP = `p${varCount++}`;
                 code += `    vec3 ${newP} = ${pVar} / ${factor.toFixed(5)};\n`;
                 if (node.children.length > 0) {
@@ -137,8 +134,8 @@ float opSmoothUnion(float d1, float d2, float k) {
                 break;
             }
             case 'rotate': {
-                const axis = node.params.axis || [0,1,0];
-                const angle = node.params.angle || 0.0;
+                const axis = getParam(node, 'axis');
+                const angle = getParam(node, 'angle');
                 const newP = `p${varCount++}`;
                 code += `    vec3 ${newP} = ${pVar};\n`;
                 code += `    {\n`;
@@ -188,7 +185,7 @@ float opSmoothUnion(float d1, float d2, float k) {
                         } else if (node.type === 'intersect') {
                             code += `    float ${newD} = opIntersect(${currentOut}, ${childOut.outVar});\n`;
                         } else if (node.type === 'smooth-union') {
-                            const k = node.params.k ?? 0.1;
+                            const k = getParam(node, 'k');
                             code += `    float ${newD} = opSmoothUnion(${currentOut}, ${childOut.outVar}, ${k.toFixed(5)});\n`;
                         }
                         currentOut = newD;
@@ -208,9 +205,9 @@ float opSmoothUnion(float d1, float d2, float k) {
                 break;
             }
             case 'repeat': {
-                const count = node.params.count ?? 1;
-                const axis = node.params.axis || [1, 0, 0];
-                const spacing = node.params.spacing ?? 1.0;
+                const count = getParam(node, 'count');
+                const axis = getParam(node, 'axis');
+                const spacing = getParam(node, 'spacing');
                 
                 const newP = `p${varCount++}`;
                 const axStr = `vec3(${axis[0].toFixed(5)}, ${axis[1].toFixed(5)}, ${axis[2].toFixed(5)})`;
@@ -235,7 +232,7 @@ float opSmoothUnion(float d1, float d2, float k) {
                 break;
             }
             case 'mirror': {
-                const axis = node.params.axis || [1, 0, 0];
+                const axis = getParam(node, 'axis');
                 const newP = `p${varCount++}`;
                 const axStr = `vec3(${axis[0].toFixed(5)}, ${axis[1].toFixed(5)}, ${axis[2].toFixed(5)})`;
                 
@@ -257,8 +254,8 @@ float opSmoothUnion(float d1, float d2, float k) {
             }
             case 'radialRepeat':
             case 'radial-repeat': {
-                const count = node.params.count ?? 1;
-                const axis = node.params.axis || [0, 1, 0];
+                const count = getParam(node, 'count');
+                const axis = getParam(node, 'axis');
                 
                 const newP = `p${varCount++}`;
                 const axStr = `vec3(${axis[0].toFixed(5)}, ${axis[1].toFixed(5)}, ${axis[2].toFixed(5)})`;
@@ -297,7 +294,7 @@ float opSmoothUnion(float d1, float d2, float k) {
                 break;
             }
             default:
-                code += `    float ${outVar} = 9999.0;\n`;
+                throw new Error(`No GLSL for node '${node.type}'`);
         }
         
         return { code, outVar };

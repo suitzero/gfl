@@ -1,5 +1,6 @@
 import type { ASTNode as GFLProgram } from '../gfl/types';
 import { parseGFL } from '../gfl/parser';
+import { formatGFL, makeNode } from '../gfl/format';
 import { VisionProgramGenerator, type VisionGeneratorContext } from './visionGenerator';
 export { VisionProgramGenerator, type VisionGeneratorContext } from './visionGenerator';
 
@@ -11,8 +12,12 @@ export interface ProgramGenerator {
 export class MockProgramGenerator implements ProgramGenerator {
   async generate(_input: any): Promise<GFLProgram> {
     // Return a simple deterministic GFL program ignoring the input
-    const programStr = `(union (sphere :r 0.5) (plane :y -0.5))`;
-    return parseGFL(programStr);
+    // makeNode checks names and types against the schema; the floor is at y = -0.5
+    const program = makeNode('union', {}, [
+      makeNode('sphere', { radius: 0.5 }),
+      makeNode('plane', { offset: 0.5 }),
+    ]);
+    return parseGFL(formatGFL(program));
   }
 }
 
@@ -27,8 +32,7 @@ export class VlmProgramGeneratorAdapter implements ProgramGenerator {
     } else {
       // Stub fallback if old callers use raw image
       context = {
-        targetImageBase64: 'placeholder',
-        grammarSummary: 'Please provide valid grammar and base64 image.'
+        targetImageBase64: 'placeholder'
       };
     }
     return this.visionGen.generate(context);
