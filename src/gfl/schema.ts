@@ -94,7 +94,7 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
     params: { axis: axis([1, 0, 0]) },
   },
   'radial-repeat': {
-    category: 'transform', children: [1, 1], doc: 'copies of the child around an axis',
+    category: 'transform', children: [1, 1], doc: 'copies of the child around an axis; place the child off the axis, along +x for a y axis and along +y for an x or z axis',
     aliases: ['radialRepeat'],
     params: {
       count: { type: 'number', default: 1, integer: true, min: 1, doc: 'number of copies' },
@@ -123,7 +123,7 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
   camera: {
     category: 'scene-item', children: [0, 0], doc: 'viewpoint, looks at the origin; at most one, directly in scene',
     params: {
-      position: { type: 'vec3', default: [0, 0, 5], doc: 'eye position' },
+      position: { type: 'vec3', default: [0, 0, 5], nonZero: true, doc: 'eye position' },
       fov: { type: 'number', default: 45, min: 1, max: 179, doc: 'field of view in degrees' },
     },
   },

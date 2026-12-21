@@ -29,3 +29,17 @@ jobs:
 
       - name: Run tests
         run: npm run test
+
+      - name: Compare GLSL with the reference interpreter
+        run: npm run test:gl
+
+      - name: Render a PNG with the CLI
+        run: |
+          npm run build:cli
+          node dist-cli/gfl.js render examples/carousel.gfl --size 256 --out ci-render/carousel.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render
+          path: ci-render/
+          if-no-files-found: error

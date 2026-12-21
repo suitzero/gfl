@@ -51,6 +51,24 @@ To run headless tests (via Vitest):
 npm run test
 ```
 
+`npm run test:gl` draws the generated shaders in headless Chrome and compares them with the reference interpreter. It uses the installed Chrome, or the binary in `CHROME_PATH`.
+
+## Command Line
+
+```bash
+npm run build:cli
+node dist-cli/gfl.js render examples/carousel.gfl --size 64 --out out/a.png
+```
+
+This needs only Node. It writes the image and three control maps (skip them with `--no-maps`):
+
+| File | Format |
+| --- | --- |
+| `a.png` | 8-bit RGBA |
+| `a.depth.png` | 16-bit gray, distance along the view direction = value / 65535 × 100; background 65535 |
+| `a.normal.png` | 8-bit RGB, camera-space normal × 0.5 + 0.5; background black |
+| `a.material.png` | indexed, palette color + 1; background 0 |
+
 ## Phase-1 Milestone Summary
 
 Phase 1 of the GFL MVP is now complete. The following capabilities have been successfully integrated:

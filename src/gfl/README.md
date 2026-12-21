@@ -14,6 +14,12 @@ This module contains the core GFL (Geometric Function Language) compiler, includ
 
 `formatGFL(ast)` prints an AST back to source.
 
+## Reference interpreter
+
+`interpreter.ts` evaluates the distance field on the CPU and defines what a program means. `cpuRender.ts` raymarches it into color, depth, normal and material buffers. `differential.gltest.ts` checks that the GLSL compiler agrees with it, within the `TOLERANCE` in `browserGL.ts` (at most 1% of pixels off by more than 8/255, mean difference at most 0.5/255).
+
+Changing how a node behaves means changing both `interpreter.ts` and `compiler.ts`. After an intended change to the look, regenerate the reference images with `UPDATE_GOLDEN=1 npm test`.
+
 ## Compiler API
 
 The GFL compiler provides a function to compile the parsed GFL AST to a complete fragment shader written in GLSL (WebGL 2.0 / GLSL ES 3.00).
@@ -28,8 +34,8 @@ const glslSource = compileToGLSL(ast);
 
 ### AST to GLSL Mapping
 
-The `compileToGLSL(ast: ASTNode): string` function maps AST nodes to SDF functions within a generated `map(vec3 p)` function. 
-The generated shader includes boilerplate, standard SDF functions, Normal estimation, and basic lighting in `main()`.
+The `compileToGLSL(ast: ASTNode): string` function maps AST nodes to SDF functions within a generated `map(vec3 p)` function.
+`map` returns a `vec2`: the distance and the material number (an index into `palette.ts`). The generated shader includes boilerplate, standard SDF functions, Normal estimation, and basic lighting in `main()`.
 
 - **Primitives**: `sphere`, `box`, `plane` translate to `sdSphere`, `sdBox`, `sdPlane`.
 - **Transforms**: `translate`, `rotate`, `scale` adjust the input point `p` and apply the operation before querying child nodes.
