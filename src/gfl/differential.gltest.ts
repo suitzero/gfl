@@ -18,6 +18,13 @@ describe('GLSL output matches the reference interpreter', () => {
     expect(diff.mean).toBeLessThanOrEqual(TOLERANCE.mean);
   });
 
+  it.each([0.4, 1, 2.75])('animated at time %d', async (time) => {
+    const ast = parseGFL(FIXTURES.animated);
+    const diff = compareImages(await gl.draw(compileToGLSL(ast), 64, time), renderFrame(ast, { width: 64, time }).color);
+    expect(diff.offPixels).toBeLessThanOrEqual(TOLERANCE.offPixels);
+    expect(diff.mean).toBeLessThanOrEqual(TOLERANCE.mean);
+  });
+
   it('notices a wrong shader', async () => {
     const [a, b] = ['(rotate :axis [0 0 1] :angle 0.3 (box :size [1 0.3 0.3]))', '(rotate :axis [0 0 1] :angle -0.3 (box :size [1 0.3 0.3]))'].map(parseGFL);
     const diff = compareImages(await gl.draw(compileToGLSL(a), 64), renderFrame(b, { width: 64 }).color);

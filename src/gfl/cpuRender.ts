@@ -23,6 +23,12 @@ export interface Frame {
   normal: Float32Array;
   /** Palette index per pixel; -1 for the background. */
   material: Int8Array;
+  /**
+   * Per pixel [dx, dy]: add it to the pixel's position to find the same surface
+   * point in the previous frame. +x right, +y down. NaN where there is no answer.
+   * Present only when `previousTime` was given.
+   */
+  motion?: Float32Array;
 }
 
 export interface CameraBasis {
@@ -78,10 +84,25 @@ export interface RenderOptions {
   width: number;
   height?: number;
   budget?: number;
+  /** Value of `time`, in seconds. */
+  time?: number;
+  /** Time of the previous frame. Asks for motion vectors. */
+  previousTime?: number;
 }
 
-export function renderFrame(ast: ASTNode, { width, height = width, budget }: RenderOptions): Frame {
-  const { field, camera } = interpret(ast, budget);
+/** Pixel [column, row] where a view-space direction or offset from the eye lands. */
+function project(cam: CameraBasis, v: Vec3, width: number, height: number): [number, number] {
+  const z = dot(v, cam.forward);
+  if (z <= 0) return [NaN, NaN];
+  return [
+    (cam.focal * dot(v, cam.right) / z) * height + 0.5 * width - 0.5,
+    0.5 * height - (cam.focal * dot(v, cam.up) / z) * height - 0.5,
+  ];
+}
+
+export function renderFrame(ast: ASTNode, options: RenderOptions): Frame {
+  const { width, height = width, budget, time, previousTime } = options;
+  const { field, camera } = interpret(ast, { budget, time });
   const cam = cameraBasis(camera);
   const count = width * height;
   const frame: Frame = {
@@ -93,12 +114,25 @@ export function renderFrame(ast: ASTNode, { width, height = width, budget }: Ren
     material: new Int8Array(count).fill(-1),
   };
 
+  const previous = previousTime === undefined ? null : interpret(ast, { budget, time: previousTime });
+  const previousCam = previous && cameraBasis(previous.camera);
+  if (previous) frame.motion = new Float32Array(count * 2);
+  /** `v` is where the pixel's content was, relative to the previous eye position. */
+  const setMotion = (i: number, v: Vec3) => {
+    const [col, row] = project(previousCam!, v, width, height);
+    frame.motion![i * 2] = col - (i % width);
+    frame.motion![i * 2 + 1] = row - Math.floor(i / width);
+  };
+
   for (let i = 0; i < count; i++) {
     frame.color[i * 4 + 3] = 255;
-    if (!field) continue;
     const dir = pixelRay(cam, i % width, Math.floor(i / width), width, height);
-    const t = march(field, cam.position, dir);
-    if (t === Infinity) continue;
+    const t = field ? march(field, cam.position, dir) : Infinity;
+    if (!field || t === Infinity) {
+      // The background is infinitely far away, so only its direction matters.
+      if (previous) setMotion(i, dir);
+      continue;
+    }
 
     const p = addScaled(cam.position, dir, t);
     const n = surfaceNormal(field, p);
@@ -111,6 +145,7 @@ export function renderFrame(ast: ASTNode, { width, height = width, budget }: Ren
     frame.normal[i * 3 + 1] = dot(n, cam.up);
     frame.normal[i * 3 + 2] = -dot(n, cam.forward);
     frame.material[i] = material;
+    if (previous) setMotion(i, addScaled(field.moveTo(p, previous.field!), previousCam!.position, -1));
   }
   return frame;
 }

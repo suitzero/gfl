@@ -1,4 +1,5 @@
 import type { ASTNode } from '../gfl/types';
+import { applyOp, type Expr } from '../gfl/expr';
 import { InverseLoop, type RenderFn, type Mutator, type LoopCallbacks } from './loop';
 import type { ImageDataLike } from './errorMetric';
 
@@ -24,8 +25,8 @@ export class SphereMutator implements Mutator {
       }
       // Perturb center
       if (Array.isArray(node.params.center) && node.params.center.length === 3) {
-        node.params.center = node.params.center.map((v: number) => {
-          return v + (Math.random() * 2 - 1) * this.stepSize;
+        node.params.center = node.params.center.map((v: Expr) => {
+          return applyOp('+', [v, (Math.random() * 2 - 1) * this.stepSize]);
         });
       }
     }

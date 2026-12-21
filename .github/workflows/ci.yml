@@ -37,6 +37,7 @@ jobs:
         run: |
           npm run build:cli
           node dist-cli/gfl.js render examples/carousel.gfl --size 256 --out ci-render/carousel.png
+          node dist-cli/gfl.js render examples/windmill.gfl --frames 32 --out ci-render/windmill/frame.png
 
       - uses: actions/upload-artifact@v4
         with:

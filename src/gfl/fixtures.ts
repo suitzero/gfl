@@ -18,5 +18,16 @@ export const FIXTURES: Record<string, string> = {
       (radial-repeat :count 7 :axis [0 1 0] (translate :offset [2 0 0] (material :color "brown" (box :size [0.5 0.3 0.2]))))
       (mirror :axis [1 0 0] (translate :offset [0.5 -0.5 0] (rotate :axis [0 0 1] :angle 0.6 (box :size [0.5 0.1 0.3]))))))`,
   'camera-from-above': `(scene (camera :position [0 6 0] :fov 60) (translate :offset [0.8 0 0.4] (box :size [1 0.5 0.3])))`,
+  'animated': `
+    (define speed (* 0.5 time))
+    (define (arm angle color)
+      (rotate :axis [0 0 1] :angle angle
+        (translate :offset [1 0 0] (material :color color (box :size [0.8 (+ 0.15 (* 0.1 (sin (* 3 time)))) 0.2])))))
+    (scene (camera :position [(sin time) 1 6] :fov (+ 45 (mod time 2)))
+      (rotate :axis [0 1 0] :angle speed
+        (union (arm speed "red") (arm (+ speed (/ tau 3)) "green") (arm (- speed (/ tau 3)) "blue")
+          (let ((r (max 0.3 (abs (cos time))))) (sphere :radius (min r 0.6)))))
+      (smooth-union :k (- (sqrt 0.25) (/ time 9)) (sphere :radius 0.3 :center [2 (- (tan (/ time 5))) 0]) (box :size [0.2 (/ (+ 1 (floor time)) 4) 0.2]))
+      (translate :offset [-2 0 0] (scale :factor (- 1 time) (sphere :radius 0.7))))`,
   'empty': '(scene)',
 };

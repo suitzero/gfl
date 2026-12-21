@@ -6,7 +6,7 @@ import { NODE_SPECS } from './schema';
 import { COLOR_NAMES } from './palette';
 import { FIXTURES } from './fixtures';
 
-const dist = (code: string, p: Vec3, budget?: number) => interpret(parseGFL(code), budget).field!.dist(p);
+const dist = (code: string, p: Vec3, budget?: number) => interpret(parseGFL(code), { budget }).field!.dist(p);
 const material = (code: string, p: Vec3) => COLOR_NAMES[interpret(parseGFL(code)).field!.material(p)];
 
 describe('reference interpreter: distances worked out by hand', () => {

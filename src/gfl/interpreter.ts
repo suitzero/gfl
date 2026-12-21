@@ -3,7 +3,8 @@
  * This file defines what a GFL program means; the GLSL compiler is tested against it.
  */
 import type { ASTNode } from './types';
-import { getParam, validateAST } from './schema';
+import { resolveParam, validateAST } from './schema';
+import { evalExpr, isExpr } from './expr';
 import { activeNode, splitScene } from './budget';
 import { DEFAULT_MATERIAL, colorToPaletteIndex } from './palette';
 
@@ -33,6 +34,11 @@ export interface Field {
   dist(p: Vec3): number;
   /** Material number (palette index) of the surface nearest to p. */
   material(p: Vec3): number;
+  /**
+   * Where the surface point p of this field sits in `other`, which must be the
+   * same program built for another time.
+   */
+  moveTo(p: Vec3, other: Field): Vec3;
 }
 
 export interface CompiledScene {
@@ -41,107 +47,179 @@ export interface CompiledScene {
   camera: { position: Vec3; fov: number };
 }
 
-/** A field that evaluates its child at a moved point. */
-function transformed(child: Field, toLocal: (p: Vec3) => Vec3, distScale = 1): Field {
+export interface EvalOptions {
+  budget?: number;
+  /** Value of `time`, in seconds. */
+  time?: number;
+}
+
+/**
+ * A primitive. `toUnit` maps a surface point to coordinates that stay put while
+ * the parameters animate, and `fromUnit` maps them back.
+ */
+interface Primitive extends Field {
+  fromUnit(u: Vec3): Vec3;
+}
+
+function primitive(
+  material: number, dist: (p: Vec3) => number, toUnit: (p: Vec3) => Vec3, fromUnit: (u: Vec3) => Vec3,
+): Primitive {
   return {
-    dist: (p) => child.dist(toLocal(p)) * distScale,
-    material: (p) => child.material(toLocal(p)),
+    dist,
+    material: () => material,
+    fromUnit,
+    moveTo: (p, other) => (other as Primitive).fromUnit(toUnit(p)),
   };
 }
 
-function build(input: ASTNode, budget: number, material: number): Field {
+/** A field that evaluates its child at a moved point. */
+interface Transformed extends Field {
+  child: Field;
+  toWorld(q: Vec3, copy: number): Vec3;
+}
+
+/**
+ * `toWorld` undoes `toLocal`. Repetitions fold many places onto one, so `copyAt`
+ * tells which copy a point belongs to.
+ */
+function transformed(
+  child: Field, toLocal: (p: Vec3) => Vec3, toWorld: (q: Vec3, copy: number) => Vec3,
+  { distScale = 1, copyAt = () => 0 }: { distScale?: number; copyAt?: (p: Vec3) => number } = {},
+): Transformed {
+  return {
+    dist: (p) => child.dist(toLocal(p)) * distScale,
+    material: (p) => child.material(toLocal(p)),
+    child,
+    toWorld,
+    moveTo: (p, other) => {
+      const o = other as Transformed;
+      return o.toWorld(child.moveTo(toLocal(p), o.child), copyAt(p));
+    },
+  };
+}
+
+function evalParam(node: ASTNode, name: string, time: number): any {
+  const value = resolveParam(node, name);
+  if (Array.isArray(value)) return value.map((v) => evalExpr(v, time));
+  return isExpr(value) ? evalExpr(value, time) : value;
+}
+
+function build(input: ASTNode, budget: number, time: number, material: number): Field {
   const node = activeNode(input, budget);
-  const param = (name: string) => getParam(node, name);
-  const child = () => build(node.children[0], budget, material);
-  const primitive = (dist: (p: Vec3) => number): Field => ({ dist, material: () => material });
+  const param = (name: string) => evalParam(node, name, time);
+  const child = () => build(node.children[0], budget, time, material);
 
   switch (node.type) {
     case 'sphere': {
       const [cx, cy, cz] = param('center') as Vec3;
       const r: number = param('radius');
-      return primitive((p) => {
-        const x = p[0] - cx, y = p[1] - cy, z = p[2] - cz;
-        return Math.sqrt(x * x + y * y + z * z) - r;
-      });
+      return primitive(
+        material,
+        (p) => {
+          const x = p[0] - cx, y = p[1] - cy, z = p[2] - cz;
+          return Math.sqrt(x * x + y * y + z * z) - r;
+        },
+        (p) => [(p[0] - cx) / r, (p[1] - cy) / r, (p[2] - cz) / r],
+        (u) => [u[0] * r + cx, u[1] * r + cy, u[2] * r + cz],
+      );
     }
     case 'box': {
       const [bx, by, bz] = param('size') as Vec3;
-      return primitive((p) => {
-        const qx = Math.abs(p[0]) - bx, qy = Math.abs(p[1]) - by, qz = Math.abs(p[2]) - bz;
-        const ox = Math.max(qx, 0), oy = Math.max(qy, 0), oz = Math.max(qz, 0);
-        return Math.sqrt(ox * ox + oy * oy + oz * oz) + Math.min(Math.max(qx, qy, qz), 0);
-      });
+      return primitive(
+        material,
+        (p) => {
+          const qx = Math.abs(p[0]) - bx, qy = Math.abs(p[1]) - by, qz = Math.abs(p[2]) - bz;
+          const ox = Math.max(qx, 0), oy = Math.max(qy, 0), oz = Math.max(qz, 0);
+          return Math.sqrt(ox * ox + oy * oy + oz * oz) + Math.min(Math.max(qx, qy, qz), 0);
+        },
+        (p) => [p[0] / bx, p[1] / by, p[2] / bz],
+        (u) => [u[0] * bx, u[1] * by, u[2] * bz],
+      );
     }
     case 'plane': {
       const n = normalize(param('normal'));
       const h: number = param('offset');
-      return primitive((p) => dot(p, n) + h);
+      // An infinite plane has no landmarks: only its shift along the normal is tracked.
+      return primitive(material, (p) => dot(p, n) + h, (p) => addScaled(p, n, h), (u) => addScaled(u, n, -h));
     }
     case 'translate': {
       const o: Vec3 = param('offset');
-      return transformed(child(), (p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]]);
+      return transformed(child(), (p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]], (q) => addScaled(q, o, 1));
     }
     case 'scale': {
       const f: number = param('factor');
-      return transformed(child(), (p) => [p[0] / f, p[1] / f, p[2] / f], f);
+      return transformed(child(), (p) => [p[0] / f, p[1] / f, p[2] / f], (q) => [q[0] * f, q[1] * f, q[2] * f], { distScale: f });
     }
     case 'rotate': {
       const axis = normalize(param('axis'));
       const angle: number = param('angle');
-      return transformed(child(), (p) => rotateAxis(p, axis, -angle));
+      return transformed(child(), (p) => rotateAxis(p, axis, -angle), (q) => rotateAxis(q, axis, angle));
     }
     case 'repeat': {
       const ax = normalize(param('axis'));
       const spacing: number = param('spacing');
       const last: number = param('count') - 1;
-      return transformed(child(), (p) => {
-        const cell = Math.min(Math.max(Math.floor(dot(p, ax) / spacing + 0.5), 0), last);
-        return addScaled(p, ax, -cell * spacing);
-      });
+      const copyAt = (p: Vec3) => Math.min(Math.max(Math.floor(dot(p, ax) / spacing + 0.5), 0), last);
+      return transformed(
+        child(),
+        (p) => addScaled(p, ax, -copyAt(p) * spacing),
+        (q, copy) => addScaled(q, ax, copy * spacing),
+        { copyAt },
+      );
     }
     case 'mirror': {
       const ax = normalize(param('axis'));
-      return transformed(child(), (p) => {
-        const d = dot(p, ax);
-        return d < 0 ? addScaled(p, ax, -2 * d) : p;
-      });
+      const reflect = (p: Vec3) => addScaled(p, ax, -2 * dot(p, ax));
+      return transformed(
+        child(),
+        (p) => (dot(p, ax) < 0 ? reflect(p) : p),
+        (q, copy) => (copy ? reflect(q) : q),
+        { copyAt: (p) => (dot(p, ax) < 0 ? 1 : 0) },
+      );
     }
     case 'radial-repeat': {
       const ax = normalize(param('axis'));
       const right = normalize(cross(Math.abs(ax[1]) < 0.999 ? [0, 1, 0] : [1, 0, 0], ax));
       const fwd = cross(ax, right);
       const sector = (2 * Math.PI) / param('count');
-      return transformed(child(), (p) => {
-        const x = dot(p, right), z = dot(p, fwd);
-        const r = Math.sqrt(x * x + z * z);
-        const shifted = Math.atan2(x, z) + sector / 2;
-        const phi = shifted - sector * Math.floor(shifted / sector) - sector / 2;
-        const u = r * Math.sin(phi), v = r * Math.cos(phi), w = dot(p, ax);
-        return [
-          right[0] * u + fwd[0] * v + ax[0] * w,
-          right[1] * u + fwd[1] * v + ax[1] * w,
-          right[2] * u + fwd[2] * v + ax[2] * w,
-        ];
-      });
+      // atan2 here grows clockwise about the axis, hence the flipped signs below.
+      const copyAt = (p: Vec3) => Math.floor(Math.atan2(dot(p, right), dot(p, fwd)) / sector + 0.5);
+      return transformed(
+        child(),
+        (p) => rotateAxis(p, ax, copyAt(p) * sector),
+        (q, copy) => rotateAxis(q, ax, -copy * sector),
+        { copyAt },
+      );
     }
     case 'material':
-      return build(node.children[0], budget, colorToPaletteIndex(param('color')));
+      return build(node.children[0], budget, time, colorToPaletteIndex(param('color')));
     case 'union':
     case 'intersect':
     case 'subtract':
     case 'smooth-union':
-      return node.children.map((c) => build(c, budget, material)).reduce(COMBINE[node.type](param('k')));
+      return node.children.map((c) => build(c, budget, time, material)).reduce(COMBINE[node.type](param('k')));
     default:
       throw new Error(`No interpretation for node '${node.type}'`);
   }
 }
 
+interface Combined extends Field {
+  a: Field;
+  b: Field;
+}
+
 /** Combines two fields. `takeB` decides whose surface is visible, and so whose material is used. */
 const combine = (dist: (a: number, b: number) => number, takeB: (a: number, b: number) => boolean) =>
-  (a: Field, b: Field): Field => ({
-    dist: (p) => dist(a.dist(p), b.dist(p)),
-    material: (p) => (takeB(a.dist(p), b.dist(p)) ? b : a).material(p),
-  });
+  (a: Field, b: Field): Combined => {
+    const seesB = (p: Vec3) => takeB(a.dist(p), b.dist(p));
+    return {
+      a,
+      b,
+      dist: (p) => dist(a.dist(p), b.dist(p)),
+      material: (p) => (seesB(p) ? b : a).material(p),
+      moveTo: (p, other) => (seesB(p) ? b.moveTo(p, (other as Combined).b) : a.moveTo(p, (other as Combined).a)),
+    };
+  };
 
 const COMBINE = {
   union: () => combine((a, b) => Math.min(a, b), (a, b) => b < a),
@@ -153,12 +231,12 @@ const COMBINE = {
   }, (a, b) => b < a),
 };
 
-/** Prepares a program for evaluation. */
-export function interpret(ast: ASTNode, budget = Infinity): CompiledScene {
+/** Prepares a program for evaluation at one moment. */
+export function interpret(ast: ASTNode, { budget = Infinity, time = 0 }: EvalOptions = {}): CompiledScene {
   validateAST(ast);
   const { camera, geometry } = splitScene(ast);
   return {
-    field: geometry && build(geometry, budget, DEFAULT_MATERIAL),
-    camera: { position: getParam(camera, 'position'), fov: getParam(camera, 'fov') },
+    field: geometry && build(geometry, budget, time, DEFAULT_MATERIAL),
+    camera: { position: evalParam(camera, 'position', time), fov: evalParam(camera, 'fov', time) },
   };
 }

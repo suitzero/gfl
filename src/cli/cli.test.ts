@@ -72,6 +72,43 @@ describe('gfl render', () => {
   });
 });
 
+describe('gfl render --frames: roadmap 1-3 exit criteria', () => {
+  const WITH_DEFINE = `
+    (define (blade turn color) (rotate :axis [0 0 1] :angle turn (translate :offset [0.9 0 0] (material :color color (box :size [0.8 0.2 0.2])))))
+    (rotate :axis [0 1 0] :angle (* 0.5 time) (union (blade 0 "red") (blade (/ tau 3) "green") (blade (* 2 (/ tau 3)) "blue")))`;
+  const EXPANDED = `
+    (rotate :axis [0 1 0] :angle (* 0.5 time) (union
+      (rotate :axis [0 0 1] :angle 0 (translate :offset [0.9 0 0] (material :color "red" (box :size [0.8 0.2 0.2]))))
+      (rotate :axis [0 0 1] :angle (/ tau 3) (translate :offset [0.9 0 0] (material :color "green" (box :size [0.8 0.2 0.2]))))
+      (rotate :axis [0 0 1] :angle (* 2 (/ tau 3)) (translate :offset [0.9 0 0] (material :color "blue" (box :size [0.8 0.2 0.2]))))))`;
+
+  it('renders 32 frames, byte for byte the same with define and written out', async () => {
+    for (const [name, source] of [['a', WITH_DEFINE], ['b', EXPANDED]]) {
+      const { code } = await gfl('render', scene(source), '--frames', '32', '--out', join(dir, name, 'f.png'));
+      expect(code).toBe(0);
+    }
+    const files = readdirSync(join(dir, 'a'));
+    expect(files.filter((f) => /^f_\d{4}\.png$/.test(f))).toHaveLength(32);
+    expect(files).toHaveLength(32 * 5);
+    expect(readdirSync(join(dir, 'b'))).toEqual(files);
+    const read = (sub: string, f: string) => readFileSync(join(dir, sub, f));
+    for (const f of files) expect(read('a', f).equals(read('b', f)), f).toBe(true);
+    const looks = new Set(files.filter((f) => /^f_\d{4}\.png$/.test(f)).map((f) => read('a', f).toString('base64')));
+    expect(looks.size).toBe(32);
+
+    const motion = (f: string) => decodePng(read('a', f)).data;
+    expect(motion('f_0000.motion.png').every((v) => v === 0)).toBe(true);
+    expect(motion('f_0001.motion.png').some((v, i) => i % 3 === 0 && v !== 32768)).toBe(true);
+  });
+
+  it('--time renders a single moment', async () => {
+    const path = scene('(sphere :center [time 0 0])');
+    await gfl('render', path, '--time', '0', '--no-maps', '--out', join(dir, 'a.png'));
+    await gfl('render', path, '--time', '1', '--no-maps', '--out', join(dir, 'b.png'));
+    expect(readFileSync(join(dir, 'a.png')).equals(readFileSync(join(dir, 'b.png')))).toBe(false);
+  });
+});
+
 describe('reference images', () => {
   // After an intended change to the look, regenerate with: UPDATE_GOLDEN=1 npm test
   it.each(EXAMPLE_SCENES.map((s) => s.id))('%s', (id) => {

@@ -69,6 +69,8 @@ This needs only Node. It writes the image and three control maps (skip them with
 | `a.normal.png` | 8-bit RGB, camera-space normal × 0.5 + 0.5; background black |
 | `a.material.png` | indexed, palette color + 1; background 0 |
 
+`--frames 32 --fps 30` renders an animation to `a_0000.png`, `a_0001.png`, ... and adds `a_0001.motion.png`: 16-bit RGB in the KITTI flow encoding, dx = (R − 32768) / 64, dy = (G − 32768) / 64, valid where B = 1. Adding (dx, dy) to a pixel gives the position of the same surface point in the previous frame. The first frame has no previous frame, so its map is all invalid. `--time` sets the start time in seconds.
+
 ## Phase-1 Milestone Summary
 
 Phase 1 of the GFL MVP is now complete. The following capabilities have been successfully integrated:

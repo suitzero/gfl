@@ -5,6 +5,7 @@
  */
 import type { ASTNode } from './types';
 import { COLOR_NAMES } from './palette';
+import { CONSTANTS, OPS, applyOp, isExpr, type Expr } from './expr';
 
 export type ParamType = 'number' | 'vec3' | 'color' | 'node';
 
@@ -13,6 +14,8 @@ export interface ParamSpec {
   doc: string;
   default?: number | string | readonly number[];
   integer?: boolean;
+  /** The value may not depend on `time`. Integers and colors never may. */
+  constant?: boolean;
   /** Smallest allowed value (applies to each component of a vec3). */
   min?: number;
   max?: number;
@@ -39,7 +42,7 @@ export interface NodeSpec {
 
 /** Parameters allowed on every geometry node. */
 export const LOD_PARAMS: Record<string, ParamSpec> = {
-  cost: { type: 'number', min: 0, doc: 'budget needed to draw this node' },
+  cost: { type: 'number', min: 0, constant: true, doc: 'budget needed to draw this node' },
   fallback: { type: 'node', doc: 'cheaper geometry to draw when the budget is below :cost' },
 };
 
@@ -189,7 +192,7 @@ export function suggest(name: string, options: readonly string[]): string {
   return best ? `. Did you mean '${best}'?` : '';
 }
 
-export function unknownNodeMessage(name: string): string {
+function unknownNodeMessage(name: string): string {
   return `Unknown node '${name}'${suggest(name, Object.keys(NODE_SPECS))}`;
 }
 
@@ -200,7 +203,32 @@ export function unknownParamMessage(type: string, name: string): string {
   return `Unknown parameter ':${name}' for '${type}' (${list})`;
 }
 
-function checkNumber(spec: ParamSpec, value: number): string | null {
+/** Smallest value a `positive` parameter can take once it is clamped. */
+const POSITIVE_FLOOR = 1e-3;
+
+/**
+ * Value of a parameter as the backends must use it. Constants were checked when
+ * the program was parsed. Values that depend on `time` cannot be, so they are
+ * clamped into the parameter's range instead.
+ */
+export function resolveParam(node: ASTNode, name: string): any {
+  const spec = paramSpec(node.type, name);
+  const value = getParam(node, name);
+  if (!spec) return value;
+  const clamp = (expr: Expr): Expr => {
+    if (typeof expr === 'number') return expr;
+    let e: Expr = expr;
+    if (spec.positive) e = applyOp('max', [e, POSITIVE_FLOOR]);
+    if (spec.min !== undefined) e = applyOp('max', [e, spec.min]);
+    if (spec.max !== undefined) e = applyOp('min', [e, spec.max]);
+    return e;
+  };
+  if (spec.type === 'number') return clamp(value);
+  return spec.type === 'vec3' ? (value as Expr[]).map(clamp) : value;
+}
+
+function checkNumber(spec: ParamSpec, value: Expr): string | null {
+  if (typeof value !== 'number') return spec.integer || spec.constant ? "must not depend on 'time'" : null;
   if (!Number.isFinite(value)) return 'must be a finite number';
   if (spec.integer && !Number.isInteger(value)) return `must be a whole number, got ${value}`;
   if (spec.positive && value <= 0) return `must be greater than 0, got ${value}`;
@@ -211,13 +239,13 @@ function checkNumber(spec: ParamSpec, value: number): string | null {
 
 /** Returns what is wrong with a non-node parameter value, or null if it is fine. */
 export function checkValue(spec: ParamSpec, value: unknown): string | null {
-  const isVec = Array.isArray(value) && value.length === 3 && value.every((v) => typeof v === 'number');
+  const isVec = Array.isArray(value) && value.length === 3 && value.every(isExpr);
   switch (spec.type) {
     case 'number':
-      return typeof value === 'number' ? checkNumber(spec, value) : 'must be a number';
+      return isExpr(value) ? checkNumber(spec, value) : 'must be a number';
     case 'vec3': {
       if (!isVec) return 'must be a vector of 3 numbers like [x y z]';
-      const vec = value as number[];
+      const vec = value as Expr[];
       for (const v of vec) {
         const problem = checkNumber(spec, v);
         if (problem) return problem;
@@ -230,7 +258,8 @@ export function checkValue(spec: ParamSpec, value: unknown): string | null {
           : `has unknown color '${value}' (palette: ${COLOR_NAMES.join(' ')})`;
       }
       if (!isVec) return 'must be a palette name or [r g b]';
-      return (value as number[]).every((v) => v >= 0 && v <= 1) ? null : 'must have r g b between 0 and 1';
+      return (value as Expr[]).every((v) => typeof v === 'number' && v >= 0 && v <= 1) ? null
+        : 'must have constant r g b between 0 and 1';
     case 'node':
       return 'must be a node';
   }
@@ -297,7 +326,7 @@ export function clampParam(type: string, name: string, value: number): number {
   const spec = paramSpec(type, name);
   if (!spec || spec.type !== 'number') return value;
   let v = spec.integer ? Math.round(value) : value;
-  if (spec.positive) v = Math.max(v, 1e-3);
+  if (spec.positive) v = Math.max(v, POSITIVE_FLOOR);
   if (spec.min !== undefined) v = Math.max(v, spec.min);
   if (spec.max !== undefined) v = Math.min(v, spec.max);
   return v;
@@ -317,8 +346,14 @@ function describeParam(name: string, spec: ParamSpec): string {
 /** Grammar description for prompts, generated from the schema. */
 export function grammarSummary(): string {
   const lines = [
-    'A program is one S-expression: (node :param value ... child ...).',
+    'A program is any number of definitions followed by one node: (node :param value ... child ...).',
+    '  (define name value) names a number, vector, color or node.',
+    '  (define (name param ...) body) is a function, called as (name arg ...). No recursion.',
+    '  (let ((name value) ...) body) names values locally.',
     'Vectors are written [x y z]. Colors are palette names in quotes or [r g b].',
+    'Any number can be an expression such as (* 0.5 time); time is in seconds.',
+    `Operators: ${Object.entries(OPS).map(([op, o]) => (o.doc === op ? op : `${op} (${o.doc})`)).join(', ')}.`,
+    `Constants: ${Object.keys(CONSTANTS).join(' ')}. Counts, costs and colors must not depend on time.`,
     'Unknown nodes, unknown parameters and wrong types are errors.',
     '',
     'Nodes:',

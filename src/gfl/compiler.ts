@@ -1,17 +1,20 @@
 import type { ASTNode } from './types';
-import { getParam, validateAST } from './schema';
+import { resolveParam, validateAST } from './schema';
+import { OPS, type Expr } from './expr';
 import { activeNode, splitScene } from './budget';
 import { DEFAULT_MATERIAL, PALETTE, colorToPaletteIndex } from './palette';
 
-/** A GLSL float literal. Five decimals when that is exact, full precision otherwise. */
-function num(value: number): string {
+/** A GLSL float expression. Literals get five decimals when that is exact, full precision otherwise. */
+function num(value: Expr): string {
+    if (typeof value !== 'number') return value.op === 'time' ? 'u_time' : OPS[value.op].glsl(value.args.map(num));
+    if (value < 0) return `(-${num(-value)})`;
     const fixed = value.toFixed(5);
     if (Number(fixed) === value) return fixed;
     const text = String(value);
     return /[.e]/.test(text) ? text : `${text}.0`;
 }
 
-function vec3(value: number[]): string {
+function vec3(value: Expr[]): string {
     return `vec3(${value.map(num).join(', ')})`;
 }
 
@@ -36,7 +39,7 @@ export function compileToGLSL(ast: ASTNode, budget: number = Infinity): string {
 
     function compileNode(input: ASTNode, p: string, material: number): Compiled {
         const node = activeNode(input, budget);
-        const param = (name: string) => getParam(node, name);
+        const param = (name: string) => resolveParam(node, name);
 
         /** Compiles the only child in a new coordinate system. */
         const transformed = (setup: (q: string) => string, distScale = ''): Compiled => {
@@ -53,7 +56,7 @@ export function compileToGLSL(ast: ASTNode, budget: number = Infinity): string {
 
         switch (node.type) {
             case 'sphere': {
-                const center = node.params.center ? ` - ${vec3(node.params.center)}` : '';
+                const center = node.params.center ? ` - ${vec3(param('center'))}` : '';
                 return primitive(`sdSphere(${p}${center}, ${num(param('radius'))})`);
             }
             case 'box':
@@ -95,11 +98,11 @@ export function compileToGLSL(ast: ASTNode, budget: number = Infinity): string {
         vec3 up = abs(ax.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
         vec3 right = normalize(cross(up, ax));
         vec3 fwd = cross(ax, right);
-        float r = length(vec2(dot(${q}, right), dot(${q}, fwd)));
-        float phi = r > 0.0 ? atan(dot(${q}, right), dot(${q}, fwd)) : 0.0;
+        float x = dot(${q}, right);
+        float z = dot(${q}, fwd);
         float sector = 6.28318530718 / float(${param('count')});
-        phi = mod(phi + sector / 2.0, sector) - sector / 2.0;
-        ${q} = right * (r * sin(phi)) + fwd * (r * cos(phi)) + ax * dot(${q}, ax);
+        float copy = x == 0.0 && z == 0.0 ? 0.0 : floor(atan(x, z) / sector + 0.5);
+        ${q} = rotateAxis(${q}, ax, copy * sector);
     }
 `);
             case 'material':
@@ -118,7 +121,7 @@ export function compileToGLSL(ast: ASTNode, budget: number = Infinity): string {
                         // opSubtract(d1, d2) removes d1 from d2.
                         'subtract': [`opSubtract(${b}, ${a})`, `-${b} > ${a}`],
                         'intersect': [`opIntersect(${a}, ${b})`, `${b} > ${a}`],
-                        'smooth-union': [`opSmoothUnion(${a}, ${b}, ${num(param('k') ?? 0)})`, `${b} < ${a}`],
+                        'smooth-union': [`opSmoothUnion(${a}, ${b}, ${num(param('k') ?? 1)})`, `${b} < ${a}`],
                     }[node.type];
                     let code = `${acc.code}${child.code}    float ${dist} = ${combined};\n`;
                     let mat = acc.mat;
@@ -183,13 +186,13 @@ vec3 calcNormal(vec3 p) {
 void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / u_resolution.y;
 
-    vec3 ro = ${vec3(getParam(camera, 'position'))};
+    vec3 ro = ${vec3(resolveParam(camera, 'position'))};
     vec3 cw = normalize(-ro);
     vec3 up = abs(cw.y) < 0.9999 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, -1.0);
     vec3 cu = normalize(cross(cw, up));
     vec3 cv = normalize(cross(cu, cw));
 
-    float fov = ${num(getParam(camera, 'fov'))};
+    float fov = ${num(resolveParam(camera, 'fov'))};
     vec3 rd = normalize(uv.x * cu + uv.y * cv + cw * (1.0 / tan(fov * 0.5 * 3.14159265359 / 180.0)));
 
     float t = 0.0;

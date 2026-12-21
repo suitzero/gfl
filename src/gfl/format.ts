@@ -1,11 +1,12 @@
 import type { ASTNode } from './types';
 import { validateAST } from './schema';
+import { formatExpr, isExpr } from './expr';
 
 function formatValue(value: any): string {
   if (typeof value === 'number') return String(value);
   if (typeof value === 'string') return `"${value}"`;
   if (Array.isArray(value)) return `[${value.map(formatValue).join(' ')}]`;
-  return formatGFL(value as ASTNode);
+  return isExpr(value) ? formatExpr(value) : formatGFL(value as ASTNode);
 }
 
 /** Prints an AST as single-line GFL source. `parseGFL(formatGFL(ast))` equals `ast`. */

@@ -14,6 +14,22 @@ This module contains the core GFL (Geometric Function Language) compiler, includ
 
 `formatGFL(ast)` prints an AST back to source.
 
+## Expressions, time and functions
+
+```lisp
+(define turn (* 0.5 time))
+(define (blade angle color)
+  (rotate :axis [0 0 1] :angle angle
+    (translate :offset [0.9 0 0] (material :color color (box :size [0.8 0.2 0.05])))))
+(let ((third (/ tau 3)))
+  (union (blade turn "red") (blade (+ turn third) "yellow")))
+```
+
+- Operators are listed in `expr.ts`: `+ - * / mod min max sin cos tan abs sqrt floor`. Constants are `pi` and `tau`; `time` is in seconds.
+- `define` names a value or a function at the top level, before the scene. `let` names values locally. Values can be numbers, vectors, colors or nodes. Scope is lexical and recursion is an error.
+- The parser expands all of this. An AST contains only schema nodes, and the only expressions left in it depend on `time`. Expansion is bounded by `LIMITS` in `parser.ts`.
+- Constant values are range-checked by the parser. Values that depend on `time` cannot be, so both backends clamp them into the parameter's range (`resolveParam`).
+
 ## Reference interpreter
 
 `interpreter.ts` evaluates the distance field on the CPU and defines what a program means. `cpuRender.ts` raymarches it into color, depth, normal and material buffers. `differential.gltest.ts` checks that the GLSL compiler agrees with it, within the `TOLERANCE` in `browserGL.ts` (at most 1% of pixels off by more than 8/255, mean difference at most 0.5/255).
