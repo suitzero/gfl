@@ -17,7 +17,7 @@ afterEach(() => rmSync(dir, { recursive: true }));
 async function gfl(...argv: string[]) {
   const out: string[] = [];
   const err: string[] = [];
-  const code = await run(argv, (l) => out.push(String(l)), (l) => err.push(String(l)));
+  const code = await run(argv, { log: (l) => out.push(l), logError: (l) => err.push(String(l)) });
   return { code, out, err: err.join('\n') };
 }
 

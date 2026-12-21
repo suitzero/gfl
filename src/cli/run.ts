@@ -1,17 +1,25 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseGFL, ParseError } from '../gfl/parser';
 import type { ASTNode } from '../gfl/types';
+import { GENERATE_DEFAULTS } from '../gfl/generate';
 import { renderFrame, type Frame } from '../gfl/cpuRender';
 import { colorPng, depthPng, materialPng, motionPng, normalPng } from './frameImages';
+import { writeDataset } from './dataset';
 
 const USAGE = `Usage:
   gfl render <scene.gfl> --out <image.png> [--size 64] [--budget N] [--no-maps]
              [--time SECONDS] [--frames N] [--fps 30]
+  gfl gen --n <pairs> --out <dir> [--seed 0] [--size 64] [--shard-size 1000]
+          [--max-depth ${GENERATE_DEFAULTS.maxDepth}] [--max-nodes ${GENERATE_DEFAULTS.maxNodes}] [--workers <CPU count>]
 
 render writes <image>.png plus <image>.depth.png, .normal.png and .material.png.
-With --frames it writes <image>_0000.png, <image>_0001.png, ... and adds .motion.png.`;
+With --frames it writes <image>_0000.png, <image>_0001.png, ... and adds .motion.png.
+
+gen writes random (program, image) pairs as shard-*.tar.gz, each pair as .gfl, .png and
+.txt (one hex digit per pixel), plus stats.json. The same options give the same shards.`;
 
 /** A mistake in how the command was called; printed without a stack trace. */
 class UsageError extends Error {}
@@ -86,17 +94,54 @@ function render(args: string[], log: (line: string) => void): void {
   }
 }
 
+async function gen(args: string[], io: Io): Promise<number> {
+  const { values } = parseArgs({
+    args,
+    options: Object.fromEntries(
+      ['n', 'out', 'seed', 'size', 'shard-size', 'max-depth', 'max-nodes', 'workers'].map((name) => [name, { type: 'string' as const }]),
+    ),
+  });
+  const text = (name: string) => values[name] as string | undefined;
+  const count = (name: string, fallback: number, min = 1) => numberOption(name, text(name), fallback, { min, integer: true });
+  const out = text('out');
+  if (!text('n') || !out) throw new UsageError('gen needs --n and --out');
+  const workers = count('workers', availableParallelism());
+  if (workers > 1 && !io.workerFile) throw new Error('No worker file to start');
+
+  const { stats, failures } = await writeDataset(
+    {
+      n: count('n', 0), out, seed: count('seed', 0, 0), size: count('size', 64), shardSize: count('shard-size', 1000),
+      maxDepth: count('max-depth', GENERATE_DEFAULTS.maxDepth), maxNodes: count('max-nodes', GENERATE_DEFAULTS.maxNodes),
+    },
+    workers, io.workerFile ?? '', (done, total) => io.log(`shard ${done}/${total}`),
+  );
+  io.log(`${stats.pairs} pairs in ${stats.seconds} s: ${stats.pairsPerSecond} pairs/s with ${stats.workers} worker(s), `
+    + `${stats.failures} failures, ${stats.distinctPrograms} distinct programs`);
+  if (failures.length) io.logError(`gfl: ${failures.length} program(s) failed; see failures.json. First: ${failures[0].error}`);
+  return failures.length ? 1 : 0;
+}
+
+export interface Io {
+  log: (line: string) => void;
+  logError: (line: unknown) => void;
+  /** Script that answers shard numbers with `writeShard` results; needed for more than one worker. */
+  workerFile?: string;
+}
+
 /** Runs the CLI and returns the exit code. */
-export async function run(argv: string[], log = console.log, logError = console.error): Promise<number> {
+export async function run(argv: string[], options: Partial<Io> = {}): Promise<number> {
+  const io: Io = { log: console.log, logError: console.error, ...options };
+  const { log, logError } = io;
   const [command, ...args] = argv;
   try {
+    if (command === 'gen') return await gen(args, io);
     if (command === 'render') render(args, log);
     else if (command === undefined || command === '--help' || command === 'help') log(USAGE);
     else throw new UsageError(`Unknown command '${command}'\n\n${USAGE}`);
     return 0;
   } catch (e) {
     const { code } = e as NodeJS.ErrnoException;
-    const expected = e instanceof UsageError || code?.startsWith('ERR_PARSE_ARGS') || code === 'ENOENT';
+    const expected = e instanceof UsageError || code?.startsWith('ERR_PARSE_ARGS') || code === 'ENOENT' || code === 'EEXIST';
     logError(expected ? `gfl: ${(e as Error).message}` : e);
     return 1;
   }

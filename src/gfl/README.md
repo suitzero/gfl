@@ -30,6 +30,10 @@ This module contains the core GFL (Geometric Function Language) compiler, includ
 - The parser expands all of this. An AST contains only schema nodes, and the only expressions left in it depend on `time`. Expansion is bounded by `LIMITS` in `parser.ts`.
 - Constant values are range-checked by the parser. Values that depend on `time` cannot be, so both backends clamp them into the parameter's range (`resolveParam`).
 
+## Random programs
+
+`generate.ts` draws programs from the schema: each parameter's `sample` range says which values to use. A new parameter needs one, unless it is a color or a direction. `makeRng(seed, index)` makes every program reproducible on its own.
+
 ## Reference interpreter
 
 `interpreter.ts` evaluates the distance field on the CPU and defines what a program means. `cpuRender.ts` raymarches it into color, depth, normal and material buffers. `differential.gltest.ts` checks that the GLSL compiler agrees with it, within the `TOLERANCE` in `browserGL.ts` (at most 1% of pixels off by more than 8/255, mean difference at most 0.5/255).

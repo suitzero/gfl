@@ -1,10 +1,16 @@
-/** Converts rendered frames to PNG files. */
+/** Converts rendered frames to files. */
 import { MAX_DISTANCE, type Frame } from '../gfl/cpuRender';
 import { PALETTE } from '../gfl/palette';
 import { encodePng } from './png';
+import type { PaletteImage } from '../gfl/paletteImage';
 
 export function colorPng({ width, height, color }: Frame): Buffer {
   return encodePng({ width, height, bitDepth: 8, colorType: 6, data: color });
+}
+
+/** 4-bit indexed PNG. Decodes to exactly the colors `paletteText` spells out. */
+export function palettePng({ width, height, pixels }: PaletteImage): Buffer {
+  return encodePng({ width, height, bitDepth: 4, colorType: 3, data: pixels, palette: PALETTE.map((c) => c.rgb) });
 }
 
 /** 16-bit gray, linear: distance = value / 65535 * 100. The background is 65535. */

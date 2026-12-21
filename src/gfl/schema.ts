@@ -25,6 +25,11 @@ export interface ParamSpec {
   nonZero?: boolean;
   /** Accepted, but has no effect on the render yet. Left out of the grammar summary. */
   inert?: boolean;
+  /**
+   * Range the random program generator draws from: one for a number or for every
+   * component, or three for a vec3. Directions and colors have their own rules.
+   */
+  sample?: readonly [number, number] | readonly (readonly [number, number])[];
 }
 
 export type NodeCategory = 'primitive' | 'transform' | 'csg' | 'modifier' | 'scene' | 'scene-item';
@@ -54,42 +59,42 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
   sphere: {
     category: 'primitive', children: [0, 0], doc: 'ball',
     params: {
-      radius: { type: 'number', default: 1, positive: true, doc: 'radius' },
-      center: { type: 'vec3', default: [0, 0, 0], doc: 'center point' },
+      radius: { type: 'number', default: 1, positive: true, sample: [0.2, 1.5], doc: 'radius' },
+      center: { type: 'vec3', default: [0, 0, 0], sample: [-1.5, 1.5], doc: 'center point' },
     },
   },
   box: {
     category: 'primitive', children: [0, 0], doc: 'axis-aligned box at the origin',
-    params: { size: { type: 'vec3', default: [1, 1, 1], positive: true, doc: 'HALF extents' } },
+    params: { size: { type: 'vec3', default: [1, 1, 1], positive: true, sample: [0.1, 1.5], doc: 'HALF extents' } },
   },
   plane: {
     category: 'primitive', children: [0, 0], doc: 'infinite half-space below the surface dot(p, normal) = -offset',
     params: {
       normal: { type: 'vec3', default: [0, 1, 0], nonZero: true, doc: 'surface normal' },
-      offset: { type: 'number', default: 0, doc: 'a floor at height y needs offset -y' },
+      offset: { type: 'number', default: 0, sample: [0.5, 2], doc: 'a floor at height y needs offset -y' },
     },
   },
   translate: {
     category: 'transform', children: [1, 1], doc: 'move the child',
-    params: { offset: { type: 'vec3', default: [0, 0, 0], doc: 'displacement' } },
+    params: { offset: { type: 'vec3', default: [0, 0, 0], sample: [-2, 2], doc: 'displacement' } },
   },
   rotate: {
     category: 'transform', children: [1, 1], doc: 'turn the child about an axis through the origin',
     params: {
       axis: axis([0, 1, 0]),
-      angle: { type: 'number', default: 0, doc: 'radians, counter-clockwise' },
+      angle: { type: 'number', default: 0, sample: [-3.1, 3.1], doc: 'radians, counter-clockwise' },
     },
   },
   scale: {
     category: 'transform', children: [1, 1], doc: 'resize the child uniformly',
-    params: { factor: { type: 'number', default: 1, positive: true, doc: 'scale factor' } },
+    params: { factor: { type: 'number', default: 1, positive: true, sample: [0.4, 1.6], doc: 'scale factor' } },
   },
   repeat: {
     category: 'transform', children: [1, 1], doc: 'copies of the child in a row, starting at the origin',
     params: {
-      count: { type: 'number', default: 1, integer: true, min: 1, doc: 'number of copies' },
+      count: { type: 'number', default: 1, integer: true, min: 1, sample: [2, 6], doc: 'number of copies' },
       axis: axis([1, 0, 0]),
-      spacing: { type: 'number', default: 1, positive: true, doc: 'distance between copies' },
+      spacing: { type: 'number', default: 1, positive: true, sample: [0.5, 2], doc: 'distance between copies' },
     },
   },
   mirror: {
@@ -100,7 +105,7 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
     category: 'transform', children: [1, 1], doc: 'copies of the child around an axis; place the child off the axis, along +x for a y axis and along +y for an x or z axis',
     aliases: ['radialRepeat'],
     params: {
-      count: { type: 'number', default: 1, integer: true, min: 1, doc: 'number of copies' },
+      count: { type: 'number', default: 1, integer: true, min: 1, sample: [2, 6], doc: 'number of copies' },
       axis: axis([0, 1, 0]),
     },
   },
@@ -109,7 +114,7 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
   subtract: { category: 'csg', children: [1, Infinity], doc: 'first child minus all the others', params: {} },
   'smooth-union': {
     category: 'csg', children: [1, Infinity], doc: 'union with a rounded seam',
-    params: { k: { type: 'number', default: 0.1, positive: true, doc: 'blend width' } },
+    params: { k: { type: 'number', default: 0.1, positive: true, sample: [0.1, 0.8], doc: 'blend width' } },
   },
   material: {
     category: 'modifier', children: [1, 1], doc: 'color the child; the innermost material wins',
@@ -126,8 +131,8 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
   camera: {
     category: 'scene-item', children: [0, 0], doc: 'viewpoint, looks at the origin; at most one, directly in scene',
     params: {
-      position: { type: 'vec3', default: [0, 0, 5], nonZero: true, doc: 'eye position' },
-      fov: { type: 'number', default: 45, min: 1, max: 179, doc: 'field of view in degrees' },
+      position: { type: 'vec3', default: [0, 0, 5], nonZero: true, sample: [[-3, 3], [-2, 4], [4, 7]], doc: 'eye position' },
+      fov: { type: 'number', default: 45, min: 1, max: 179, sample: [35, 60], doc: 'field of view in degrees' },
     },
   },
   light: {
