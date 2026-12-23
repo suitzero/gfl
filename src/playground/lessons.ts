@@ -346,6 +346,53 @@ Try giving the robot a hat, or make the other arm wave.`,
   (translate :offset [0 -0.6 0] robot)
   (material :color "dark-green" (plane :offset 1.2)))`,
   },
+  {
+    id: 'primitives-gallery',
+    chapter: 'Putting it together',
+    title: 'Primitives gallery',
+    text: `A tribute to Inigo Quilez's Shadertoy "Raymarching - Primitives": rows of shapes on a checkered floor, with the camera circling slowly. Only the layout is borrowed; the program is written from scratch.
+
+GFL has three primitives, so the other shapes come from combining them: \`intersect\` a box and a ball for a rounded box, \`subtract\` for hollow and cut shapes, \`smooth-union\` for a capsule. The checkered floor is two \`repeat\`s of a thin tile, and the sky is the inside of a hollow ball.`,
+    code: `; After "Raymarching - Primitives" by Inigo Quilez (iq),
+; https://www.shadertoy.com/view/ld3Gz2 . Rebuilt from scratch in GFL.
+(define (at x z color shape)
+  (translate :offset [x 0 z] (material :color color shape)))
+(define ball (sphere :radius 0.25))
+(define cube (box :size [0.2 0.2 0.2]))
+(define tile (box :size [0.1 0.01 0.1]))
+
+(scene
+  (camera :position [(* 6 (cos (* 0.1 time))) 1.8 (* 6 (sin (* 0.1 time)))] :fov 50)
+  ; sky: the inside of a hollow ball around everything
+  (material :color "lavender" (subtract (box :size [40 40 40]) (sphere :radius 30)))
+  ; floor: a plane with dark tiles on it, two per cell
+  (material :color "dark-gray" (plane :offset 0.25))
+  (material :color "dark-blue"
+    (translate :offset [-6 -0.25 -6]
+      (repeat :count 30 :axis [1 0 0] :spacing 0.4
+        (repeat :count 30 :axis [0 0 1] :spacing 0.4
+          (union tile (translate :offset [0.2 0 0.2] tile))))))
+  ; back row
+  (at -1.5 -1 "red" ball)
+  (at -0.5 -1 "orange" cube)
+  (at 0.5 -1 "yellow" (intersect cube (sphere :radius 0.27)))      ; rounded box
+  (at 1.5 -1 "green" (subtract cube (sphere :radius 0.26)))        ; hollow box
+  ; middle row
+  (at -1.5 0 "blue" (smooth-union :k 0.1
+                      (sphere :radius 0.15 :center [0 -0.1 0])
+                      (sphere :radius 0.15 :center [0 0.1 0])))   ; capsule
+  (at -0.5 0 "lavender" (rotate :axis [1 0 1] :angle 0.96 cube))  ; on its corner
+  (at 0.5 0 "pink" (subtract ball cube))                          ; ball with a cube cut out
+  (at 1.5 0 "peach" (intersect ball (box :size [0.25 0.08 0.25]))) ; disc
+  ; front row
+  (at -1.5 1 "dark-green" (box :size [0.25 0.06 0.06]))           ; bar
+  (at -0.5 1 "brown" (union (box :size [0.22 0.05 0.05])
+                            (box :size [0.05 0.22 0.05])
+                            (box :size [0.05 0.05 0.22])))        ; cross
+  (at 0.5 1 "white" (smooth-union :k 0.05 ball (sphere :radius 0.12 :center [0 0.3 0])))
+  (at 1.5 1 "dark-purple" (repeat :count 3 :axis [0 1 0] :spacing 0.16
+                            (translate :offset [0 -0.16 0] (box :size [0.2 0.05 0.2])))))`,
+  },
 ];
 
 export function findLesson(id: string): Lesson | undefined {
