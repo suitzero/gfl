@@ -30,6 +30,8 @@ export interface Preview {
   draw(time: number): void;
   /** Whether the current program changes over time. */
   readonly animated: boolean;
+  /** Shows a finished RGBA picture as is (CPU preview only), for anytime refinement. */
+  showImage?(image: { width: number; height: number; data: Uint8ClampedArray }): void;
 }
 
 class GLPreview implements Preview {
@@ -117,6 +119,14 @@ class CPUPreview implements Preview {
     if (!program.ast) throw new Error('Pasted GLSL needs WebGL 2, and this browser only has the CPU renderer. Paste GFL code instead.');
     this.current = program;
     this.animated = usesTime(program.glsl);
+  }
+
+  showImage({ width, height, data }: { width: number; height: number; data: Uint8ClampedArray }): void {
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
+    this.ctx.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0);
   }
 
   draw(time: number): void {

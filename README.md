@@ -4,7 +4,7 @@ GFL (Geometric Function Language) is a budget-aware SDF scene language designed 
 
 ## Playground
 
-**[suitzero.github.io/gfl/playground.html](https://suitzero.github.io/gfl/playground.html)** teaches the language by example: pick a lesson on the left, edit the GFL code in the middle, and the render on the right follows as you type. The 20 lessons go from a single sphere through transforms, CSG, repetition, `define`/`let`, functions, `time` animation and level-of-detail budgets, and end with a primitives gallery after Inigo Quilez's Shadertoy "Raymarching - Primitives". The page draws the compiled GLSL with WebGL 2 and falls back to the CPU reference interpreter where WebGL 2 is missing; tabs show the node reference and the generated shader. The source is in `src/playground/`.
+**[suitzero.github.io/gfl/playground.html](https://suitzero.github.io/gfl/playground.html)** teaches the language by example: pick a lesson on the left, edit the GFL code in the middle, and the render on the right follows as you type. The 22 lessons go from a single sphere through transforms, CSG, repetition, `define`/`let`, functions, `time` animation and level-of-detail budgets, then a primitives gallery after Inigo Quilez's Shadertoy "Raymarching - Primitives", and end with frame-relative numbers: surreal lengths and octree places, with an Anytime toggle that draws coarse to fine. The page draws the compiled GLSL with WebGL 2 and falls back to the CPU reference interpreter where WebGL 2 is missing; tabs show the node reference and the generated shader. The source is in `src/playground/`.
 
 ## Photo → program
 
@@ -13,6 +13,19 @@ GFL (Geometric Function Language) is a budget-aware SDF scene language designed 
 "Start from a program" seeds the search with GFL instead of an empty scene. That is where the Phase 3 vision model's output goes: the model guesses, the search refines. The result opens in the playground through a `playground.html#code=…` link (`src/playground/share.ts`).
 
 The older four-panel research layout described below is no longer on the page; its modules are still in the repository. Both pages are rebuilt and published to the `gh-pages` branch on every push to `main` (`.github/workflows/pages.yml`).
+
+## Frame-relative numbers
+
+A plain constant like `:radius 1` means nothing without a reference. GFL can instead say where something is as a path down a tree inside a `frame`: `~+-+` is a surreal number (3/4 of the frame's half size), `@73` is an octree cell. Each extra sign or digit is one more level of precision, every prefix is a valid coarser program, and Conway's simplicity rule picks the shortest literal a picture of a given size can tell apart. The design, the measurements and what is still planned are in [docs/surreal-coordinates.md](docs/surreal-coordinates.md).
+
+```lisp
+(frame :size ~++
+  (scene
+    (camera :position [4 5 9] :fill 0.75)        ; the frame fills 75% of the picture
+    (sphere :radius ~+-- :center @5)
+    (frame :at @5 :size ~+-                      ; zoom into cell 5
+      (sphere :radius ~+-- :center [~ ~+-+ ~]))))
+```
 
 ## The Core Idea
 
@@ -82,6 +95,14 @@ This needs only Node. It writes the image and three control maps (skip them with
 | `a.material.png` | indexed, palette color + 1; background 0 |
 
 `--frames 32 --fps 30` renders an animation to `a_0000.png`, `a_0001.png`, ... and adds `a_0001.motion.png`: 16-bit RGB in the KITTI flow encoding, dx = (R − 32768) / 64, dy = (G − 32768) / 64, valid where B = 1. Adding (dx, dy) to a pixel gives the position of the same surface point in the previous frame. The first frame has no previous frame, so its map is all invalid. `--time` sets the start time in seconds.
+
+`compact`, `views` and `sheet` work with frame-relative numbers:
+
+```bash
+node dist-cli/gfl.js compact scene.gfl --size 64        # places as @digits, lengths as ~signs, half-pixel precise
+node dist-cli/gfl.js views scene.gfl --out views.png     # top, front, side and camera, each with an 8 x 8 grid
+node dist-cli/gfl.js sheet scene.gfl --literal 2 --out sheet.png   # 8 renders, one per next digit of a literal
+```
 
 ### Training data
 

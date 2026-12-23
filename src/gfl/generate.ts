@@ -56,7 +56,7 @@ function sampleParam(rng: Rng, spec: ParamSpec): unknown {
 function sampleParams(rng: Rng, spec: NodeSpec): Record<string, unknown> {
   const params: Record<string, unknown> = {};
   for (const [name, p] of Object.entries(spec.params)) {
-    if (!p.inert && (p.type === 'color' || rng() < 0.85)) params[name] = sampleParam(rng, p);
+    if (!p.inert && !p.noSample && (p.type === 'color' || rng() < 0.85)) params[name] = sampleParam(rng, p);
   }
   return params;
 }
