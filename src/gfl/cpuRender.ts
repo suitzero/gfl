@@ -81,6 +81,20 @@ export function surfaceNormal(field: Field, p: Vec3): Vec3 {
   return dot(n, n) > 0 ? normalize(n) : [0, 0, 0];
 }
 
+/**
+ * Shades a surface point: writes its RGB at `color[offset..offset+2]` and
+ * returns the normal and palette index. Shared by whole frames and the tiles
+ * of the anytime VM (src/vm), so both draw the same pixels.
+ */
+export function shadeHit(field: Field, p: Vec3, color: Uint8ClampedArray, offset: number): { n: Vec3; material: number } {
+  const n = surfaceNormal(field, p);
+  const material = field.material(p);
+  const light = Math.max(dot(n, LIGHT_DIR), 0) + AMBIENT;
+  const { rgb } = PALETTE[material];
+  for (let c = 0; c < 3; c++) color[offset + c] = rgb[c] * light;
+  return { n, material };
+}
+
 export interface RenderOptions {
   width: number;
   height?: number;
@@ -136,11 +150,7 @@ export function renderFrame(ast: ASTNode, options: RenderOptions): Frame {
     }
 
     const p = addScaled(cam.position, dir, t);
-    const n = surfaceNormal(field, p);
-    const material = field.material(p);
-    const light = Math.max(dot(n, LIGHT_DIR), 0) + AMBIENT;
-    const { rgb } = PALETTE[material];
-    for (let c = 0; c < 3; c++) frame.color[i * 4 + c] = rgb[c] * light;
+    const { n, material } = shadeHit(field, p, frame.color, i * 4);
     frame.depth[i] = t * dot(dir, cam.forward);
     frame.normal[i * 3] = dot(n, cam.right);
     frame.normal[i * 3 + 1] = dot(n, cam.up);

@@ -62,6 +62,10 @@ With a rendered picture after each check every spelling passes every task. Witho
 
 A generator writes tasks (scene, instruction, reference answer, spec) and keeps one only if the judge fails its start and passes its answer, so the edit loop now runs without a person writing tasks or checking results. Setup, every table and what is next: [docs/judge.md](docs/judge.md).
 
+## Anytime VM: grains on workers that may die
+
+GFL's runtime is meant to work like Erlang/OTP or Orleans: small computations with names, spread over whatever machines are around, supervised. In the prototype a grain's name is a quadtree path over the picture, and the path is at once the square it draws, its resolution and (by its first digits) the worker it runs on. Every level is a complete picture, so the first one of the Shadertoy-style gallery was up after about 100 ms with 4 workers against 4.3 s for one full render, and a worker that crashes, lies or stalls only leaves its squares one level coarser until the supervisor hands them to someone else; the final picture still matches a single-threaded render pixel for pixel. Try crashing workers on the [demo page](https://suitzero.github.io/gfl/vm.html); the design, the measurements and the path to model inference are in [docs/anytime-vm.md](docs/anytime-vm.md).
+
 ## The Core Idea
 
 The demo does not aim for architectural completeness. Instead, it optimizes for illustrating three key relationships:
