@@ -1,0 +1,132 @@
+[
+  {
+    "batch": "turn lead",
+    "mode": "render",
+    "trials": [
+      "gen-61-0.decimal.render",
+      "gen-61-1.decimal.render",
+      "gen-61-21.decimal.render",
+      "gen-61-6.decimal.render"
+    ],
+    "tokens": 145009,
+    "toolUses": 39,
+    "seconds": 110.8
+  },
+  {
+    "batch": "turn lead",
+    "mode": "reasons",
+    "trials": [
+      "gen-61-0.decimal.reasons",
+      "gen-61-1.decimal.reasons",
+      "gen-61-21.decimal.reasons",
+      "gen-61-6.decimal.reasons"
+    ],
+    "tokens": 141137,
+    "toolUses": 28,
+    "seconds": 87.8
+  },
+  {
+    "batch": "face lead",
+    "mode": "render",
+    "trials": [
+      "gen-62-14.decimal.render",
+      "gen-62-3.decimal.render",
+      "gen-62-6.decimal.render",
+      "gen-62-9.decimal.render"
+    ],
+    "tokens": 144249,
+    "toolUses": 29,
+    "seconds": 126.7
+  },
+  {
+    "batch": "face lead",
+    "mode": "reasons",
+    "trials": [
+      "gen-62-14.decimal.reasons",
+      "gen-62-3.decimal.reasons",
+      "gen-62-6.decimal.reasons",
+      "gen-62-9.decimal.reasons"
+    ],
+    "tokens": 141497,
+    "toolUses": 28,
+    "seconds": 95.2
+  },
+  {
+    "batch": "stack lead",
+    "mode": "render",
+    "trials": [
+      "gen-63-24.decimal.render",
+      "gen-63-37.decimal.render",
+      "gen-63-69.decimal.render",
+      "gen-63-95.decimal.render"
+    ],
+    "tokens": 143484,
+    "toolUses": 32,
+    "seconds": 110.6
+  },
+  {
+    "batch": "stack lead",
+    "mode": "reasons",
+    "trials": [
+      "gen-63-24.decimal.reasons",
+      "gen-63-37.decimal.reasons",
+      "gen-63-69.decimal.reasons",
+      "gen-63-95.decimal.reasons"
+    ],
+    "tokens": 141900,
+    "toolUses": 22,
+    "seconds": 93.9
+  },
+  {
+    "batch": "swap lead",
+    "mode": "render",
+    "trials": [
+      "gen-64-17.decimal.render",
+      "gen-64-19.decimal.render",
+      "gen-64-2.decimal.render",
+      "gen-64-8.decimal.render"
+    ],
+    "tokens": 141274,
+    "toolUses": 20,
+    "seconds": 99.6
+  },
+  {
+    "batch": "swap lead",
+    "mode": "reasons",
+    "trials": [
+      "gen-64-17.decimal.reasons",
+      "gen-64-19.decimal.reasons",
+      "gen-64-2.decimal.reasons",
+      "gen-64-8.decimal.reasons"
+    ],
+    "tokens": 139644,
+    "toolUses": 21,
+    "seconds": 80.0
+  },
+  {
+    "batch": "hide lead",
+    "mode": "render",
+    "trials": [
+      "gen-65-108.decimal.render",
+      "gen-65-31.decimal.render",
+      "gen-65-33.decimal.render",
+      "gen-65-79.decimal.render"
+    ],
+    "tokens": 177746,
+    "toolUses": 44,
+    "seconds": 463.6
+  },
+  {
+    "batch": "hide lead",
+    "mode": "reasons",
+    "trials": [
+      "gen-65-108.decimal.reasons",
+      "gen-65-31.decimal.reasons",
+      "gen-65-33.decimal.reasons",
+      "gen-65-79.decimal.reasons"
+    ],
+    "tokens": 144499,
+    "toolUses": 24,
+    "seconds": 124.5
+  }
+]

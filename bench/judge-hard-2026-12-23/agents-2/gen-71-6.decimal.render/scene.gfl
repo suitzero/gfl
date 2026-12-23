@@ -1,0 +1,9 @@
+(scene
+  (camera :position [-0.733 2.435 10.801] :fov 45)
+  (material :color "peach" (plane :offset 2.4))
+  (material :color "dark-gray" (translate :offset [-2.073 -1.577 3.043] (rotate :axis [0 1 0] :angle -0.318 (box :size [0.97 0.823 0.706]))))
+  (material :color "light-gray" (translate :offset [-0.879 -1.493 -0.84] (rotate :axis [0 1 0] :angle 1.026 (box :size [0.911 0.907 0.936]))))
+  (material :color "brown" (translate :offset [3.09 -1.358 -1.285] (box :size [1.084 1.042 0.706])))
+  (material :color "blue" (sphere :radius 0.78 :center [2.37 -1.62 2.85]))
+  (material :color "dark-green" (sphere :radius 0.492 :center [-2.714 -1.908 -1.97]))
+  (material :color "pink" (sphere :radius 0.419 :center [-1.56 1.797 0.21])))

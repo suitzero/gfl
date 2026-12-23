@@ -1,0 +1,47 @@
+{
+  "task": "gen-71-2",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-71-2.decimal.render",
+  "initialSource": "(scene\n  (camera :position [5.781 1.408 6.078] :fov 54)\n  (material :color \"dark-gray\" (plane :offset 1.8))\n  (material :color \"peach\" (translate :offset [-2.285 -1.27 -0.367] (rotate :axis [0 1 0] :angle -0.788 (box :size [0.574 0.53 0.932]))))\n  (material :color \"lavender\" (translate :offset [-0.034 -1.356 -1.738] (box :size [0.493 0.444 0.767])))\n  (material :color \"dark-green\" (translate :offset [2.172 -0.934 -1.324] (rotate :axis [0 1 0] :angle -0.813 (box :size [0.775 0.866 0.451]))))\n  (material :color \"pink\" (translate :offset [1.138 -1.038 2.269] (box :size [0.461 0.762 1]))))",
+  "targetSource": "(scene\n  (camera :position [5.781 1.408 6.078] :fov 54)\n  (material :color \"dark-gray\" (plane :offset 1.8))\n  (material :color \"peach\" (translate :offset [-2.285 -1.27 -0.367] (rotate :axis [0 1 0] :angle -0.788 (box :size [0.574 0.53 0.932]))))\n  (material :color \"lavender\" (translate :offset [1.406 -1.356 -2.299] (rotate :axis [0 1 0] :angle -0.831 (box :size [0.493 0.444 0.767]))))\n  (material :color \"dark-green\" (translate :offset [1.024 -0.934 1.112] (rotate :axis [0 1 0] :angle -1.506 (box :size [0.775 0.866 0.451]))))\n  (material :color \"pink\" (translate :offset [-1.266 -1.038 2.115] (rotate :axis [0 1 0] :angle -0.937 (box :size [0.461 0.762 1])))))",
+  "spec": {
+    "objects": {
+      "peach-box": "peach",
+      "lavender-box": "lavender",
+      "dark-green-box": "dark-green",
+      "pink-box": "pink"
+    },
+    "floor": "dark-gray",
+    "scale": 3,
+    "clauses": [
+      {
+        "kind": "looks-like",
+        "iou": 0.8
+      },
+      {
+        "kind": "rests-on",
+        "item": "pink-box",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-green-box",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "lavender-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 234,
+    "task": 516
+  }
+}

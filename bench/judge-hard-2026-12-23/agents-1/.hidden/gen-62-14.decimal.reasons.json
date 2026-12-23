@@ -1,0 +1,80 @@
+{
+  "task": "gen-62-14",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-62-14.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [-1.337 0.634 1.996] :fov 52)\n  (material :color \"lavender\" (plane :offset 0.6))\n  (material :color \"dark-blue\" (translate :offset [-0.708 -0.435 0.075] (rotate :axis [0 1 0] :angle -0.361 (box :size [0.278 0.165 0.264]))))\n  (material :color \"red\" (translate :offset [0.713 -0.404 -0.234] (box :size [0.275 0.196 0.326])))\n  (material :color \"dark-purple\" (translate :offset [0.031 -0.336 -0.78] (box :size [0.301 0.264 0.21])))\n  (material :color \"dark-gray\" (translate :offset [0.187 -0.361 0.575] (box :size [0.205 0.239 0.304])))\n  (material :color \"white\" (sphere :radius 0.116 :center [-0.348 0.671 0.132])))",
+  "targetSource": "(scene\n  (camera :position [-1.337 0.634 1.996] :fov 52)\n  (material :color \"lavender\" (plane :offset 0.6))\n  (material :color \"dark-blue\" (translate :offset [-0.708 -0.435 0.075] (rotate :axis [0 1 0] :angle -0.361 (box :size [0.278 0.165 0.264]))))\n  (material :color \"red\" (translate :offset [0.713 -0.404 -0.234] (box :size [0.275 0.196 0.326])))\n  (material :color \"dark-purple\" (translate :offset [0.031 -0.336 -0.78] (rotate :axis [0 1 0] :angle -0.458 (box :size [0.301 0.264 0.21]))))\n  (material :color \"dark-gray\" (translate :offset [0.187 -0.361 0.575] (rotate :axis [0 1 0] :angle -1.571 (box :size [0.205 0.239 0.304]))))\n  (material :color \"white\" (sphere :radius 0.412 :center [-0.348 0.671 0.132])))",
+  "spec": {
+    "objects": {
+      "dark-blue-box": "dark-blue",
+      "red-box": "red",
+      "dark-purple-box": "dark-purple",
+      "dark-gray-box": "dark-gray",
+      "white-ball": "white"
+    },
+    "floor": "lavender",
+    "scale": 1,
+    "clauses": [
+      {
+        "kind": "turn",
+        "item": "dark-purple-box",
+        "to": -26.234
+      },
+      {
+        "kind": "keep",
+        "item": "dark-purple-box",
+        "what": "place"
+      },
+      {
+        "kind": "size",
+        "item": "dark-purple-box",
+        "size": [
+          0.602,
+          0.528,
+          0.42
+        ]
+      },
+      {
+        "kind": "keep",
+        "item": "white-ball",
+        "what": "place"
+      },
+      {
+        "kind": "fill",
+        "item": "white-ball",
+        "range": [
+          0.348,
+          0.456
+        ]
+      },
+      {
+        "kind": "turn",
+        "item": "dark-gray-box",
+        "by": -90
+      },
+      {
+        "kind": "keep",
+        "item": "dark-gray-box",
+        "what": "place"
+      },
+      {
+        "kind": "size",
+        "item": "dark-gray-box",
+        "size": [
+          0.41,
+          0.478,
+          0.608
+        ]
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 247,
+    "task": 585
+  }
+}

@@ -1,0 +1,132 @@
+[
+  {
+    "batch": "B1",
+    "mode": "render",
+    "trials": [
+      "gen-71-1.decimal.render",
+      "gen-71-10.decimal.render",
+      "gen-71-11.decimal.render",
+      "gen-72-0.decimal.render"
+    ],
+    "tokens": 157873,
+    "toolUses": 32,
+    "seconds": 236.1
+  },
+  {
+    "batch": "B1",
+    "mode": "reasons",
+    "trials": [
+      "gen-71-1.decimal.reasons",
+      "gen-71-10.decimal.reasons",
+      "gen-71-11.decimal.reasons",
+      "gen-72-0.decimal.reasons"
+    ],
+    "tokens": 150501,
+    "toolUses": 36,
+    "seconds": 181.2
+  },
+  {
+    "batch": "B2",
+    "mode": "render",
+    "trials": [
+      "gen-71-13.decimal.render",
+      "gen-71-14.decimal.render",
+      "gen-71-2.decimal.render",
+      "gen-72-14.decimal.render"
+    ],
+    "tokens": 181544,
+    "toolUses": 64,
+    "seconds": 499.3
+  },
+  {
+    "batch": "B2",
+    "mode": "reasons",
+    "trials": [
+      "gen-71-13.decimal.reasons",
+      "gen-71-14.decimal.reasons",
+      "gen-71-2.decimal.reasons",
+      "gen-72-14.decimal.reasons"
+    ],
+    "tokens": 170754,
+    "toolUses": 56,
+    "seconds": 386.8
+  },
+  {
+    "batch": "B3",
+    "mode": "render",
+    "trials": [
+      "gen-71-3.decimal.render",
+      "gen-71-4.decimal.render",
+      "gen-71-5.decimal.render",
+      "gen-72-4.decimal.render"
+    ],
+    "tokens": 171384,
+    "toolUses": 58,
+    "seconds": 404.7
+  },
+  {
+    "batch": "B3",
+    "mode": "reasons",
+    "trials": [
+      "gen-71-3.decimal.reasons",
+      "gen-71-4.decimal.reasons",
+      "gen-71-5.decimal.reasons",
+      "gen-72-4.decimal.reasons"
+    ],
+    "tokens": 158567,
+    "toolUses": 48,
+    "seconds": 250.2
+  },
+  {
+    "batch": "B4",
+    "mode": "render",
+    "trials": [
+      "gen-71-6.decimal.render",
+      "gen-71-7.decimal.render",
+      "gen-71-9.decimal.render",
+      "gen-72-7.decimal.render"
+    ],
+    "tokens": 164174,
+    "toolUses": 44,
+    "seconds": 313.2
+  },
+  {
+    "batch": "B4",
+    "mode": "reasons",
+    "trials": [
+      "gen-71-6.decimal.reasons",
+      "gen-71-7.decimal.reasons",
+      "gen-71-9.decimal.reasons",
+      "gen-72-7.decimal.reasons"
+    ],
+    "tokens": 173516,
+    "toolUses": 58,
+    "seconds": 405.2
+  },
+  {
+    "batch": "B5",
+    "mode": "render",
+    "trials": [
+      "gen-73-1.decimal.render",
+      "gen-73-41.decimal.render",
+      "gen-75-14.decimal.render",
+      "gen-75-18.decimal.render"
+    ],
+    "tokens": 152635,
+    "toolUses": 30,
+    "seconds": 213.9
+  },
+  {
+    "batch": "B5",
+    "mode": "reasons",
+    "trials": [
+      "gen-73-1.decimal.reasons",
+      "gen-73-41.decimal.reasons",
+      "gen-75-14.decimal.reasons",
+      "gen-75-18.decimal.reasons"
+    ],
+    "tokens": 141685,
+    "toolUses": 21,
+    "seconds": 92.4
+  }
+]

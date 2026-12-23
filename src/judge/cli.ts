@@ -6,19 +6,21 @@ import { setupTrial } from '../eval/trial';
 import { REPRESENTATIONS, type Representation } from '../eval/scenes';
 import { FEEDBACK_MODES, type FeedbackMode } from '../eval/guides';
 import { adversary, adversaryTable, agree, agreeTable, loop, loopTable } from './experiments';
-import { generateSuite, OPS, type Op } from './generate';
+import { ALL_OPS, generateSuite, HARD, HARD_OPS, OPS, type GenerateTaskOptions, type Op } from './generate';
 import { specText } from './spec';
 
 export const JUDGE_USAGE = `Usage:
   gfl judge agree <run dir> [--out rows.json]       judge vs hand-written checks on every recorded attempt
   gfl judge adversary [--out rows.json]             edits right or wrong by construction, through five judges
-  gfl judge loop [--seed 1] [--n 50] [--edits 1] [--ops a,b] [--max-calls 3000] [--no-cascade] [--out rows.jsonl]
+  gfl judge loop [--seed 1] [--n 50] [--edits 1] [--ops a,b] [--hard] [--max-calls 3000] [--no-cascade] [--out rows.jsonl]
                                                     generated tasks, edited by search, graded by the judge
-  gfl judge tasks [--seed 1] [--n 10] [--edits 1] [--ops a,b]   print generated tasks and their specs
-  gfl judge setup --run <dir> [--seed 1] [--n 12] [--edits 1] [--ops a,b] [--rep decimal] [--mode render,reasons]
+  gfl judge tasks [--seed 1] [--n 10] [--edits 1] [--ops a,b] [--hard]   print generated tasks and their specs
+  gfl judge setup --run <dir> [--seed 1] [--n 12] [--edits 1] [--ops a,b] [--hard] [--rep decimal] [--mode render,reasons]
                                                     benchmark trial folders from generated tasks (check with gfl eval check)
 
-Edits: ${OPS.join(', ')}.`;
+Edits: ${OPS.join(', ')} (the default set); harder: ${HARD_OPS.join(', ')}.
+--lead a,b: the first edit of each task is one of these.
+--hard: some boxes start turned, more objects, each task leads with a harder edit, up to ${HARD.edits} edits (--edits sets fewer).`;
 
 function list<T extends string>(text: string | undefined, all: readonly T[], fallback: readonly T[]): T[] {
   if (!text) return [...fallback];
@@ -35,7 +37,7 @@ function writeOut(path: string | undefined, text: string): void {
 }
 
 const genOptions = {
-  seed: { type: 'string' }, n: { type: 'string' }, edits: { type: 'string' }, ops: { type: 'string' },
+  seed: { type: 'string' }, n: { type: 'string' }, edits: { type: 'string' }, ops: { type: 'string' }, hard: { type: 'boolean' }, lead: { type: 'string' },
 } as const;
 
 export function judgeCommand(args: string[], log: (line: string) => void, cli: string): number {
@@ -62,13 +64,16 @@ export function judgeCommand(args: string[], log: (line: string) => void, cli: s
     options: { ...genOptions, out: { type: 'string' }, run: { type: 'string' }, rep: { type: 'string' }, mode: { type: 'string' }, 'max-calls': { type: 'string' }, 'no-cascade': { type: 'boolean' } },
   });
   const seed = Number(values.seed ?? 1);
-  const edits = Number(values.edits ?? 1);
-  const ops = list<Op>(values.ops, OPS, OPS);
+  const hard = Boolean(values.hard);
+  const edits = Number(values.edits ?? (hard ? HARD.edits : 1));
+  const ops = list<Op>(values.ops, ALL_OPS, hard ? HARD.ops : OPS);
+  const lead = values.lead ? list<Op>(values.lead, ALL_OPS, []) : undefined;
+  const gen: GenerateTaskOptions = hard ? { ...HARD, edits, ops, ...(lead ? { lead } : {}) } : { edits, ops, lead };
   if (sub === 'loop') {
     const n = Number(values.n ?? 50);
     if (values.out) writeOut(values.out, '');
     const result = loop(seed, n, {
-      edits, ops, maxCalls: values['max-calls'] ? Number(values['max-calls']) : undefined, cascade: !values['no-cascade'],
+      ...gen, maxCalls: values['max-calls'] ? Number(values['max-calls']) : undefined, cascade: !values['no-cascade'],
       log: (row) => {
         log(`${row.id} ${row.ops.join('+')}: ${row.pass ? 'PASS' : 'FAIL'} after ${row.calls} judge calls, ${row.renders} renders, ${(row.ms / 1000).toFixed(1)} s`);
         if (values.out) appendFileSync(values.out, `${JSON.stringify(row)}\n`);
@@ -79,15 +84,16 @@ export function judgeCommand(args: string[], log: (line: string) => void, cli: s
     return 0;
   }
   if (sub === 'tasks') {
-    const suite = generateSuite(seed, Number(values.n ?? 10), { edits, ops });
+    const suite = generateSuite(seed, Number(values.n ?? 10), gen);
     log(`${suite.tasks.length} tasks from ${suite.tried} seeds: ${suite.noFit} drew an edit the scene had nothing for, ${suite.failedSelfCheck} failed their own check.\n`);
     for (const t of suite.tasks) log(`# ${t.id} (${t.ops.join(' + ')})\n${t.instruction}\n${specText(t.spec)}\n`);
     return 0;
   }
   if (sub === 'setup') {
     if (!values.run) throw new Error('setup needs --run');
-    const suite = generateSuite(seed, Number(values.n ?? 12), { edits, ops });
+    const suite = generateSuite(seed, Number(values.n ?? 12), gen);
     const reps = list<Representation>(values.rep, REPRESENTATIONS, ['decimal']);
+    if (hard && reps.some((r) => r === 'tree' || r === 'relational')) throw new Error('Turned boxes can only be written in the decimal and frame-decimal spellings');
     const modes = list<FeedbackMode>(values.mode, FEEDBACK_MODES, ['render', 'reasons']);
     for (const t of suite.tasks) {
       for (const rep of reps) {

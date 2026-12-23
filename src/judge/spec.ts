@@ -32,6 +32,17 @@ export type Clause =
   | { kind: 'fill'; item: Ref; range: [number, number] }
   /** At least `min` of the item's silhouette is not hidden by other objects. Needs two renders. */
   | { kind: 'visible'; item: Ref; min: number }
+  /** At most `max` of the item's silhouette can be seen: other objects hide the rest. Needs two renders. */
+  | { kind: 'hidden'; item: Ref; max: number }
+  /**
+   * The item is turned about the vertical, counter-clockwise seen from above, in degrees: `by` this much from
+   * where it started, or `to` this heading (its own x axis measured from the world's +x). Turns that look the
+   * same count as the same (a half turn for a box, a quarter turn for a square one), and the item must stay
+   * upright. Within `tol` degrees (default 5).
+   */
+  | { kind: 'turn'; item: Ref; by?: number; to?: number; tol?: number }
+  /** The two objects do not pass through each other: their footprints on the floor are apart, or one is wholly above the other. */
+  | { kind: 'apart'; item: Ref; other: Ref }
   /** In the picture, the item's center is left (or right) of the other's. */
   | { kind: 'left-of' | 'right-of'; item: Ref; other: Ref }
   /** The item is nearer the camera than the other. */
@@ -53,7 +64,7 @@ export interface Spec {
 
 /** Clauses the judge can score from the program alone, without rendering. */
 export const GEOMETRIC: ReadonlySet<ClauseKind> = new Set<ClauseKind>([
-  'rests-on', 'over', 'place', 'size', 'keep', 'keep-rest', 'screen-move', 'in-view', 'left-of', 'right-of', 'nearer',
+  'turn', 'apart', 'rests-on', 'over', 'place', 'size', 'keep', 'keep-rest', 'screen-move', 'in-view', 'left-of', 'right-of', 'nearer',
 ]);
 
 export const needsRender = (c: Clause) => !GEOMETRIC.has(c.kind);
@@ -75,7 +86,9 @@ export function clauseText(c: Clause): string {
     case 'in-view': return `(in-view ${c.item})`;
     case 'fill': return `(fill ${c.item} ${r(c.range)})`;
     case 'visible': return `(visible ${c.item} ${n(c.min)})`;
-    case 'left-of': case 'right-of': case 'nearer': return `(${c.kind} ${c.item} ${c.other})`;
+    case 'hidden': return `(hidden ${c.item} ${n(c.max)})`;
+    case 'turn': return `(turn ${c.item}${c.by !== undefined ? ` :by ${n(c.by)}` : ''}${c.to !== undefined ? ` :to ${n(c.to)}` : ''})`;
+    case 'left-of': case 'right-of': case 'nearer': case 'apart': return `(${c.kind} ${c.item} ${c.other})`;
     case 'looks-like': return `(looks-like :iou ${n(c.iou)})`;
   }
 }
@@ -88,7 +101,7 @@ export function specText(spec: Spec): string {
 export function clauseItems(c: Clause): Ref[] {
   switch (c.kind) {
     case 'keep-rest': case 'looks-like': return [];
-    case 'left-of': case 'right-of': case 'nearer': return [c.item];
+    case 'left-of': case 'right-of': case 'nearer': case 'apart': return [c.item];
     default: return [c.item];
   }
 }

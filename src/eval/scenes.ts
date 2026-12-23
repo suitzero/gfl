@@ -12,6 +12,8 @@ export interface Part {
   center: Vec3;
   /** Radius for a sphere, half extents for a box. */
   size: number | Vec3;
+  /** A box turned about the vertical through its center, in radians, counter-clockwise seen from above. */
+  yaw?: number;
 }
 
 export interface SceneObject {
@@ -128,7 +130,8 @@ interface Writer {
 function partSource(p: Part, w: Writer): string {
   const { center } = p;
   if (p.shape === 'sphere') return `(sphere :radius ${w.len(p.size as number)} :center ${w.place(center)})`;
-  return `(translate :offset ${w.place(center)} (box :size ${w.size(p.size as Vec3)}))`;
+  const box = `(box :size ${w.size(p.size as Vec3)})`;
+  return p.yaw ? `(translate :offset ${w.place(center)} (rotate :axis [0 1 0] :angle ${num(p.yaw)} ${box}))` : `(translate :offset ${w.place(center)} ${box})`;
 }
 
 function objectSource(o: SceneObject, w: Writer, indent: string, onSupport = false): string {

@@ -1,0 +1,44 @@
+{
+  "task": "gen-71-6",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-71-6.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [-0.733 2.435 10.801] :fov 45)\n  (material :color \"peach\" (plane :offset 2.4))\n  (material :color \"dark-gray\" (translate :offset [-2.073 -1.577 3.043] (rotate :axis [0 1 0] :angle -0.318 (box :size [0.97 0.823 0.706]))))\n  (material :color \"light-gray\" (translate :offset [-0.879 -1.493 -0.84] (rotate :axis [0 1 0] :angle 1.026 (box :size [0.911 0.907 0.936]))))\n  (material :color \"brown\" (translate :offset [3.09 -1.358 -1.285] (box :size [1.084 1.042 0.706])))\n  (material :color \"blue\" (sphere :radius 0.78 :center [0.868 -1.62 1.758]))\n  (material :color \"dark-green\" (sphere :radius 0.492 :center [0.993 -1.908 -2.65]))\n  (material :color \"pink\" (sphere :radius 0.419 :center [-1.56 1.797 0.21])))",
+  "targetSource": "(scene\n  (camera :position [-0.733 2.435 10.801] :fov 45)\n  (material :color \"peach\" (plane :offset 2.4))\n  (material :color \"dark-gray\" (translate :offset [-2.073 -1.577 3.043] (rotate :axis [0 1 0] :angle -0.318 (box :size [0.97 0.823 0.706]))))\n  (material :color \"light-gray\" (translate :offset [-0.879 -1.493 -0.84] (rotate :axis [0 1 0] :angle 1.026 (box :size [0.911 0.907 0.936]))))\n  (material :color \"brown\" (translate :offset [3.09 -1.358 -1.285] (box :size [1.084 1.042 0.706])))\n  (material :color \"blue\" (sphere :radius 0.78 :center [2.413 -1.62 2.965]))\n  (material :color \"dark-green\" (sphere :radius 0.492 :center [-2.807 -1.908 -2.137]))\n  (material :color \"pink\" (sphere :radius 0.419 :center [-1.56 1.797 0.21])))",
+  "spec": {
+    "objects": {
+      "dark-gray-box": "dark-gray",
+      "light-gray-box": "light-gray",
+      "brown-box": "brown",
+      "blue-ball": "blue",
+      "dark-green-ball": "dark-green",
+      "pink-ball": "pink"
+    },
+    "floor": "peach",
+    "scale": 4,
+    "clauses": [
+      {
+        "kind": "looks-like",
+        "iou": 0.8
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-green-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "blue-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 282,
+    "task": 544
+  }
+}

@@ -246,16 +246,17 @@ overlap (0.61 to 0.78 against 0.8) and fixed by moving the object a little.
 - The search editor is a weak baseline (no gradients, no learned prior); its
   failures say little about the tasks' difficulty for a model.
 - Tolerances were set by hand, copied from the benchmark.
-- Objects are found by color, so each object needs its own color. Rotated or
-  repeated geometry has no simple bounds, and clauses on it fail as
-  unmeasurable.
+- Objects are found by color, so each object needs its own color. Repeated
+  or mirrored geometry has no simple bounds, and clauses on it fail as
+  unmeasurable. (Turned objects are measured since the harder tasks below.)
 - `visible` measures the item against a render with every other object moved
   out of sight; floors stay, since they hide nothing above them.
 
 ## Next
 
 1. Harder generated tasks: rotation, more objects, chains of supports,
-   several edits at once, partial occlusion targets.
+   several edits at once, partial occlusion targets. Done below, in
+   "Harder tasks".
 2. Use the judge as the reward and filter for the Phase 3 vision model:
    sample programs for a picture, keep those the judge passes, and train on
    them (rejection sampling), then on the judge's score.

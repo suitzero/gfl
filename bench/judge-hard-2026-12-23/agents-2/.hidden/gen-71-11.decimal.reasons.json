@@ -1,0 +1,43 @@
+{
+  "task": "gen-71-11",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-71-11.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [4.112 1.198 2.9] :fov 42)\n  (material :color \"dark-green\" (plane :offset 1.2))\n  (material :color \"orange\" (translate :offset [-0.974 -0.972 -1.588] (box :size [0.608 0.228 0.698])))\n  (material :color \"dark-blue\" (sphere :radius 0.375 :center [1.51 -0.825 -0.241]))\n  (material :color \"yellow\" (translate :offset [-0.904 -0.814 1.405] (rotate :axis [0 1 0] :angle 0.826 (box :size [0.679 0.386 0.681]))))\n  (material :color \"dark-purple\" (sphere :radius 0.417 :center [1.231 -0.783 1.175]))\n  (material :color \"dark-gray\" (sphere :radius 0.262 :center [0.969 0.971 0.867])))",
+  "targetSource": "(scene\n  (camera :position [4.112 1.198 2.9] :fov 42)\n  (material :color \"dark-green\" (plane :offset 1.2))\n  (material :color \"orange\" (translate :offset [-0.974 -0.972 -1.588] (box :size [0.608 0.228 0.698])))\n  (material :color \"dark-blue\" (sphere :radius 0.375 :center [0.882 -0.825 -0.665]))\n  (material :color \"yellow\" (translate :offset [-1.061 -0.814 0.512] (rotate :axis [0 1 0] :angle 1.751 (box :size [0.679 0.386 0.681]))))\n  (material :color \"dark-purple\" (sphere :radius 0.417 :center [1.231 -0.783 1.175]))\n  (material :color \"dark-gray\" (sphere :radius 0.262 :center [0.969 0.971 0.867])))",
+  "spec": {
+    "objects": {
+      "orange-box": "orange",
+      "dark-blue-ball": "dark-blue",
+      "yellow-box": "yellow",
+      "dark-purple-ball": "dark-purple",
+      "dark-gray-ball": "dark-gray"
+    },
+    "floor": "dark-green",
+    "scale": 2,
+    "clauses": [
+      {
+        "kind": "looks-like",
+        "iou": 0.8
+      },
+      {
+        "kind": "rests-on",
+        "item": "yellow-box",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-blue-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 227,
+    "task": 544
+  }
+}

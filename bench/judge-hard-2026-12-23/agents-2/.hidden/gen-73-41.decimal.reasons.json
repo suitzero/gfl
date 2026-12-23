@@ -1,0 +1,118 @@
+{
+  "task": "gen-73-41",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-73-41.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [-0.127 2.085 4.976] :fov 48)\n  (material :color \"peach\" (plane :offset 1.2))\n  (material :color \"dark-purple\" (translate :offset [1.551 -0.758 -1.486] (box :size [0.682 0.442 0.407])))\n  (material :color \"dark-gray\" (translate :offset [1.207 -0.743 1.374] (box :size [0.346 0.457 0.524])))\n  (material :color \"dark-blue\" (sphere :radius 0.236 :center [-0.547 -0.964 0.519]))\n  (material :color \"lavender\" (translate :offset [-0.894 -0.898 -0.863] (box :size [0.453 0.302 0.686])))\n  (material :color \"pink\" (translate :offset [-1.509 -0.788 1.399] (box :size [0.33 0.412 0.425])))\n  (material :color \"red\" (sphere :radius 0.234 :center [0.393 -0.966 -0.48])))",
+  "targetSource": "(scene\n  (camera :position [-0.127 2.085 4.976] :fov 48)\n  (material :color \"peach\" (plane :offset 1.2))\n  (material :color \"dark-purple\" (translate :offset [1.551 -0.758 -1.486] (box :size [0.682 0.442 0.407])))\n  (material :color \"dark-gray\" (translate :offset [1.527 -0.743 1.382] (box :size [0.346 0.457 0.524])))\n  (material :color \"dark-blue\" (sphere :radius 0.236 :center [-0.894 -0.964 -0.863]))\n  (material :color \"lavender\" (translate :offset [-0.547 -0.898 0.519] (box :size [0.453 0.302 0.686])))\n  (material :color \"pink\" (translate :offset [1.551 0.096 -1.486] (box :size [0.33 0.412 0.425])))\n  (material :color \"red\" (sphere :radius 0.234 :center [1.551 0.742 -1.486])))",
+  "spec": {
+    "objects": {
+      "dark-purple-box": "dark-purple",
+      "dark-gray-box": "dark-gray",
+      "dark-blue-ball": "dark-blue",
+      "lavender-box": "lavender",
+      "pink-box": "pink",
+      "red-ball": "red"
+    },
+    "floor": "peach",
+    "scale": 2,
+    "clauses": [
+      {
+        "kind": "rests-on",
+        "item": "pink-box",
+        "support": "dark-purple-box"
+      },
+      {
+        "kind": "over",
+        "item": "pink-box",
+        "support": "dark-purple-box",
+        "within": 0.75
+      },
+      {
+        "kind": "rests-on",
+        "item": "red-ball",
+        "support": "pink-box"
+      },
+      {
+        "kind": "over",
+        "item": "red-ball",
+        "support": "pink-box",
+        "within": 0.75
+      },
+      {
+        "kind": "keep",
+        "item": "pink-box",
+        "what": "size"
+      },
+      {
+        "kind": "keep",
+        "item": "red-ball",
+        "what": "size"
+      },
+      {
+        "kind": "screen-move",
+        "item": "dark-gray-box",
+        "dx": [
+          0.02,
+          0.15
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-gray-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "dark-gray-box",
+        "what": "size"
+      },
+      {
+        "kind": "place",
+        "item": "lavender-box",
+        "at": [
+          -0.547,
+          -0.898,
+          0.519
+        ]
+      },
+      {
+        "kind": "place",
+        "item": "dark-blue-ball",
+        "at": [
+          -0.894,
+          -0.964,
+          -0.863
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "lavender-box",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-blue-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "lavender-box",
+        "what": "size"
+      },
+      {
+        "kind": "keep",
+        "item": "dark-blue-ball",
+        "what": "size"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 172,
+    "scene": 264,
+    "task": 538
+  }
+}
