@@ -1,0 +1,29 @@
+# Task
+
+Put the orange box on top of the big dark blue crate, resting on it (touching, not floating or sunk into it). Keep its size and leave everything else as it is.
+
+# How to work
+
+- Edit only scene.gfl in this folder. Keep its spelling style (the way it writes numbers).
+- To test, run: node /home/claude/gfl/dist-cli/gfl.js eval check /tmp/gfl-eval/run1/box-on-crate.frame-decimal.code
+  It prints PASS or FAIL, or the parse error if scene.gfl does not parse. It says nothing else about why.
+- You have at most 5 checks. Stop as soon as one says PASS, or when no checks are left.
+- Do not run any other command, write scripts, or render anything yourself, and do not open files outside this folder.
+- You get no pictures of your scene: only the check result.
+
+# The language
+
+GFL describes a 3D scene with shapes.
+- (scene ...) holds one (camera :position [x y z] :fov degrees) and the shapes. The camera always looks at the origin [0 0 0].
+- y is up. Distances are in world units.
+- (sphere :radius r :center [x y z])
+- (box :size [hx hy hz]) is a box centered at the origin; :size is HALF the width, height and depth.
+- (translate :offset [x y z] child) moves a child. (union a b ...) joins shapes.
+- (plane :offset o) is a floor at height y = -o.
+- (material :color "name" child) colors a child. Each object here has its own color.
+
+Frame decimals:
+- (frame :size h body) sets a scale h for the body.
+- Inside it, a literal ~d (a tilde and a number with a decimal point, like ~0.5 or ~-0.25) means d * h in world units.
+- In a place [~x ~y ~z], each ~ literal is measured from the frame's center, which is [0 0 0] here.
+- A plain number without ~ (like the camera's) is in world units as usual.

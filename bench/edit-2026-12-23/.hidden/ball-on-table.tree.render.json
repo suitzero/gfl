@@ -1,0 +1,14 @@
+{
+  "task": "ball-on-table",
+  "rep": "tree",
+  "mode": "render",
+  "seed": 0,
+  "id": "ball-on-table.tree.render",
+  "initialSource": "(frame :size ~++\n  (scene\n    (camera :position [0 2.6 8.5] :fov 50)\n    (material :color \"dark-green\"\n      (plane :offset ~+-))\n    (material :color \"brown\"\n      (union\n        (translate :offset [~ ~ ~]\n          (box :size [~+-46 ~+-02 ~+-26]))\n        (translate :offset @0617730\n          (box :size [~+-0- ~+-1++ ~+-0-]))\n        (translate :offset @1706621\n          (box :size [~+-0- ~+-1++ ~+-0-]))\n        (translate :offset @4253374\n          (box :size [~+-0- ~+-1++ ~+-0-]))\n        (translate :offset @5342265\n          (box :size [~+-0- ~+-1++ ~+-0-]))))\n    (material :color \"red\"\n      (sphere :radius ~+-11 :center @4257502))\n    (material :color \"blue\"\n      (translate :offset @53520550\n        (box :size [~+--- ~+--- ~+---])))))",
+  "targetSource": "(scene\n  (camera :position [0 2.6 8.5] :fov 50)\n  (material :color \"dark-green\" (plane :offset 1))\n  (material :color \"brown\" (union\n      (translate :offset [0 0 0] (box :size [1.2 0.08 0.7]))\n      (translate :offset [-1.05 -0.54 -0.6] (box :size [0.06 0.46 0.06]))\n      (translate :offset [1.05 -0.54 -0.6] (box :size [0.06 0.46 0.06]))\n      (translate :offset [-1.05 -0.54 0.6] (box :size [0.06 0.46 0.06]))\n      (translate :offset [1.05 -0.54 0.6] (box :size [0.06 0.46 0.06]))))\n  (material :color \"red\" (sphere :radius 0.3 :center [0 0.38 0]))\n  (material :color \"blue\" (translate :offset [1.6 -0.75 0.6] (box :size [0.25 0.25 0.25]))))",
+  "promptTokens": {
+    "guide": 522,
+    "scene": 252,
+    "task": 779
+  }
+}

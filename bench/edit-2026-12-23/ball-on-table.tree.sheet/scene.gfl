@@ -1,0 +1,22 @@
+(frame :size ~++
+  (scene
+    (camera :position [0 2.6 8.5] :fov 50)
+    (material :color "dark-green"
+      (plane :offset ~+-))
+    (material :color "brown"
+      (union
+        (translate :offset [~ ~ ~]
+          (box :size [~+-46 ~+-02 ~+-26]))
+        (translate :offset @0617730
+          (box :size [~+-0- ~+-1++ ~+-0-]))
+        (translate :offset @1706621
+          (box :size [~+-0- ~+-1++ ~+-0-]))
+        (translate :offset @4253374
+          (box :size [~+-0- ~+-1++ ~+-0-]))
+        (translate :offset @5342265
+          (box :size [~+-0- ~+-1++ ~+-0-]))))
+    (material :color "red"
+      (sphere :radius ~+-11 :center [~ ~+---+ ~]))
+    (material :color "blue"
+      (translate :offset @53520550
+        (box :size [~+--- ~+--- ~+---])))))

@@ -1,0 +1,272 @@
+{
+ "nudge-left.decimal.render": {
+  "tokens": 45829,
+  "toolUses": 5.3,
+  "seconds": 19.0
+ },
+ "ball-on-table.decimal.render": {
+  "tokens": 45829,
+  "toolUses": 5.3,
+  "seconds": 19.0
+ },
+ "match-table.decimal.render": {
+  "tokens": 45829,
+  "toolUses": 5.3,
+  "seconds": 19.0
+ },
+ "nudge-left.frame-decimal.render": {
+  "tokens": 46091,
+  "toolUses": 5.0,
+  "seconds": 22.3
+ },
+ "ball-on-table.frame-decimal.render": {
+  "tokens": 46091,
+  "toolUses": 5.0,
+  "seconds": 22.3
+ },
+ "match-table.frame-decimal.render": {
+  "tokens": 46091,
+  "toolUses": 5.0,
+  "seconds": 22.3
+ },
+ "nudge-left.tree.render": {
+  "tokens": 48441,
+  "toolUses": 5.3,
+  "seconds": 37.0
+ },
+ "ball-on-table.tree.render": {
+  "tokens": 48441,
+  "toolUses": 5.3,
+  "seconds": 37.0
+ },
+ "match-table.tree.render": {
+  "tokens": 48441,
+  "toolUses": 5.3,
+  "seconds": 37.0
+ },
+ "nudge-left.relational.render": {
+  "tokens": 46078,
+  "toolUses": 5.0,
+  "seconds": 23.4
+ },
+ "ball-on-table.relational.render": {
+  "tokens": 46078,
+  "toolUses": 5.0,
+  "seconds": 23.4
+ },
+ "match-table.relational.render": {
+  "tokens": 46078,
+  "toolUses": 5.0,
+  "seconds": 23.4
+ },
+ "balloon-third.decimal.render": {
+  "tokens": 47537,
+  "toolUses": 8.0,
+  "seconds": 36.5
+ },
+ "box-on-crate.decimal.render": {
+  "tokens": 47537,
+  "toolUses": 8.0,
+  "seconds": 36.5
+ },
+ "match-yard.decimal.render": {
+  "tokens": 47537,
+  "toolUses": 8.0,
+  "seconds": 36.5
+ },
+ "balloon-third.frame-decimal.render": {
+  "tokens": 46212,
+  "toolUses": 5.0,
+  "seconds": 22.2
+ },
+ "box-on-crate.frame-decimal.render": {
+  "tokens": 46212,
+  "toolUses": 5.0,
+  "seconds": 22.2
+ },
+ "match-yard.frame-decimal.render": {
+  "tokens": 46212,
+  "toolUses": 5.0,
+  "seconds": 22.2
+ },
+ "balloon-third.tree.render": {
+  "tokens": 48137,
+  "toolUses": 5.7,
+  "seconds": 42.6
+ },
+ "box-on-crate.tree.render": {
+  "tokens": 48137,
+  "toolUses": 5.7,
+  "seconds": 42.6
+ },
+ "match-yard.tree.render": {
+  "tokens": 48137,
+  "toolUses": 5.7,
+  "seconds": 42.6
+ },
+ "balloon-third.relational.render": {
+  "tokens": 46012,
+  "toolUses": 4.7,
+  "seconds": 46.7
+ },
+ "box-on-crate.relational.render": {
+  "tokens": 46012,
+  "toolUses": 4.7,
+  "seconds": 46.7
+ },
+ "match-yard.relational.render": {
+  "tokens": 46012,
+  "toolUses": 4.7,
+  "seconds": 46.7
+ },
+ "nudge-left.decimal.code": {
+  "tokens": 45933,
+  "toolUses": 4.3,
+  "seconds": 33.7
+ },
+ "ball-on-table.decimal.code": {
+  "tokens": 45933,
+  "toolUses": 4.3,
+  "seconds": 33.7
+ },
+ "match-table.decimal.code": {
+  "tokens": 45933,
+  "toolUses": 4.3,
+  "seconds": 33.7
+ },
+ "nudge-left.tree.code": {
+  "tokens": 49871,
+  "toolUses": 4.3,
+  "seconds": 77.1
+ },
+ "ball-on-table.tree.code": {
+  "tokens": 49871,
+  "toolUses": 4.3,
+  "seconds": 77.1
+ },
+ "match-table.tree.code": {
+  "tokens": 49871,
+  "toolUses": 4.3,
+  "seconds": 77.1
+ },
+ "balloon-third.decimal.code": {
+  "tokens": 47926,
+  "toolUses": 6.0,
+  "seconds": 62.0
+ },
+ "box-on-crate.decimal.code": {
+  "tokens": 47926,
+  "toolUses": 6.0,
+  "seconds": 62.0
+ },
+ "match-yard.decimal.code": {
+  "tokens": 47926,
+  "toolUses": 6.0,
+  "seconds": 62.0
+ },
+ "balloon-third.tree.code": {
+  "tokens": 51942,
+  "toolUses": 7.7,
+  "seconds": 140.7
+ },
+ "box-on-crate.tree.code": {
+  "tokens": 51942,
+  "toolUses": 7.7,
+  "seconds": 140.7
+ },
+ "match-yard.tree.code": {
+  "tokens": 51942,
+  "toolUses": 7.7,
+  "seconds": 140.7
+ },
+ "nudge-left.frame-decimal.code": {
+  "tokens": 46355,
+  "toolUses": 4.3,
+  "seconds": 26.3
+ },
+ "ball-on-table.frame-decimal.code": {
+  "tokens": 46355,
+  "toolUses": 4.3,
+  "seconds": 26.3
+ },
+ "match-table.frame-decimal.code": {
+  "tokens": 46355,
+  "toolUses": 4.3,
+  "seconds": 26.3
+ },
+ "balloon-third.frame-decimal.code": {
+  "tokens": 48751,
+  "toolUses": 6.7,
+  "seconds": 59.9
+ },
+ "box-on-crate.frame-decimal.code": {
+  "tokens": 48751,
+  "toolUses": 6.7,
+  "seconds": 59.9
+ },
+ "match-yard.frame-decimal.code": {
+  "tokens": 48751,
+  "toolUses": 6.7,
+  "seconds": 59.9
+ },
+ "nudge-left.relational.code": {
+  "tokens": 53417,
+  "toolUses": 6.0,
+  "seconds": 203.6
+ },
+ "ball-on-table.relational.code": {
+  "tokens": 53417,
+  "toolUses": 6.0,
+  "seconds": 203.6
+ },
+ "match-table.relational.code": {
+  "tokens": 53417,
+  "toolUses": 6.0,
+  "seconds": 203.6
+ },
+ "balloon-third.relational.code": {
+  "tokens": 59902,
+  "toolUses": 7.3,
+  "seconds": 190.7
+ },
+ "box-on-crate.relational.code": {
+  "tokens": 59902,
+  "toolUses": 7.3,
+  "seconds": 190.7
+ },
+ "match-yard.relational.code": {
+  "tokens": 59902,
+  "toolUses": 7.3,
+  "seconds": 190.7
+ },
+ "nudge-left.tree.sheet": {
+  "tokens": 48348,
+  "toolUses": 5.0,
+  "seconds": 40.2
+ },
+ "ball-on-table.tree.sheet": {
+  "tokens": 48348,
+  "toolUses": 5.0,
+  "seconds": 40.2
+ },
+ "match-table.tree.sheet": {
+  "tokens": 48348,
+  "toolUses": 5.0,
+  "seconds": 40.2
+ },
+ "balloon-third.tree.sheet": {
+  "tokens": 50055,
+  "toolUses": 6.7,
+  "seconds": 58.8
+ },
+ "box-on-crate.tree.sheet": {
+  "tokens": 50055,
+  "toolUses": 6.7,
+  "seconds": 58.8
+ },
+ "match-yard.tree.sheet": {
+  "tokens": 50055,
+  "toolUses": 6.7,
+  "seconds": 58.8
+ }
+}

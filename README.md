@@ -27,6 +27,27 @@ A plain constant like `:radius 1` means nothing without a reference. GFL can ins
       (sphere :radius ~+-- :center [~ ~+-+ ~]))))
 ```
 
+## Edit benchmark: which spelling can a model edit best?
+
+`gfl eval` sets up scene-editing tasks for a coding agent, gives it a pass/fail check command and nothing else, and logs every attempt outside the agent's reach. Six tasks (nudge an object, rest it on another, make it a third of the picture, match a target picture) in four number spellings (decimals, frame decimals `~0.6`, surreal tree paths `~+-+ @73`, relations `on`/`fill`) and three feedback modes, 54 trials:
+
+| spelling | passed | first try | scene tokens | guide tokens |
+|---|---|---|---|---|
+| decimal | 12/12 | 9/12 | 205 | 172 |
+| frame decimal | 12/12 | 11/12 | 247 | 288 |
+| relational | 11/12 | 10/12 | 203 | 352 |
+| tree | 17/18 | 17/18 | 197 | 522 |
+
+With a rendered picture after each check every spelling passes every task. Without one, picture-relative edits are where agents fail, and `fill` turned "a third of the picture tall" from 3 to 5 checks or a fail into one check, because the compiler owns the camera math. A blind coordinate search needed 814 and 8,318 renders for the two picture-matching tasks. The benchmark also showed that `:fov` draws half the stated angle. GFL's default is now decimals plus relations plus a gridded render in the loop. Setup, metrics, every trial and what is next: [docs/edit-benchmark.md](docs/edit-benchmark.md).
+
+```lisp
+(scene
+  (camera :position [0 2.6 8.5] :fov 50)
+  (on floor-plane
+    (on table cup))                    ; heights solved from bounding boxes
+  (fill 0.33 balloon))                 ; size solved from the camera
+```
+
 ## The Core Idea
 
 The demo does not aim for architectural completeness. Instead, it optimizes for illustrating three key relationships:
@@ -102,6 +123,15 @@ This needs only Node. It writes the image and three control maps (skip them with
 node dist-cli/gfl.js compact scene.gfl --size 64        # places as @digits, lengths as ~signs, half-pixel precise
 node dist-cli/gfl.js views scene.gfl --out views.png     # top, front, side and camera, each with an 8 x 8 grid
 node dist-cli/gfl.js sheet scene.gfl --literal 2 --out sheet.png   # 8 renders, one per next digit of a literal
+```
+
+`eval` runs the edit benchmark (`gfl eval help`):
+
+```bash
+node dist-cli/gfl.js eval setup --run runs/a --rep all --mode render,code   # one folder per trial
+node dist-cli/gfl.js eval check runs/a/nudge-left.tree.render                # what the agent runs: PASS or FAIL
+node dist-cli/gfl.js eval report runs/a --out runs/a/summary.md
+node dist-cli/gfl.js eval baseline                                           # coordinate search on the picture tasks
 ```
 
 ### Training data

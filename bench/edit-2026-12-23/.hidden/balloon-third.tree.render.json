@@ -1,0 +1,14 @@
+{
+  "task": "balloon-third",
+  "rep": "tree",
+  "mode": "render",
+  "seed": 0,
+  "id": "balloon-third.tree.render",
+  "initialSource": "(frame :size ~++++\n  (scene\n    (camera :position [8 6 16] :fov 45)\n    (material :color \"light-gray\"\n      (plane :offset ~+-+))\n    (material :color \"dark-blue\"\n      (translate :offset [~-+ ~-++- ~]\n        (box :size [~+--+ ~+--+ ~+--+])))\n    (material :color \"orange\"\n      (translate :offset @15660132\n        (box :size [~+-11 ~+-11 ~+-11])))\n    (material :color \"pink\"\n      (sphere :radius ~+--- :center @34372002))))",
+  "targetSource": "(scene\n  (camera :position [8 6 16] :fov 45)\n  (material :color \"light-gray\" (plane :offset 3))\n  (material :color \"dark-blue\" (translate :offset [-2 -1.5 0] (box :size [1.5 1.5 1.5])))\n  (material :color \"orange\" (translate :offset [2.2 -2.4 -0.5] (box :size [0.6 0.6 0.6])))\n  (material :color \"pink\" (sphere :radius 1.321 :center [1.5 1.8 -1.5])))",
+  "promptTokens": {
+    "guide": 522,
+    "scene": 142,
+    "task": 761
+  }
+}

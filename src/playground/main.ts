@@ -60,6 +60,12 @@ function referenceHTML(): string {
       <li><code>time</code> <span class="dim">seconds since the page started</span></li>
       <li><code>; text</code> <span class="dim">a comment, up to the end of the line</span></li>
     </ul>
+    <h3>Relations</h3>
+    <ul>
+      <li><code>(on support item …)</code> <span class="dim">rests each item on top of the support (a table, a floor plane); the items' own y does not matter, and ons nest</span></li>
+      <li><code>(fill 0.33 item)</code> <span class="dim">scales the item about its center until it is that share of the picture height; the camera must come first</span></li>
+      <li><code>~0.6</code> <span class="dim">a frame decimal: 0.6 frame halves, the same tree read in base ten</span></li>
+    </ul>
     <h3>Frame-relative numbers</h3>
     <ul>
       <li><code>~+-+</code> <span class="dim">a length in frame halves, read as a surreal number: ~+ = 1, ~+- = 1/2, ~+-+ = 3/4, ~- = -1, ~ = 0. Each sign after the first change halves the step. An octal digit stands for three signs: ~+-5 = ~+-+-+</span></li>
