@@ -94,10 +94,12 @@ function formatValue(node: ASTNode, name: string, value: any, ctx: Ctx): string 
   const constant = (v: unknown): v is number => typeof v === 'number';
   if (spec?.unit === 'point' && Array.isArray(value) && value.every(constant)) {
     // An octree address refines all three axes at once, but its cells never center on the
-    // frame's middle planes; per-axis surreals hit 0 exactly. Use whichever is shorter.
+    // frame's middle planes; per-axis surreals hit 0 exactly. Keep a point on such a plane
+    // exact, and otherwise use whichever form is shorter.
     const digits = addressNear(value as Vec3, ctx.tolerance, ctx.frame);
     const axes = `[${value.map((c, a) => lengthLiteral(c - ctx.frame.center[a], ctx, false)).join(' ')}]`;
-    if (digits !== null && digits.length + 1 <= axes.length) return `@${digits}`;
+    const onMiddlePlane = value.some((c, a) => c === ctx.frame.center[a]);
+    if (digits !== null && !onMiddlePlane && digits.length + 1 <= axes.length) return `@${digits}`;
     return axes;
   }
   if (spec?.unit === 'length') {
