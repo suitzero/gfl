@@ -1,0 +1,5 @@
+(scene (camera :position [2 5 7])
+    (union
+      (translate :offset [-2 1.2 0] (repeat :count 4 :axis [1 0 0] :spacing 1.3 (material :color "lavender" (sphere :radius 0.4))))
+      (radial-repeat :count 7 :axis [0 1 0] (translate :offset [2 0 0] (material :color "brown" (box :size [0.5 0.3 0.2]))))
+      (mirror :axis [1 0 0] (translate :offset [0.5 -0.5 0] (rotate :axis [0 0 1] :angle 0.6 (box :size [0.5 0.1 0.3]))))))

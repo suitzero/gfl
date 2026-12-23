@@ -1,5 +1,6 @@
 import { type ASTNode } from './types.ts';
 import { nodeCost } from './cost.ts';
+import { applyOp } from './expr.ts';
 
 export function deepEqual(a: ASTNode, b: ASTNode): boolean {
   if (a.type !== b.type) return false;
@@ -83,9 +84,9 @@ export function optimizeAST(node: ASTNode): ASTNode | null {
     const offset1 = resultNode.params.offset || [0, 0, 0];
     const offset2 = child.params.offset || [0, 0, 0];
     const newOffset = [
-      offset1[0] + offset2[0],
-      offset1[1] + offset2[1],
-      offset1[2] + offset2[2]
+      applyOp('+', [offset1[0], offset2[0]]),
+      applyOp('+', [offset1[1], offset2[1]]),
+      applyOp('+', [offset1[2], offset2[2]])
     ];
     resultNode = {
       ...resultNode,
@@ -98,7 +99,7 @@ export function optimizeAST(node: ASTNode): ASTNode | null {
     const factor2 = child.params.factor ?? 1.0;
     resultNode = {
       ...resultNode,
-      params: { ...resultNode.params, factor: factor1 * factor2 },
+      params: { ...resultNode.params, factor: applyOp('*', [factor1, factor2]) },
       children: child.children
     };
   }

@@ -29,3 +29,23 @@ jobs:
 
       - name: Run tests
         run: npm run test
+
+      - name: Compare GLSL with the reference interpreter
+        run: npm run test:gl
+
+      - name: Render a PNG with the CLI
+        run: |
+          npm run build:cli
+          node dist-cli/gfl.js render examples/carousel.gfl --size 256 --out ci-render/carousel.png
+          node dist-cli/gfl.js render examples/windmill.gfl --frames 32 --out ci-render/windmill/frame.png
+
+      - name: Generate a small dataset with worker threads
+        run: |
+          node dist-cli/gfl.js gen --n 2000 --shard-size 250 --out ci-data
+          cat ci-data/stats.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render
+          path: ci-render/
+          if-no-files-found: error

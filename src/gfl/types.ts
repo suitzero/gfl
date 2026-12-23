@@ -3,7 +3,7 @@ export type GFLNodeType =
   | 'translate' | 'rotate' | 'scale'
   | 'union' | 'subtract' | 'intersect' | 'smooth-union'
   | 'material' | 'scene' | 'camera' | 'light'
-  | 'noise' | 'reflection' | 'refine'
+  | 'refine'
   | 'repeat' | 'mirror' | 'radialRepeat' | 'radial-repeat'
   | string;
 

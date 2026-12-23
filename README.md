@@ -51,6 +51,44 @@ To run headless tests (via Vitest):
 npm run test
 ```
 
+`npm run test:gl` draws the generated shaders in headless Chrome and compares them with the reference interpreter. It uses the installed Chrome, or the binary in `CHROME_PATH`.
+
+## Command Line
+
+```bash
+npm run build:cli
+node dist-cli/gfl.js render examples/carousel.gfl --size 64 --out out/a.png
+```
+
+This needs only Node. It writes the image and three control maps (skip them with `--no-maps`):
+
+| File | Format |
+| --- | --- |
+| `a.png` | 8-bit RGBA |
+| `a.depth.png` | 16-bit gray, distance along the view direction = value / 65535 × 100; background 65535 |
+| `a.normal.png` | 8-bit RGB, camera-space normal × 0.5 + 0.5; background black |
+| `a.material.png` | indexed, palette color + 1; background 0 |
+
+`--frames 32 --fps 30` renders an animation to `a_0000.png`, `a_0001.png`, ... and adds `a_0001.motion.png`: 16-bit RGB in the KITTI flow encoding, dx = (R − 32768) / 64, dy = (G − 32768) / 64, valid where B = 1. Adding (dx, dy) to a pixel gives the position of the same surface point in the previous frame. The first frame has no previous frame, so its map is all invalid. `--time` sets the start time in seconds.
+
+### Training data
+
+```bash
+node dist-cli/gfl.js gen --n 100000 --out data/
+```
+
+This writes random (program, image) pairs as [WebDataset](https://github.com/webdataset/webdataset) shards of 1000 pairs, `shard-00000.tar.gz` and so on. Each pair is three files:
+
+| File | Content |
+| --- | --- |
+| `000000042.gfl` | the program |
+| `000000042.png` | 64×64, 4-bit indexed, the 16-color palette in `src/gfl/palette.ts` |
+| `000000042.txt` | the same image as text: 64 lines of 64 hex digits, `0` is the background |
+
+Pixels are shaded and then snapped to the nearest palette color. The shards depend only on the options, including `--seed`, and not on the number of workers. `stats.json` records the throughput and the failure count; the command exits with 1 if any program failed to compile or render. On a 4-core cloud container, 100,000 pairs took 260 s (385 pairs/s) with 0 failures; 92,482 of the programs were distinct.
+
+The programs use every node that affects the image. They do not use `refine`, `define`, `let` or `time`. Programs whose image is almost empty or one flat color are redrawn.
+
 ## Phase-1 Milestone Summary
 
 Phase 1 of the GFL MVP is now complete. The following capabilities have been successfully integrated:

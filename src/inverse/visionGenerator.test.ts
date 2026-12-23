@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { VisionProgramGenerator, type VisionTransport, type Message, type VisionTransportConfig } from './visionGenerator';
+import { grammarSummary } from '../gfl/schema';
 
 class MockVisionTransport implements VisionTransport {
   public messagesSent: Message[][] = [];
@@ -41,14 +42,14 @@ describe('VisionProgramGenerator', () => {
   it('successfully generates a program when valid GFL is returned', async () => {
     process.env.GFL_VISION_API_KEY = 'test_key';
     const mockTransport = new MockVisionTransport();
-    mockTransport.responsesToReturn.push('(sphere :r 1.0)');
+    mockTransport.responsesToReturn.push('(sphere :radius 1.0)');
     
     const generator = new VisionProgramGenerator(mockTransport);
     const result = await generator.generate(dummyContext);
     
     expect(result).toBeDefined();
     expect(result.type).toBe('sphere');
-    expect(result.params.r).toBe(1.0);
+    expect(result.params.radius).toBe(1.0);
     
     expect(mockTransport.messagesSent.length).toBe(1);
     const messages = mockTransport.messagesSent[0];
@@ -62,9 +63,9 @@ describe('VisionProgramGenerator', () => {
     process.env.GFL_VISION_API_KEY = 'test_key';
     const mockTransport = new MockVisionTransport();
     // First response is invalid GFL
-    mockTransport.responsesToReturn.push('(sphere :r 1.0'); 
+    mockTransport.responsesToReturn.push('(sphere :radius 1.0'); 
     // Second response is valid GFL
-    mockTransport.responsesToReturn.push('(sphere :r 1.0)');
+    mockTransport.responsesToReturn.push('(sphere :radius 1.0)');
     
     const generator = new VisionProgramGenerator(mockTransport);
     const result = await generator.generate(dummyContext);
@@ -82,11 +83,24 @@ describe('VisionProgramGenerator', () => {
     expect((lastMessage.content as string)).toContain('The GFL parser threw an error:');
   });
 
+  it('puts the schema grammar in the prompt by default and retries on validation errors', async () => {
+    process.env.GFL_VISION_API_KEY = 'test_key';
+    const mockTransport = new MockVisionTransport();
+    mockTransport.responsesToReturn.push('(sphere :r 1.0)', '(sphere :radius 1.0)');
+
+    const result = await new VisionProgramGenerator(mockTransport).generate({ targetImageBase64: 'x' });
+
+    expect(result.params.radius).toBe(1);
+    expect(mockTransport.messagesSent[0][0].content).toContain(grammarSummary());
+    const retry = mockTransport.messagesSent[1];
+    expect(retry[retry.length - 1].content).toContain("Unknown parameter ':r'");
+  });
+
   it('throws ParseError if the retry also fails', async () => {
     process.env.GFL_VISION_API_KEY = 'test_key';
     const mockTransport = new MockVisionTransport();
-    mockTransport.responsesToReturn.push('(sphere :r 1.0'); 
-    mockTransport.responsesToReturn.push('(sphere :r 1.0'); 
+    mockTransport.responsesToReturn.push('(sphere :radius 1.0'); 
+    mockTransport.responsesToReturn.push('(sphere :radius 1.0'); 
     
     const generator = new VisionProgramGenerator(mockTransport);
     await expect(generator.generate(dummyContext)).rejects.toThrow();

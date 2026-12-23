@@ -1,5 +1,6 @@
 import type { ASTNode } from '../gfl/types';
 import type { ImageDataLike } from './errorMetric';
+import { clampParam } from '../gfl/schema';
 import { objective } from './objective';
 import { metricTriple } from './metrics';
 
@@ -36,7 +37,7 @@ export class RandomMutator implements Mutator {
         if (typeof value === 'number') {
           // Perturb by -0.1 to 0.1
           if (Math.random() < 0.5) {
-            node.params[key] = value + (Math.random() * 0.2 - 0.1);
+            node.params[key] = clampParam(node.type, key, value + (Math.random() * 0.2 - 0.1));
           }
         }
       }

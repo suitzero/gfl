@@ -1,10 +1,12 @@
 import type { ASTNode } from '../gfl/types';
 import { parseGFL, ParseError } from '../gfl/parser';
-import { serializeGFL } from '../gfl/parser';
+import { formatGFL } from '../gfl/format';
+import { grammarSummary } from '../gfl/schema';
 
 export interface VisionGeneratorContext {
   targetImageBase64: string; // The target image encoded as a base64 string
-  grammarSummary: string;
+  /** Defaults to the summary generated from the language schema. */
+  grammarSummary?: string;
   currentProgram?: ASTNode;
   metrics?: {
     error: number;
@@ -89,11 +91,11 @@ Your goal is to generate a GFL program that recreates the provided target image.
 Respond ONLY with the raw GFL code, optionally wrapped in a markdown code block. Do not include any explanations.
 
 Grammar Summary:
-${context.grammarSummary}
+${context.grammarSummary ?? grammarSummary()}
 `;
 
     if (context.currentProgram) {
-      prompt += `\nCurrent Program:\n${serializeGFL(context.currentProgram)}\n`;
+      prompt += `\nCurrent Program:\n${formatGFL(context.currentProgram)}\n`;
     }
 
     if (context.metrics) {
@@ -128,7 +130,7 @@ ${context.grammarSummary}
         messages.push({ role: 'assistant', content: responseContent });
         messages.push({ 
           role: 'user', 
-          content: `The GFL parser threw an error: ${err.message}. Please fix the syntax and provide only the corrected GFL program.` 
+          content: `The GFL parser threw an error: ${err.message}. Please fix the error and provide only the corrected GFL program.` 
         });
 
         responseContent = await this.transport.send(messages, config);
