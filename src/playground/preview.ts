@@ -5,9 +5,10 @@
 import type { ASTNode } from '../gfl/types';
 import { renderFrame } from '../gfl/cpuRender';
 
+// One triangle that covers the viewport, built from gl_VertexID so no vertex buffer is needed.
+// Same vertex shader as the headless-Chrome test in src/gfl/browserGL.ts.
 const VERTEX = `#version 300 es
-in vec2 a_pos;
-void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
 
 /** True when the shader reads `u_time` somewhere other than its declaration. */
 export function usesTime(glsl: string): boolean {
@@ -15,7 +16,8 @@ export function usesTime(glsl: string): boolean {
 }
 
 export interface Program {
-  ast: ASTNode;
+  /** Null for GLSL pasted into the editor, which only the WebGL preview can draw. */
+  ast: ASTNode | null;
   glsl: string;
   budget: number;
 }
@@ -44,10 +46,7 @@ class GLPreview implements Preview {
     this.canvas = canvas;
     this.gl = gl;
     this.vertex = this.compile(gl.VERTEX_SHADER, VERTEX);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    // One triangle that covers the whole viewport.
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.bindVertexArray(gl.createVertexArray());
   }
 
   private compile(type: number, source: string): WebGLShader {
@@ -69,7 +68,6 @@ class GLPreview implements Preview {
     const program = gl.createProgram()!;
     gl.attachShader(program, this.vertex);
     gl.attachShader(program, fragment);
-    gl.bindAttribLocation(program, 0, 'a_pos');
     gl.linkProgram(program);
     gl.deleteShader(fragment);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -97,8 +95,6 @@ class GLPreview implements Preview {
     gl.useProgram(this.program);
     gl.uniform2f(this.uResolution, canvas.width, canvas.height);
     gl.uniform1f(this.uTime, time);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }
@@ -118,12 +114,13 @@ class CPUPreview implements Preview {
   }
 
   show(program: Program): void {
+    if (!program.ast) throw new Error('Pasted GLSL needs WebGL 2, and this browser only has the CPU renderer. Paste GFL code instead.');
     this.current = program;
     this.animated = usesTime(program.glsl);
   }
 
   draw(time: number): void {
-    if (!this.current) return;
+    if (!this.current?.ast) return;
     const start = performance.now();
     const { size } = this;
     const frame = renderFrame(this.current.ast, { width: size, time, budget: this.current.budget });

@@ -6,6 +6,7 @@ import { OPS, CONSTANTS } from '../gfl/expr';
 import { PALETTE } from '../gfl/palette';
 import { LESSONS, findLesson, type Lesson } from './lessons';
 import { createPreview, type Preview, type Program } from './preview';
+import { looksLikeGLSL, toPreviewShader, toShadertoy } from './glsl';
 
 const escapeHTML = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -122,7 +123,15 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button class="tab" data-tab="glsl">Generated GLSL</button>
       </div>
       <div class="tab-body" id="tab-reference">${referenceHTML()}</div>
-      <pre class="tab-body glsl" id="tab-glsl" hidden></pre>
+      <div class="tab-body" id="tab-glsl" hidden>
+        <div class="glsl-bar">
+          <button id="copy-glsl">Copy GLSL</button>
+          <button id="copy-shadertoy" title="mainImage, iResolution and iTime, ready for a new Shadertoy shader">Copy for Shadertoy</button>
+          <span class="dim" id="copy-note"></span>
+        </div>
+        <p class="dim glsl-hint">This is the WebGL 2 fragment shader the preview runs. You can also paste GLSL (this shader, or a Shadertoy <code>mainImage</code>) into the editor and it runs as is.</p>
+        <pre class="glsl" id="glsl-code"></pre>
+      </div>
     </section>
   </main>
 `;
@@ -131,7 +140,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const code = $<HTMLTextAreaElement>('code');
 const gutter = $<HTMLPreElement>('gutter');
 const status = $<HTMLDivElement>('status');
-const glslView = $<HTMLPreElement>('tab-glsl');
+const glslView = $<HTMLPreElement>('glsl-code');
+const glslTab = $<HTMLDivElement>('tab-glsl');
 const budgetInput = $<HTMLInputElement>('budget');
 const playButton = $<HTMLButtonElement>('play');
 
@@ -160,7 +170,13 @@ function makePreview(forceCPU: boolean): void {
   old.replaceWith(canvas);
   preview = createPreview(canvas, forceCPU);
   $('renderer').textContent = preview.kind === 'webgl2' ? 'WebGL 2 · compiled GLSL' : 'CPU · reference interpreter';
-  if (program) preview.show(program);
+  if (program) {
+    try {
+      preview.show(program);
+    } catch (err) {
+      setStatus((err as Error).message, 'error');
+    }
+  }
 }
 
 function renderGutter(): void {
@@ -188,31 +204,70 @@ function drawSoon(): void {
   }
 }
 
+/** Shows a program, or reports why the preview cannot. Returns false if nothing was shown. */
+function showProgram(next: Program, fallBackToCPU: boolean): boolean {
+  try {
+    preview.show(next);
+  } catch (err) {
+    console.error(err);
+    if (!fallBackToCPU || preview.kind === 'cpu') {
+      setStatus((err as Error).message, 'error');
+      return false;
+    }
+    // The GPU driver rejected a generated shader; draw it with the interpreter instead.
+    makePreview(true);
+    preview.show(next);
+  }
+  program = next;
+  return true;
+}
+
 function run(): void {
   errorLine = -1;
   try {
-    const ast = parseGFL(code.value);
-    const b = budget();
-    const glsl = compileToGLSL(ast, b);
-    const next = { ast, glsl, budget: b };
-    try {
-      preview.show(next);
-    } catch (err) {
-      // The GPU driver rejected the shader; fall back to the interpreter.
-      console.error(err);
-      makePreview(true);
-      preview.show(next);
+    if (looksLikeGLSL(code.value)) {
+      const glsl = toPreviewShader(code.value);
+      if (showProgram({ ast: null, glsl, budget: budget() }, false)) {
+        glslView.textContent = glsl;
+        setStatus(`OK · raw GLSL${preview.animated ? ' · animated' : ''}`, 'ok');
+      }
+    } else {
+      const ast = parseGFL(code.value);
+      const b = budget();
+      const glsl = compileToGLSL(ast, b);
+      if (showProgram({ ast, glsl, budget: b }, true)) {
+        glslView.textContent = glsl;
+        setStatus(preview.animated ? 'OK · animated' : 'OK', 'ok');
+        drawSoon();
+      }
     }
-    program = next;
-    glslView.textContent = glsl;
-    setStatus(preview.animated ? 'OK · animated' : 'OK', 'ok');
-    drawSoon();
   } catch (err) {
     if (err instanceof ParseError && err.line > 0) errorLine = err.line;
     setStatus((err as Error).message, 'error');
   }
   renderGutter();
 }
+
+async function copy(text: string, label: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy-note').textContent = `${label} copied`;
+  } catch {
+    // Clipboard blocked: select the text so the visitor can copy it by hand.
+    const range = document.createRange();
+    range.selectNodeContents(glslView);
+    getSelection()?.removeAllRanges();
+    getSelection()?.addRange(range);
+    $('copy-note').textContent = 'Selected; press Ctrl+C or ⌘C';
+  }
+  setTimeout(() => { $('copy-note').textContent = ''; }, 2500);
+}
+$('copy-glsl').addEventListener('click', () => { void copy(glslView.textContent ?? '', 'GLSL'); });
+$('copy-shadertoy').addEventListener('click', () => {
+  // Shadertoy code pasted into the editor is already in Shadertoy form.
+  const source = looksLikeGLSL(code.value) && /\bmainImage\s*\(/.test(code.value) ? code.value : toShadertoy(glslView.textContent ?? '');
+  void copy(source, 'Shadertoy version');
+});
 
 function openLesson(id: string): void {
   if (code.value && lesson) edits.set(lesson.id, code.value);
@@ -283,7 +338,7 @@ document.querySelectorAll<HTMLButtonElement>('.tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
     $('tab-reference').hidden = tab.dataset.tab !== 'reference';
-    glslView.hidden = tab.dataset.tab !== 'glsl';
+    glslTab.hidden = tab.dataset.tab !== 'glsl';
   });
 });
 
