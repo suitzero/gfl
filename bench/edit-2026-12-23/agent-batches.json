@@ -1,0 +1,189 @@
+{
+ "note": "Each agent ran three trials in a row (one scene, one spelling, one feedback mode). Per-trial numbers in agent-usage.json are the batch divided by three.",
+ "pilot_excluded": {
+  "tokens": 129585
+ },
+ "batches": [
+  {
+   "trials": [
+    "nudge-left.decimal.render",
+    "ball-on-table.decimal.render",
+    "match-table.decimal.render"
+   ],
+   "tokens": 137486,
+   "toolUses": 16,
+   "seconds": 56.9
+  },
+  {
+   "trials": [
+    "nudge-left.frame-decimal.render",
+    "ball-on-table.frame-decimal.render",
+    "match-table.frame-decimal.render"
+   ],
+   "tokens": 138272,
+   "toolUses": 15,
+   "seconds": 67.0
+  },
+  {
+   "trials": [
+    "nudge-left.tree.render",
+    "ball-on-table.tree.render",
+    "match-table.tree.render"
+   ],
+   "tokens": 145323,
+   "toolUses": 16,
+   "seconds": 111.0
+  },
+  {
+   "trials": [
+    "nudge-left.relational.render",
+    "ball-on-table.relational.render",
+    "match-table.relational.render"
+   ],
+   "tokens": 138234,
+   "toolUses": 15,
+   "seconds": 70.3
+  },
+  {
+   "trials": [
+    "balloon-third.decimal.render",
+    "box-on-crate.decimal.render",
+    "match-yard.decimal.render"
+   ],
+   "tokens": 142610,
+   "toolUses": 24,
+   "seconds": 109.4
+  },
+  {
+   "trials": [
+    "balloon-third.frame-decimal.render",
+    "box-on-crate.frame-decimal.render",
+    "match-yard.frame-decimal.render"
+   ],
+   "tokens": 138636,
+   "toolUses": 15,
+   "seconds": 66.7
+  },
+  {
+   "trials": [
+    "balloon-third.tree.render",
+    "box-on-crate.tree.render",
+    "match-yard.tree.render"
+   ],
+   "tokens": 144410,
+   "toolUses": 17,
+   "seconds": 127.7
+  },
+  {
+   "trials": [
+    "balloon-third.relational.render",
+    "box-on-crate.relational.render",
+    "match-yard.relational.render"
+   ],
+   "tokens": 138037,
+   "toolUses": 14,
+   "seconds": 140.2
+  },
+  {
+   "trials": [
+    "nudge-left.decimal.code",
+    "ball-on-table.decimal.code",
+    "match-table.decimal.code"
+   ],
+   "tokens": 137800,
+   "toolUses": 13,
+   "seconds": 101.2
+  },
+  {
+   "trials": [
+    "nudge-left.tree.code",
+    "ball-on-table.tree.code",
+    "match-table.tree.code"
+   ],
+   "tokens": 149612,
+   "toolUses": 13,
+   "seconds": 231.4
+  },
+  {
+   "trials": [
+    "balloon-third.decimal.code",
+    "box-on-crate.decimal.code",
+    "match-yard.decimal.code"
+   ],
+   "tokens": 143778,
+   "toolUses": 18,
+   "seconds": 186.1
+  },
+  {
+   "trials": [
+    "balloon-third.tree.code",
+    "box-on-crate.tree.code",
+    "match-yard.tree.code"
+   ],
+   "tokens": 155827,
+   "toolUses": 23,
+   "seconds": 422.0
+  },
+  {
+   "trials": [
+    "nudge-left.frame-decimal.code",
+    "ball-on-table.frame-decimal.code",
+    "match-table.frame-decimal.code"
+   ],
+   "tokens": 139064,
+   "toolUses": 13,
+   "seconds": 79.0
+  },
+  {
+   "trials": [
+    "balloon-third.frame-decimal.code",
+    "box-on-crate.frame-decimal.code",
+    "match-yard.frame-decimal.code"
+   ],
+   "tokens": 146254,
+   "toolUses": 20,
+   "seconds": 179.6
+  },
+  {
+   "trials": [
+    "nudge-left.relational.code",
+    "ball-on-table.relational.code",
+    "match-table.relational.code"
+   ],
+   "tokens": 160251,
+   "toolUses": 18,
+   "seconds": 610.9
+  },
+  {
+   "trials": [
+    "balloon-third.relational.code",
+    "box-on-crate.relational.code",
+    "match-yard.relational.code"
+   ],
+   "tokens": 179707,
+   "toolUses": 22,
+   "seconds": 572.0
+  },
+  {
+   "trials": [
+    "nudge-left.tree.sheet",
+    "ball-on-table.tree.sheet",
+    "match-table.tree.sheet"
+   ],
+   "tokens": 145044,
+   "toolUses": 15,
+   "seconds": 120.5
+  },
+  {
+   "trials": [
+    "balloon-third.tree.sheet",
+    "box-on-crate.tree.sheet",
+    "match-yard.tree.sheet"
+   ],
+   "tokens": 150164,
+   "toolUses": 20,
+   "seconds": 176.4
+  }
+ ],
+ "total_tokens": 2630509
+}

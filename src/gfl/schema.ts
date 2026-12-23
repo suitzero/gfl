@@ -371,6 +371,9 @@ export function grammarSummary(): string {
     `Operators: ${Object.entries(OPS).map(([op, o]) => (o.doc === op ? op : `${op} (${o.doc})`)).join(', ')}.`,
     `Constants: ${Object.keys(CONSTANTS).join(' ')}. Counts, costs and colors must not depend on time.`,
     'Unknown nodes, unknown parameters and wrong types are errors.',
+    'Relations, solved by the parser (prefer them to working out numbers):',
+    '  (on support item...) moves each item up or down until its lowest point rests on the support\'s top; returns support and items together.',
+    '  (fill fraction item) scales item about its center so its height is that fraction of the picture height; needs the camera before it.',
     '',
     'Nodes:',
   ];

@@ -1,0 +1,13 @@
+(frame :size ~++++
+  (scene
+    (camera :position [8 6 16] :fov 45)
+    (material :color "light-gray"
+      (plane :offset ~+-+))
+    (material :color "dark-blue"
+      (translate :offset [~-+ ~-++- ~]
+        (box :size [~+--+ ~+--+ ~+--+])))
+    (material :color "orange"
+      (translate :offset @2546002
+        (box :size [~+-11 ~+-11 ~+-11])))
+    (material :color "pink"
+      (sphere :radius ~+--- :center @34372002))))

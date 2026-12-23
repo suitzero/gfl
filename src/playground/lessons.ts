@@ -441,6 +441,29 @@ Turn on Anytime under the picture: the program is drawn first with every literal
       (material :color "white" (sphere :radius ~+-- :center [~ ~+-+ ~])))
     (material :color "dark-gray" (plane :offset ~+-+))))`,
   },
+  {
+    id: 'relations',
+    chapter: 'Precision',
+    title: 'Say where, not how much',
+    text: `Some numbers are only there to make a relation true: a cup's y so that it touches the table, a radius so that a ball looks a third of the picture tall. \`on\` and \`fill\` let you write the relation and leave the number to the compiler.
+
+\`(on table cup)\` moves the cup up or down until its lowest point rests on the table's top, and ons nest. \`(fill 0.33 ball)\` scales the ball about its center until it takes a third of the picture height, measured from the camera, so the camera must come first.
+
+In the edit benchmark (docs/edit-benchmark.md), "make it a third of the picture" took a model one check with \`fill\` and three to five, or a fail, when it had to work out the radius itself. Try changing \`0.33\` or moving the table: the cup and the ball follow.`,
+    code: `; The cup's y and the ball's radius are left to the compiler.
+(scene
+  (camera :position [0 2.6 8.5] :fov 50)
+  (on (material :color "dark-green" (plane :offset 1))
+    (on (material :color "brown"
+          (union
+            (translate :offset [0 0.92 0] (box :size [1.2 0.08 0.7]))
+            (translate :offset [-1.05 0.46 -0.6] (box :size [0.06 0.46 0.06]))
+            (translate :offset [1.05 0.46 -0.6] (box :size [0.06 0.46 0.06]))
+            (translate :offset [-1.05 0.46 0.6] (box :size [0.06 0.46 0.06]))
+            (translate :offset [1.05 0.46 0.6] (box :size [0.06 0.46 0.06]))))
+      (material :color "white" (translate :offset [0.3 0 0] (box :size [0.15 0.2 0.15]))))
+    (fill 0.33 (material :color "red" (sphere :radius 1 :center [1.2 0 -3])))))`,
+  },
 ];
 
 export function findLesson(id: string): Lesson | undefined {

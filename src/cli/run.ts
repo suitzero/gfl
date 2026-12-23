@@ -11,6 +11,7 @@ import { writeDataset } from './dataset';
 import { encodePng } from './png';
 import { codeStats, compactProgram, enclosingFrame } from '../gfl/compact';
 import { contactSheet, frameViews, type Image } from '../gfl/views';
+import { evalCommand } from '../eval/cli';
 
 const USAGE = `Usage:
   gfl render <scene.gfl> --out <image.png> [--size 64] [--budget N] [--no-maps]
@@ -18,6 +19,7 @@ const USAGE = `Usage:
   gfl compact <scene.gfl> [--size 64] [--pixels 0.5] [--plain]
   gfl views <scene.gfl> --out <image.png> [--size 128] [--time SECONDS]
   gfl sheet <scene.gfl> --out <image.png> [--literal 0] [--size 64] [--time SECONDS]
+  gfl eval setup|check|sheet|report|baseline ...   (the edit benchmark; gfl eval help)
   gfl gen --n <pairs> --out <dir> [--seed 0] [--size 64] [--shard-size 1000]
           [--max-depth ${GENERATE_DEFAULTS.maxDepth}] [--max-nodes ${GENERATE_DEFAULTS.maxNodes}] [--workers <CPU count>]
 
@@ -204,6 +206,8 @@ export interface Io {
   logError: (line: unknown) => void;
   /** Script that answers shard numbers with `writeShard` results; needed for more than one worker. */
   workerFile?: string;
+  /** Path of the CLI script, written into benchmark tasks as the command to run. */
+  cliPath?: string;
 }
 
 /** Runs the CLI and returns the exit code. */
@@ -213,6 +217,7 @@ export async function run(argv: string[], options: Partial<Io> = {}): Promise<nu
   const [command, ...args] = argv;
   try {
     if (command === 'gen') return await gen(args, io);
+    if (command === 'eval') return evalCommand(args, log, io.cliPath ?? process.argv[1]);
     if (command === 'render') render(args, log);
     else if (command === 'compact') compact(args, log);
     else if (command === 'views') views(args, log);

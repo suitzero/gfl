@@ -10,6 +10,7 @@ import { COLOR_NAMES } from './palette';
 import {
   ROOT_FRAME, addressPoint, isAddress, isPackedSigns, surrealValue, truncateSigns, unpackSigns, type Frame, type Vec3,
 } from './surreal';
+import { bounds, boundsCenter, type Bounds } from './bounds';
 import {
   NODE_SPECS, canonicalType, checkStructure, checkValue, isGeometry, paramSpec, suggest,
   unknownParamMessage, validateAST, type ParamSpec,
@@ -57,7 +58,7 @@ function headPosition(form: SExpr): Position {
 
 function isReserved(name: string): boolean {
   return canonicalType(name) !== undefined || Object.hasOwn(OPS, name) || Object.hasOwn(CONSTANTS, name)
-    || COLOR_NAMES.includes(name) || ['time', 'let', 'define', 'frame'].includes(name);
+    || COLOR_NAMES.includes(name) || ['time', 'let', 'define', 'frame', 'on', 'fill'].includes(name);
 }
 
 function nameOf(form: SExpr): string {
@@ -80,6 +81,8 @@ class Expander {
   private steps = 0;
   /** Frame that `~` and `@` literals are measured in. Dynamic: a function body uses its caller's frame. */
   private frame: Frame = ROOT_FRAME;
+  /** The scene's camera once it has been read, for relations measured in the picture. */
+  private camera: { position: Vec3; fov: number } | null = null;
   private readonly depth: number;
 
   constructor(options: ParseOptions = {}) {
@@ -122,6 +125,8 @@ class Expander {
     const name = head.value;
     if (name === 'let') return this.letForm(form, env, depth);
     if (name === 'frame') return this.frameForm(form, env, depth);
+    if (name === 'on') return { kind: 'node', value: this.onForm(form, env, depth) };
+    if (name === 'fill') return { kind: 'node', value: this.fillForm(form, env, depth) };
     if (name === 'define') return fail("'define' is only allowed at the top level, before the scene", head);
     const bound = env.get(name);
     if (bound) return this.call(name, bound, form, env, depth);
@@ -153,9 +158,19 @@ class Expander {
     return fail(`Unknown name '${name}'${suggest(name, ['time', ...Object.keys(CONSTANTS), ...env.keys()])}`, at);
   }
 
-  /** `~signs`: a length of that surreal number of frame halves. Octal digits stand for three signs each. */
+  /**
+   * `~signs`: a length of that surreal number of frame halves. Octal digits stand for three signs each.
+   * `~0.6`: the same length written as a decimal (it needs the point). Its digits are its tree path in
+   * base ten, so at refinement level k it keeps k digits after the point (at least one).
+   */
   private surreal(text: string, at: Position): number {
     const packed = text.slice(1);
+    if (packed.includes('.')) {
+      if (!/^[+-]?\d+\.\d+$/.test(packed)) fail(`Frame decimal '${text}' must look like ~0.6 or ~-1.25`, at);
+      const point = packed.indexOf('.');
+      const kept = packed.slice(0, point + 1 + Math.max(1, Math.min(this.depth, packed.length)));
+      return this.frame.half * Number(kept);
+    }
     if (!isPackedSigns(packed)) fail(`Surreal literal '${text}' may only contain + - and the digits 0 to 7 after the ~`, at);
     return this.frame.half * surrealValue(truncateSigns(unpackSigns(packed), this.depth));
   }
@@ -204,6 +219,73 @@ class Expander {
     } finally {
       this.frame = outer;
     }
+  }
+
+  /** Geometry forms after the head of (on ...) or (fill ...), each with the bounds a relation needs. */
+  private placed(forms: SExpr[], env: Env, depth: number, what: string): { node: ASTNode; box: Bounds; form: SExpr }[] {
+    return forms.map((form) => {
+      const node = this.node(form, env, depth + 1);
+      if (!isGeometry(NODE_SPECS[node.type])) fail(`'${what}' places geometry, got '${node.type}'`, headPosition(form));
+      const box = bounds(node);
+      if (!box) {
+        fail(`'${what}' needs the size of this shape, which only constant spheres, boxes, floors, moves, `
+          + 'scales, materials and CSG of them have (no rotate, repeat or time)', headPosition(form));
+      }
+      return { node, box, form };
+    });
+  }
+
+  private wrap(type: string, params: Record<string, any>, children: ASTNode[], at: Position): ASTNode {
+    const node: ASTNode = { type, params, children, cost: 1 + children.reduce((n, c) => n + c.cost, 0) };
+    return this.track(node, children, at);
+  }
+
+  /**
+   * (on support item ...): moves each item straight up or down so that its lowest point rests on
+   * the support's highest point (the top of a table, a floor plane). The items' own y does not
+   * matter; x and z stay as written. Returns the support and the items together.
+   */
+  private onForm(form: List, env: Env, depth: number): ASTNode {
+    const [head, ...rest] = form.items;
+    if (rest.length < 2) fail("'on' is written (on support item ...): the items rest on top of the support", head);
+    const [support, ...items] = this.placed(rest, env, depth, 'on');
+    const top = support.box.max[1];
+    if (!Number.isFinite(top)) fail("'on' needs a support with a top, like a box or a floor plane", headPosition(support.form));
+    const moved = items.map(({ node, box }) => {
+      const dy = top - box.min[1];
+      return dy === 0 ? node : this.wrap('translate', { offset: [0, dy, 0] }, [node], head);
+    });
+    return this.wrap('union', {}, [support.node, ...moved], head);
+  }
+
+  /**
+   * (fill fraction item): scales the item about the center of its bounds so that its height takes
+   * that fraction of the picture height, seen from the camera. The camera must come earlier in the scene.
+   */
+  private fillForm(form: List, env: Env, depth: number): ASTNode {
+    const [head, fractionForm, itemForm, extra] = form.items;
+    if (!fractionForm || !itemForm || extra) fail("'fill' is written (fill fraction item), like (fill 0.33 ...) or (fill (/ 1 3) ...)", extra ?? head);
+    const fraction = this.number(fractionForm, env, depth + 1);
+    if (typeof fraction !== 'number' || !(fraction > 0 && fraction <= 1)) {
+      fail("The fraction in 'fill' must be a constant number above 0 and at most 1", fractionForm);
+    }
+    if (!this.camera) fail("'fill' measures against the camera, so put (camera ...) before it in the scene", head);
+    const [{ node, box }] = this.placed([itemForm], env, depth, 'fill');
+    const height = box.max[1] - box.min[1];
+    if (!(height > 0) || !Number.isFinite(height)) fail("'fill' needs an item with a finite height", headPosition(itemForm));
+    const { position, fov } = this.camera;
+    const center = boundsCenter(box);
+    const length = Math.hypot(...position);
+    // The camera looks at the origin; depth is the distance along that direction.
+    const along = position.reduce((n, c, a) => n + (center[a] - c) * (-c / length), 0);
+    if (!(along > 0)) fail("'fill' needs the item in front of the camera", headPosition(itemForm));
+    const focal = 1 / Math.tan((fov * Math.PI) / 360);
+    // The picture height at that depth is along / focal, so the item needs that times the fraction.
+    const factor = (fraction * along) / (focal * height);
+    const minus = center.map((c) => -c) as Vec3;
+    const inner = this.wrap('translate', { offset: minus }, [node], head);
+    const scaled = this.wrap('scale', { factor }, [inner], head);
+    return this.wrap('translate', { offset: center }, [scaled], head);
   }
 
   private number(form: SExpr, env: Env, depth: number): Expr {
@@ -348,6 +430,13 @@ class Expander {
       errorEstimate: undefined,
     };
     if (type === 'camera' && params.fill !== undefined) this.fitCamera(params, head);
+    if (type === 'camera') {
+      const position = (params.position ?? NODE_SPECS.camera.params.position.default) as Expr[];
+      const fov = (params.fov ?? NODE_SPECS.camera.params.fov.default) as Expr;
+      if (position.every((c) => typeof c === 'number') && typeof fov === 'number') {
+        this.camera = { position: position as Vec3, fov };
+      }
+    }
     const problem = checkStructure(node);
     if (problem) {
       fail(problem.message, problem.childIndex === undefined ? head : headPosition(childForms[problem.childIndex]));

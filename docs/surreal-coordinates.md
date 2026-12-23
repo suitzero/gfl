@@ -99,8 +99,10 @@ should be a choice, not a number:
   direction until the frame fills 60% of the picture height. This is the
   first piece of relational intent: you say how much of the picture the thing
   takes, and the compiler finds the distance (built),
-- **an object's bounds** or **another object** (`:at` a shape's bounding box,
-  "on top of", "next to"): planned, needs bounding boxes from the SDF tree.
+- **another object**: `(on support item ...)` rests items on a support's top
+  and `(fill fraction item)` sizes an item against the picture, both from
+  bounding boxes read off the parameters (`src/gfl/bounds.ts`; built). "Next
+  to" and frames anchored to an object's bounds are planned.
 
 ## 4. Points: three trees interleaved
 
@@ -198,7 +200,7 @@ GPU tiles per step are planned.
 
 | layer | what it says | who edits it | status |
 |---|---|---|---|
-| intent | relations: "fills 60% of the picture", "on the floor", "three in a row, the middle one biggest" | a model or person, in words | `camera :fill` built; others planned |
+| intent | relations: "fills 60% of the picture", "on the floor", "three in a row, the middle one biggest" | a model or person, in words | `camera :fill`, `on`, `fill` built; others planned |
 | address | frame-relative tree paths: `@73`, `~+-5` | a model, by looking at grids and sheets | built |
 | exact | the solved numbers, like a package lock file | the compiler | the parsed AST is this layer (`serializeGFL`); a lock file next to the source is planned |
 
@@ -273,6 +275,7 @@ Planned:
   compactor now uses one conservative tolerance for the whole program).
 - Parallel steps on workers or the GPU, an error bound per step, byte-wide
   levels for int8 hardware.
-- Real token counts and a model in the loop: give a vision model the grids
-  and sheets and measure how many rounds it needs to place objects, against
-  plain decimals.
+- A model in the loop is now measured: `docs/edit-benchmark.md` compares
+  these literals with decimals, frame decimals and relations on scene edits.
+  Short version: tree literals are a good inner form for anytime and
+  compaction, but not the best surface for a model to write.

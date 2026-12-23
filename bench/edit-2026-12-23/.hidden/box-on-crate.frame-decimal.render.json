@@ -1,0 +1,14 @@
+{
+  "task": "box-on-crate",
+  "rep": "frame-decimal",
+  "mode": "render",
+  "seed": 0,
+  "id": "box-on-crate.frame-decimal.render",
+  "initialSource": "(frame :size 4\n(scene\n  (camera :position [8 6 16] :fov 45)\n  (material :color \"light-gray\" (plane :offset ~0.75))\n  (material :color \"dark-blue\" (translate :offset [~-0.5 ~-0.375 ~0.0] (box :size [~0.375 ~0.375 ~0.375])))\n  (material :color \"orange\" (translate :offset [~0.55 ~-0.6 ~-0.125] (box :size [~0.15 ~0.15 ~0.15])))\n  (material :color \"pink\" (sphere :radius ~0.125 :center [~0.375 ~0.45 ~-0.375]))))",
+  "targetSource": "(scene\n  (camera :position [8 6 16] :fov 45)\n  (material :color \"light-gray\" (plane :offset 3))\n  (material :color \"dark-blue\" (translate :offset [-2 -1.5 0] (box :size [1.5 1.5 1.5])))\n  (material :color \"orange\" (translate :offset [-2 0.6 0] (box :size [0.6 0.6 0.6])))\n  (material :color \"pink\" (sphere :radius 0.5 :center [1.5 1.8 -1.5])))",
+  "promptTokens": {
+    "guide": 288,
+    "scene": 168,
+    "task": 540
+  }
+}

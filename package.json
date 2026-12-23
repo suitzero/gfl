@@ -16,6 +16,7 @@
     "test:gl": "vitest run --config vitest.gl.config.ts"
   },
   "devDependencies": {
+    "@anthropic-ai/tokenizer": "^0.0.4",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.3",
     "jsdom": "^29.1.1",
