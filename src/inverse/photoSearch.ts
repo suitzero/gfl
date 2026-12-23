@@ -410,7 +410,7 @@ export class PhotoSearch {
   private round = 0;
   private addFailures = 0;
   private quietRounds = 0;
-  /** Cost at the start of the current window of 60 rounds, to notice when gains get tiny. */
+  /** Cost at the start of the current window of 120 rounds, to notice when gains get tiny. */
   private windowCost = Infinity;
 
   /** @param target RGB, 3 values (0..255) per pixel, `size` by `size`, row 0 at the top. */
@@ -555,13 +555,29 @@ export class PhotoSearch {
 
   /** A new shape placed where the current error is largest, picked at random in proportion to it. */
   private propose(base: Base): Shape {
+    const size = this.size;
     const per = base.perPixel;
+    // Blur the error a little, so one odd pixel does not draw every new shape.
+    const weight = new Float32Array(per.length);
     let total = 0;
-    for (let i = 0; i < per.length; i++) total += per[i] * per[i];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        let sum = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const yy = Math.min(Math.max(y + dy, 0), size - 1), xx = Math.min(Math.max(x + dx, 0), size - 1);
+            sum += per[yy * size + xx];
+          }
+        }
+        const w = sum * sum;
+        weight[y * size + x] = w;
+        total += w;
+      }
+    }
     let pick = this.rng() * total;
     let index = 0;
-    for (; index < per.length - 1; index++) {
-      pick -= per[index] * per[index];
+    for (; index < weight.length - 1; index++) {
+      pick -= weight[index];
       if (pick <= 0) break;
     }
     const z = round2((this.rng() * 2 - 1) * 0.8);
@@ -571,10 +587,19 @@ export class PhotoSearch {
     const radius = Math.exp(Math.log(0.08) + this.rng() * (Math.log(0.9) - Math.log(0.08)));
     // Color nearest to the target there, allowing for the shading.
     const t = this.target;
+    const mean = [0, 0, 0];
+    let n = 0;
+    const px = index % size, py = Math.floor(index / size);
+    for (let y = Math.max(0, py - 2); y <= Math.min(size - 1, py + 2); y++) {
+      for (let x = Math.max(0, px - 2); x <= Math.min(size - 1, px + 2); x++) {
+        for (let c = 0; c < 3; c++) mean[c] += t[(y * size + x) * 3 + c];
+        n++;
+      }
+    }
     let color = 0, bestDist = Infinity;
     for (let c = 0; c < PALETTE.length; c++) {
       const [r, g, b] = PALETTE[c].rgb;
-      const d = (t[index * 3] - r * 0.65) ** 2 + (t[index * 3 + 1] - g * 0.65) ** 2 + (t[index * 3 + 2] - b * 0.65) ** 2;
+      const d = (mean[0] / n - r * 0.75) ** 2 + (mean[1] / n - g * 0.75) ** 2 + (mean[2] / n - b * 0.75) ** 2;
       if (d < bestDist) { bestDist = d; color = c; }
     }
     const kind: ShapeKind = this.rng() < 0.5 ? 'sphere' : 'box';
@@ -606,12 +631,12 @@ export class PhotoSearch {
   private addRound(): boolean {
     const base = this.base();
     let best: { shape: Shape; error: number } | null = null;
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 10; k++) {
       const first = this.bestColor(base, this.propose(base));
-      const climbed = this.climb(base, first.shape, first.error, 60);
+      const climbed = this.climb(base, first.shape, first.error, 80);
       if (!best || climbed.error < best.error) best = climbed;
     }
-    const polished = this.climb(base, best!.shape, best!.error, 120);
+    const polished = this.climb(base, best!.shape, best!.error, 200);
     const finished = this.bestColor(base, polished.shape);
     const scene = { ...this.scene, shapes: [...this.scene.shapes, finished.shape] };
     if (this.costOf(finished.error, scene) < this.cost) {
@@ -634,10 +659,10 @@ export class PhotoSearch {
       this.accept(without, withoutError);
       return true;
     }
-    let { shape, error } = this.climb(base, shapes[index], current, 50);
+    let { shape, error } = this.climb(base, shapes[index], current, 80);
     // Sometimes start over in the same slot: the shape may be stuck.
-    if (this.rng() < 0.15) {
-      const fresh = this.climb(base, this.propose(base), Infinity, 80);
+    if (this.rng() < 0.3) {
+      const fresh = this.climb(base, this.propose(base), Infinity, 120);
       if (fresh.error < error) ({ shape, error } = fresh);
     }
     if (error < this.error - 1e-12) {
@@ -667,7 +692,7 @@ export class PhotoSearch {
     }
     do {
       this.round++;
-      const canAdd = this.scene.shapes.length < this.maxShapes && this.addFailures < 12;
+      const canAdd = this.scene.shapes.length < this.maxShapes && this.addFailures < 25;
       let improved: boolean;
       if (canAdd && (this.round % 3 !== 0 || this.scene.shapes.length === 0)) {
         improved = this.addRound();
@@ -681,11 +706,11 @@ export class PhotoSearch {
       }
       this.quietRounds = improved ? 0 : this.quietRounds + 1;
       let stalled = false;
-      if (this.round % 60 === 0) {
-        stalled = !canAdd && this.windowCost - this.cost < 0.003 * this.windowCost;
+      if (this.round % 120 === 0) {
+        stalled = !canAdd && this.windowCost - this.cost < 0.002 * this.windowCost;
         this.windowCost = this.cost;
       }
-      if (!canAdd && (stalled || this.quietRounds > 30 + 4 * this.scene.shapes.length)) {
+      if (!canAdd && (stalled || this.quietRounds > 60 + 8 * this.scene.shapes.length)) {
         this.done = true;
         return false;
       }

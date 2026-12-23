@@ -163,11 +163,11 @@ $<HTMLInputElement>('photo').addEventListener('change', async (event) => {
 const SNOWMAN: SearchScene = {
   backdrop: { color: 12, tilt: 2 },
   shapes: ([
-    { kind: 'sphere', center: [0, -1, 0], size: [0.85, 0, 0], angle: 0, color: 7 },
-    { kind: 'sphere', center: [0, 0.2, 0.1], size: [0.6, 0, 0], angle: 0, color: 7 },
-    { kind: 'sphere', center: [0, 1.1, 0.2], size: [0.42, 0, 0], angle: 0, color: 7 },
-    { kind: 'box', center: [0.25, 1.1, 0.6], size: [0.18, 0.05, 0.05], angle: -0.1, color: 9 },
-    { kind: 'box', center: [0, 1.6, 0.2], size: [0.35, 0.2, 0.3], angle: 0.15, color: 0 },
+    { kind: 'sphere', center: [0, -0.8, 0], size: [0.65, 0, 0], angle: 0, color: 7 },
+    { kind: 'sphere', center: [0, 0.1, 0.1], size: [0.45, 0, 0], angle: 0, color: 7 },
+    { kind: 'sphere', center: [0, 0.75, 0.2], size: [0.32, 0, 0], angle: 0, color: 7 },
+    { kind: 'box', center: [0.2, 0.75, 0.5], size: [0.14, 0.04, 0.04], angle: -0.1, color: 9 },
+    { kind: 'box', center: [0, 1.12, 0.2], size: [0.26, 0.14, 0.22], angle: 0.15, color: 0 },
   ] as Shape[]).map(tidyShape),
 };
 
