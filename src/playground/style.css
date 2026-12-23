@@ -122,3 +122,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   .editor { min-height: 260px; }
   .top .dim { display: none; }
 }
+
+.glsl-bar { display: flex; align-items: center; gap: 8px; margin: 8px 0 6px; }
+.glsl-hint { font-size: 12px; margin: 0 0 8px; line-height: 1.5; }
