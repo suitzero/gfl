@@ -4,7 +4,7 @@ GFL (Geometric Function Language) is a budget-aware SDF scene language designed 
 
 ## Playground
 
-**[suitzero.github.io/gfl/playground.html](https://suitzero.github.io/gfl/playground.html)** teaches the language by example: pick a lesson on the left, edit the GFL code in the middle, and the render on the right follows as you type. The 19 lessons go from a single sphere through transforms, CSG, repetition, `define`/`let`, functions, `time` animation and level-of-detail budgets. The page draws the compiled GLSL with WebGL 2 and falls back to the CPU reference interpreter where WebGL 2 is missing; tabs show the node reference and the generated shader. The source is in `src/playground/`.
+**[suitzero.github.io/gfl/playground.html](https://suitzero.github.io/gfl/playground.html)** teaches the language by example: pick a lesson on the left, edit the GFL code in the middle, and the render on the right follows as you type. The 20 lessons go from a single sphere through transforms, CSG, repetition, `define`/`let`, functions, `time` animation and level-of-detail budgets, and end with a primitives gallery after Inigo Quilez's Shadertoy "Raymarching - Primitives". The page draws the compiled GLSL with WebGL 2 and falls back to the CPU reference interpreter where WebGL 2 is missing; tabs show the node reference and the generated shader. The source is in `src/playground/`.
 
 ## Photo → program
 

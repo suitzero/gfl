@@ -24,7 +24,7 @@ describe('playground lessons', () => {
 
   it('animation lessons depend on time and the others do not', () => {
     const animated = LESSONS.filter((l) => usesTime(compileToGLSL(parseGFL(l.code)))).map((l) => l.id);
-    expect(animated).toEqual(['time', 'spin', 'windmill', 'robot']);
+    expect(animated).toEqual(['time', 'spin', 'windmill', 'robot', 'primitives-gallery']);
   });
 
   it('the budget lesson draws a different shape at each budget level', () => {
