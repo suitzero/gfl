@@ -39,7 +39,7 @@ function colorKey(color: unknown): string {
 export function sceneGeometry(ast: ASTNode): SceneGeometry {
   const objects = new Map<string, ObjectGeometry>();
   const floors = new Map<string, number>();
-  let camera = { position: [0, 0, 5] as Vec3, fov: 45 };
+  let camera = { position: [0, 0, 2.5] as Vec3, fov: 45 };
 
   const add = (key: string, b: Bounds | null) => {
     const prev = objects.get(key);

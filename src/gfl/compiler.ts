@@ -1,3 +1,4 @@
+import { focalLengthGLSL } from './camera';
 import type { ASTNode } from './types';
 import { resolveParam, validateAST } from './schema';
 import { OPS, type Expr } from './expr';
@@ -193,7 +194,7 @@ void main() {
     vec3 cv = normalize(cross(cu, cw));
 
     float fov = ${num(resolveParam(camera, 'fov'))};
-    vec3 rd = normalize(uv.x * cu + uv.y * cv + cw * (1.0 / tan(fov * 0.5 * 3.14159265359 / 180.0)));
+    vec3 rd = normalize(uv.x * cu + uv.y * cv + cw * ${focalLengthGLSL('fov')});
 
     float t = 0.0;
     float max_t = 100.0;

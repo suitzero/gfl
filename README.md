@@ -38,11 +38,11 @@ A plain constant like `:radius 1` means nothing without a reference. GFL can ins
 | relational | 11/12 | 10/12 | 203 | 352 |
 | tree | 17/18 | 17/18 | 197 | 522 |
 
-With a rendered picture after each check every spelling passes every task. Without one, picture-relative edits are where agents fail, and `fill` turned "a third of the picture tall" from 3 to 5 checks or a fail into one check, because the compiler owns the camera math. A blind coordinate search needed 814 and 8,318 renders for the two picture-matching tasks. The benchmark also showed that `:fov` draws half the stated angle. GFL's default is now decimals plus relations plus a gridded render in the loop. Setup, metrics, every trial and what is next: [docs/edit-benchmark.md](docs/edit-benchmark.md).
+With a rendered picture after each check every spelling passes every task. Without one, picture-relative edits are where agents fail, and `fill` turned "a third of the picture tall" from 3 to 5 checks or a fail into one check, because the compiler owns the camera math. A blind coordinate search needed 814 and 8,318 renders for the two picture-matching tasks. The benchmark also found that `:fov` drew half the stated angle; that is fixed, and `:fov 45` now means 45 degrees top to bottom. GFL's default is now decimals plus relations plus a gridded render in the loop. Setup, metrics, every trial and what is next: [docs/edit-benchmark.md](docs/edit-benchmark.md).
 
 ```lisp
 (scene
-  (camera :position [0 2.6 8.5] :fov 50)
+  (camera :position [0 1.3 4.25] :fov 50)
   (on floor-plane
     (on table cup))                    ; heights solved from bounding boxes
   (fill 0.33 balloon))                 ; size solved from the camera

@@ -49,7 +49,7 @@ export const BACKDROP_NORMALS: readonly Vec3[] = [[0, 0, 1], [0, 1, 2], [1, 2, 3
 /** The backdrop passes through this point on the view axis. */
 const BACKDROP_DEPTH = 3;
 
-const CAMERA = { position: [0, 0, 5] as Vec3, fov: 45 };
+const CAMERA = { position: [0, 0, 2.5] as Vec3, fov: 45 };
 const LIGHT_DIR = normalize([1, 2, 1]);
 const AMBIENT = 0.2;
 

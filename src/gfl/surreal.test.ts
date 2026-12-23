@@ -140,8 +140,8 @@ describe('frame-relative literals in GFL', () => {
     const ast = parseGFL('(frame :size 2 (scene (camera :position [0 3 4] :fill 0.5) (sphere :radius ~+)))');
     const camera = ast.children[0];
     const [x, y, z] = getParam(camera, 'position') as number[];
-    const focal = 1 / Math.tan((45 * Math.PI) / 360);
-    expect(Math.hypot(x, y, z)).toBeCloseTo((2 * 2 * focal) / 0.5);
+    // A 45 degree view shows d * tan(22.5 degrees) above and below the center, and that must be 2 / 0.5.
+    expect(Math.hypot(x, y, z)).toBeCloseTo(4 / Math.tan((22.5 * Math.PI) / 180));
     expect(y / z).toBeCloseTo(3 / 4);
   });
 });

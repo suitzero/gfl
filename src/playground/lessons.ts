@@ -30,7 +30,7 @@ Parameters start with a colon, like \`:radius\`. Change the number and the pictu
 
 \`box :size\` is half the width, height and depth. A plane is an endless floor; a floor at height y needs \`:offset\` -y.`,
     code: `(scene
-  (camera :position [0 4 12])
+  (camera :position [0 2 6])
   (sphere :radius 0.6 :center [-1.6 0 0])
   (box :size [0.6 0.6 0.6])        ; centered at the origin
   (sphere :radius 0.4 :center [1.6 -0.2 0])
@@ -42,10 +42,10 @@ Parameters start with a colon, like \`:radius\`. Change the number and the pictu
     title: 'Camera',
     text: `The camera always looks at the origin. Move it with \`:position\` and zoom with \`:fov\`, the field of view in degrees.
 
-A scene takes at most one camera. Without one, the camera sits at [0 0 5].`,
+A scene takes at most one camera. Without one, the camera sits at [0 0 2.5] with a 45 degree view.`,
     code: `(scene
   ; Try [8 1 0], [0 8 0.1] or :fov 30.
-  (camera :position [6 5 6] :fov 60)
+  (camera :position [3 2.5 3] :fov 60)
   (box :size [1 0.4 0.4])
   (plane :offset 0.4))`,
   },
@@ -57,7 +57,7 @@ A scene takes at most one camera. Without one, the camera sits at [0 0 5].`,
 
 When materials are nested, the innermost one wins. The full palette is under Reference.`,
     code: `(scene
-  (camera :position [0 2.5 12])
+  (camera :position [0 1.25 6])
   (material :color "red" (sphere :radius 0.6 :center [-1.5 0 0]))
   (material :color "yellow" (sphere :radius 0.6))
   (material :color [0.2 0.6 1] (sphere :radius 0.6 :center [1.5 0 0]))
@@ -71,7 +71,7 @@ When materials are nested, the innermost one wins. The full palette is under Ref
 
 Each transform takes exactly one child. To move several shapes at once, wrap them in \`union\`.`,
     code: `(scene
-  (camera :position [0 4 14])
+  (camera :position [0 2 7])
   (translate :offset [-2 0 0]
     (box :size [0.5 0.5 0.5]))
   (rotate :axis [0 1 0] :angle 0.8
@@ -88,7 +88,7 @@ Each transform takes exactly one child. To move several shapes at once, wrap the
 
 Change both angles to the same value and compare the two boxes.`,
     code: `(scene
-  (camera :position [0 9 11])
+  (camera :position [0 4.5 5.5])
   ; move, then turn: the box orbits the origin
   (material :color "orange"
     (rotate :axis [0 1 0] :angle 0.8
@@ -108,7 +108,7 @@ Change both angles to the same value and compare the two boxes.`,
 
 These three cover most modeling: a die is a box minus spheres, a lens is two spheres intersected.`,
     code: `(scene
-  (camera :position [0 4 14])
+  (camera :position [0 2 7])
   (translate :offset [-1.9 0 0]
     (union (box :size [0.6 0.6 0.6]) (sphere :radius 0.8)))
   (intersect (box :size [0.6 0.6 0.6]) (sphere :radius 0.8))
@@ -124,7 +124,7 @@ These three cover most modeling: a die is a box minus spheres, a lens is two sph
 
 This is where distance fields shine: the blend costs one line, and there is no mesh to stitch.`,
     code: `(scene
-  (camera :position [0 1.5 6])
+  (camera :position [0 0.75 3])
   (material :color "pink"
     (smooth-union :k 0.4
       (sphere :radius 0.7 :center [-0.6 0 0])
@@ -138,7 +138,7 @@ This is where distance fields shine: the blend costs one line, and there is no m
     title: 'Repeat',
     text: `\`repeat\` makes copies in a row, starting at the origin and going along \`:axis\`. The copies are free: the shape is evaluated once, however large \`:count\` is.`,
     code: `(scene
-  (camera :position [0 4 14])
+  (camera :position [0 2 7])
   (translate :offset [-2.4 0 0]
     (repeat :count 5 :axis [1 0 0] :spacing 1.2
       (material :color "lavender" (sphere :radius 0.45))))
@@ -150,7 +150,7 @@ This is where distance fields shine: the blend costs one line, and there is no m
     title: 'Grids',
     text: `Put a \`repeat\` inside another \`repeat\` to fill a grid. Twenty-five boxes, one box in the code.`,
     code: `(scene
-  (camera :position [5 5 7])
+  (camera :position [2.5 2.5 3.5])
   (translate :offset [-2 0 -2]
     (repeat :count 5 :axis [1 0 0] :spacing 1
       (repeat :count 5 :axis [0 0 1] :spacing 1
@@ -165,7 +165,7 @@ This is where distance fields shine: the blend costs one line, and there is no m
 
 \`mirror\` copies the half of its child on the +axis side onto the other side, so you only model one half of a symmetric object.`,
     code: `(scene
-  (camera :position [0 8 9])
+  (camera :position [0 4 4.5])
   (radial-repeat :count 8 :axis [0 1 0]
     (translate :offset [2 0 0]
       (material :color "brown" (box :size [0.3 0.3 0.3]))))
@@ -182,7 +182,7 @@ This is where distance fields shine: the blend costs one line, and there is no m
 
 Constant expressions are folded away before the shader is generated; open the GLSL tab to check.`,
     code: `(scene
-  (camera :position [0 2 6])
+  (camera :position [0 1 3])
   (rotate :axis [0 0 1] :angle (/ pi 4)
     (box :size [(* 2 0.5) 0.15 0.15]))
   (rotate :axis [0 0 1] :angle (/ pi -4)
@@ -202,7 +202,7 @@ A name can hold a number, a vector, a color or a whole shape. Change \`r\` and e
 (define ball (material :color "orange" (sphere :radius r)))
 
 (scene
-  (camera :position [0 3 11])
+  (camera :position [0 1.5 5.5])
   (let ((step (+ r gap)))
     (union
       (translate :offset [(- step) 0 0] ball)
@@ -224,7 +224,7 @@ Functions are expanded when the program is read, so the shader has no calls in i
       (box :size [0.3 (/ height 2) 0.3]))))
 
 (scene
-  (camera :position [0 2.5 11])
+  (camera :position [0 1.25 5.5])
   (translate :offset [-1.5 0 0] (pillar 1 "red"))
   (pillar 2 "yellow")
   (translate :offset [1.5 0 0] (pillar 3 "blue"))
@@ -238,7 +238,7 @@ Functions are expanded when the program is read, so the shader has no calls in i
 
 The pause button under the picture stops the clock; the reset button sets it back to 0.`,
     code: `(scene
-  (camera :position [0 2 6])
+  (camera :position [0 1 3])
   (translate :offset [0 (abs (sin (* 3 time))) 0]
     (material :color "orange" (sphere :radius 0.5)))
   (material :color "dark-blue" (plane :offset 0.5)))`,
@@ -251,7 +251,7 @@ The pause button under the picture stops the clock; the reset button sets it bac
 
 Counts and colors must stay constant, because the shader's structure depends on them.`,
     code: `(scene
-  (camera :position [3 3 5])
+  (camera :position [1.5 1.5 2.5])
   (rotate :axis [0 1 0] :angle time
     (scale :factor (+ 1 (* 0.15 (sin (* 2 time))))
       (material :color "blue"
@@ -271,7 +271,7 @@ Counts and colors must stay constant, because the shader's structure depends on 
 (define third (/ tau 3))
 
 (scene
-  (camera :position [2.5 1.5 12])
+  (camera :position [1.25 0.75 6])
   (rotate :axis [0 0 1] :angle turn
     (union
       (blade 0 "red")
@@ -296,7 +296,7 @@ Drag the Budget slider under the picture down past 70 and then past 30.`,
         (translate :offset [0.75 0 0] (sphere :radius 0.35))))))
 
 (scene
-  (camera :position [0 3 7])
+  (camera :position [0 1.5 3.5])
   (refine :cost 70
     :fallback (refine :cost 30
                 :fallback (material :color "light-gray" (box :size [0.8 0.4 0.8]))
@@ -341,7 +341,7 @@ Try giving the robot a hat, or make the other arm wave.`,
         (material :color "dark-gray" (box :size [0.15 0.35 0.15]))))))
 
 (scene
-  (camera :position [3 2 8.5])
+  (camera :position [1.5 1 4.25])
   ; the camera looks at the origin, so lower the robot into view
   (translate :offset [0 -0.6 0] robot)
   (material :color "dark-green" (plane :offset 1.2)))`,
@@ -362,7 +362,7 @@ GFL has three primitives, so the other shapes come from combining them: \`inters
 (define tile (box :size [0.1 0.01 0.1]))
 
 (scene
-  (camera :position [(* 6 (cos (* 0.1 time))) 1.8 (* 6 (sin (* 0.1 time)))] :fov 50)
+  (camera :position [(* 6 (cos (* 0.1 time))) 1.8 (* 6 (sin (* 0.1 time)))] :fov 26)
   ; sky: the inside of a hollow ball around everything
   (material :color "lavender" (subtract (box :size [40 40 40]) (sphere :radius 30)))
   ; floor: a plane with dark tiles on it, two per cell
@@ -452,7 +452,7 @@ Turn on Anytime under the picture: the program is drawn first with every literal
 In the edit benchmark (docs/edit-benchmark.md), "make it a third of the picture" took a model one check with \`fill\` and three to five, or a fail, when it had to work out the radius itself. Try changing \`0.33\` or moving the table: the cup and the ball follow.`,
     code: `; The cup's y and the ball's radius are left to the compiler.
 (scene
-  (camera :position [0 2.6 8.5] :fov 50)
+  (camera :position [0 1.3 4.25] :fov 50)
   (on (material :color "dark-green" (plane :offset 1))
     (on (material :color "brown"
           (union

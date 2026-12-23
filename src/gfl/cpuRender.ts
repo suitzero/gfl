@@ -4,6 +4,7 @@ import {
   addScaled, cross, dot, interpret, normalize, type CompiledScene, type Field, type Vec3,
 } from './interpreter';
 import { PALETTE } from './palette';
+import { focalLength } from './camera';
 
 export const MAX_DISTANCE = 100;
 const MAX_STEPS = 100;
@@ -43,7 +44,7 @@ export interface CameraBasis {
 export function cameraBasis({ position, fov }: CompiledScene['camera']): CameraBasis {
   const forward = normalize([-position[0], -position[1], -position[2]]);
   const right = normalize(cross(forward, Math.abs(forward[1]) < 0.9999 ? [0, 1, 0] : [0, 0, -1]));
-  return { position, right, up: cross(right, forward), forward, focal: 1 / Math.tan((fov * 0.5 * Math.PI) / 180) };
+  return { position, right, up: cross(right, forward), forward, focal: focalLength(fov) };
 }
 
 export function pixelRay(cam: CameraBasis, col: number, row: number, width: number, height: number): Vec3 {

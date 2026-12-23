@@ -35,7 +35,7 @@ describe('gfl render', () => {
     const read = (name: string) => decodePng(readFileSync(join(dir, 'out', name)));
     const mid = 16 * 33 + 16;
     expect(read('a.png')).toMatchObject({ width: 33, height: 33, colorType: 6 });
-    expect((read('a.depth.png').data[mid] / 65535) * 100).toBeCloseTo(4, 1);
+    expect((read('a.depth.png').data[mid] / 65535) * 100).toBeCloseTo(1.5, 1);
     expect(read('a.depth.png').data[0]).toBe(65535);
     expect(read('a.material.png').data[mid]).toBe(8 + 1);
     expect(read('a.material.png').data[0]).toBe(0);

@@ -6,7 +6,7 @@
 (define third (/ tau 3))
 
 (scene
-  (camera :position [1.5 1 6])
+  (camera :position [0.75 0.5 3])
   (union
     (rotate :axis [0 0 1] :angle turn
       (union

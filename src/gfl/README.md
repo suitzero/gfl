@@ -34,6 +34,10 @@ This module contains the core GFL (Geometric Function Language) compiler, includ
 
 `generate.ts` draws programs from the schema: each parameter's `sample` range says which values to use. A new parameter needs one, unless it is a color or a direction. `makeRng(seed, index)` makes every program reproducible on its own.
 
+## Camera
+
+`camera :position` is the eye, and the camera always looks at the origin. `:fov` is the vertical field of view in degrees, from the top of the picture to the bottom. `camera.ts` holds the one focal length formula that the CPU renderer, the GLSL shader, `camera :fill`, `fill` and the compactor share. Without a camera, the eye is at [0 0 2.5] with a 45 degree view.
+
 ## Reference interpreter
 
 `interpreter.ts` evaluates the distance field on the CPU and defines what a program means. `cpuRender.ts` raymarches it into color, depth, normal and material buffers. `differential.gltest.ts` checks that the GLSL compiler agrees with it, within the `TOLERANCE` in `browserGL.ts` (at most 1% of pixels off by more than 8/255, mean difference at most 0.5/255).

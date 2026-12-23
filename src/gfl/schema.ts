@@ -138,8 +138,8 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
   camera: {
     category: 'scene-item', children: [0, 0], doc: 'viewpoint, looks at the origin; at most one, directly in scene',
     params: {
-      position: { type: 'vec3', default: [0, 0, 5], nonZero: true, sample: [[-3, 3], [-2, 4], [4, 7]], doc: 'eye position' },
-      fov: { type: 'number', default: 45, min: 1, max: 179, sample: [35, 60], doc: 'field of view in degrees' },
+      position: { type: 'vec3', default: [0, 0, 2.5], nonZero: true, sample: [[-1.5, 1.5], [-1, 2], [2, 3.5]], doc: 'eye position' },
+      fov: { type: 'number', default: 45, min: 1, max: 179, sample: [35, 60], doc: 'vertical field of view in degrees, top of the picture to the bottom' },
       fill: {
         type: 'number', positive: true, max: 1, constant: true, noSample: true,
         doc: 'move the camera along :position until the frame fills this fraction of the picture height',

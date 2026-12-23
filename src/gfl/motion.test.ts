@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { renderFrame, type Frame } from './cpuRender';
 import { parseGFL } from './parser';
 import { FIXTURES } from './fixtures';
+import { focalLength } from './camera';
 
 const SIZE = 64;
 const DT = 1 / 30;
@@ -24,9 +25,9 @@ describe('motion vectors', () => {
   });
 
   it('match hand-computed screen motion', () => {
-    // Front face at z = 1, camera at z = 5: depth 4. Moves right by 0.3 and up by 0.6 per second.
+    // Front face at z = 1, default camera at z = 2.5: depth 1.5. Moves right by 0.3 and up by 0.6 per second.
     const [, now] = pair('(translate :offset [(* 0.3 time) (* 0.6 time) 0] (box))');
-    const pixelsPerUnit = (SIZE / Math.tan(Math.PI / 8)) / 4;
+    const pixelsPerUnit = (SIZE * focalLength(45)) / 1.5;
     const [dx, dy] = at(now, 34, 24);
     expect(dx).toBeCloseTo(-0.3 * DT * pixelsPerUnit, 2);
     expect(dy).toBeCloseTo(0.6 * DT * pixelsPerUnit, 2);
@@ -37,7 +38,7 @@ describe('motion vectors', () => {
     // Orbiting by DT radians turns the view by DT; near the center that is focal * DT * height pixels.
     const [dx, dy] = at(now, 32, 0);
     expect(Math.abs(dx)).toBeGreaterThan(1);
-    expect(Math.abs(Math.abs(dx) - (DT * SIZE) / Math.tan(Math.PI / 8))).toBeLessThan(0.3);
+    expect(Math.abs(Math.abs(dx) - DT * SIZE * focalLength(45))).toBeLessThan(0.3);
     expect(Math.abs(dy)).toBeLessThan(0.1);
   });
 

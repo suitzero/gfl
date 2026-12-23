@@ -12,7 +12,7 @@ export const EXAMPLE_SCENES: ExampleScene[] = [
     description: 'A simple scene with a sphere and a floor plane.',
     gfl: `
 (scene
-  (camera :position [0 2 5] :fov 45)
+  (camera :position [0 1 2.5] :fov 45)
   (union
     (sphere :radius 1.0 :center [0 1 0])
     (plane :normal [0 1 0] :offset 0)
@@ -26,7 +26,7 @@ export const EXAMPLE_SCENES: ExampleScene[] = [
     description: 'A multi-primitive character/robot composed of spheres and boxes with material colors.',
     gfl: `
 (scene
-  (camera :position [0 2 8] :fov 45)
+  (camera :position [0 1 4] :fov 45)
   (union
     (material :color [0.8 0.8 0.8]
       (plane :normal [0 1 0] :offset 0)
@@ -53,7 +53,7 @@ export const EXAMPLE_SCENES: ExampleScene[] = [
     description: 'A long naive program creating a complex repeating pattern.',
     gfl: `
 (scene
-  (camera :position [0 5 10] :fov 45)
+  (camera :position [0 2.5 5] :fov 45)
   (union
     (plane :normal [0 1 0] :offset 0)
     (translate :offset [-2 1 0] (sphere :radius 1))
