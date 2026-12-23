@@ -1,0 +1,43 @@
+{
+  "task": "gen-71-9",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-71-9.decimal.render",
+  "initialSource": "(scene\n  (camera :position [0.808 1.173 2.165] :fov 51)\n  (material :color \"peach\" (plane :offset 0.6))\n  (material :color \"dark-green\" (translate :offset [0.547 -0.379 0.683] (box :size [0.262 0.221 0.224])))\n  (material :color \"dark-purple\" (sphere :radius 0.102 :center [-0.477 -0.498 0.728]))\n  (material :color \"pink\" (translate :offset [0.046 -0.498 -0.181] (box :size [0.252 0.102 0.198])))\n  (material :color \"dark-blue\" (sphere :radius 0.194 :center [-0.678 -0.406 -0.765]))\n  (material :color \"red\" (sphere :radius 0.11 :center [-0.43 0.474 -0.105])))",
+  "targetSource": "(scene\n  (camera :position [0.808 1.173 2.165] :fov 51)\n  (material :color \"peach\" (plane :offset 0.6))\n  (material :color \"dark-green\" (translate :offset [0.547 -0.379 0.683] (box :size [0.262 0.221 0.224])))\n  (material :color \"dark-purple\" (sphere :radius 0.102 :center [-0.477 -0.498 0.728]))\n  (material :color \"pink\" (translate :offset [0.218 -0.498 -0.58] (rotate :axis [0 1 0] :angle -0.872 (box :size [0.252 0.102 0.198]))))\n  (material :color \"dark-blue\" (sphere :radius 0.194 :center [-0.77 -0.406 0.141]))\n  (material :color \"red\" (sphere :radius 0.11 :center [-0.43 0.474 -0.105])))",
+  "spec": {
+    "objects": {
+      "dark-green-box": "dark-green",
+      "dark-purple-ball": "dark-purple",
+      "pink-box": "pink",
+      "dark-blue-ball": "dark-blue",
+      "red-ball": "red"
+    },
+    "floor": "peach",
+    "scale": 1,
+    "clauses": [
+      {
+        "kind": "looks-like",
+        "iou": 0.8
+      },
+      {
+        "kind": "rests-on",
+        "item": "pink-box",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-blue-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 212,
+    "task": 516
+  }
+}

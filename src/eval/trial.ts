@@ -10,7 +10,7 @@ import { parseGFL, ParseError } from '../gfl/parser';
 import { renderFrame } from '../gfl/cpuRender';
 import { contactSheet, frameViews, withGrid, type Image } from '../gfl/views';
 import { encodePng } from '../cli/png';
-import { BASE_GUIDE, REP_GUIDES, feedbackText, type FeedbackMode } from './guides';
+import { BASE_GUIDE, REP_GUIDES, ROTATE_GUIDE, feedbackText, type FeedbackMode } from './guides';
 import { encodeScene, type Representation, type SceneSpec } from './scenes';
 import { taskById } from './tasks';
 import { countTokens } from './tokens';
@@ -60,6 +60,9 @@ export interface TrialTask {
   spec?: Spec;
 }
 
+/** True when a scene has a turned box, so the agent needs to know rotate. */
+const hasTurn = (s: SceneSpec) => s.objects.some((o) => o.parts.some((p) => p.yaw));
+
 function benchmarkTask(id: string): TrialTask {
   const t = taskById(id);
   return { id, instruction: t.instruction, kind: t.kind, scene: t.scene, solved: t.solve(t.scene) };
@@ -93,7 +96,8 @@ export function checkCommand(cli: string, dir: string): string {
 
 export function taskText(config: TrialConfig, cli: string, dir: string, task: TrialTask = benchmarkTask(config.task)): { text: string; guide: string } {
   const repGuide = REP_GUIDES[config.rep];
-  const guide = [BASE_GUIDE, repGuide].filter(Boolean).join('\n\n');
+  const base = hasTurn(task.scene) || hasTurn(task.solved) ? `${BASE_GUIDE}\n${ROTATE_GUIDE}` : BASE_GUIDE;
+  const guide = [base, repGuide].filter(Boolean).join('\n\n');
   const sheet = config.mode === 'sheet' ? `\nSheet command: node ${cli} eval sheet ${resolve(dir)} <n>` : '';
   const text = `# Task
 

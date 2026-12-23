@@ -1,0 +1,7 @@
+(scene
+  (camera :position [-2.758 1.757 10.772] :fov 45)
+  (material :color "peach" (plane :offset 2.4))
+  (material :color "red" (translate :offset [-1.368 -1.659 1.128] (rotate :axis [0 1 0] :angle 0.76 (box :size [0.882 0.741 0.631]))))
+  (material :color "dark-blue" (sphere :radius 0.787 :center [-1.451 -1.613 -2.65]))
+  (material :color "orange" (translate :offset [2.77 -1.926 -2.617] (box :size [0.774 0.474 0.96])))
+  (material :color "dark-purple" (translate :offset [1.49 -1.608 0.69] (rotate :axis [0 1 0] :angle 1.0(box :size [0.684 0.792 1.056])))))

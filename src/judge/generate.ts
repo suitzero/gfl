@@ -19,8 +19,14 @@ import { judge } from './judge';
 import { baseSpec } from './derive';
 import type { Clause, Spec } from './spec';
 
+/** The first edits: what the generator draws from unless told otherwise (seeds made before the harder ones still give the same tasks). */
 export const OPS = ['on', 'nudge', 'fill', 'match', 'unhide'] as const;
-export type Op = (typeof OPS)[number];
+/** Harder edits: turning, three-high stacks, two objects trading places, hiding one object behind another. */
+export const HARD_OPS = ['turn', 'face', 'stack', 'swap', 'hide', 'restage'] as const;
+/** Edits that say everything by a picture, so they are never joined with another. */
+const ALONE: readonly string[] = ['match', 'restage'];
+export const ALL_OPS = [...OPS, ...HARD_OPS] as const;
+export type Op = (typeof ALL_OPS)[number];
 
 export interface GeneratedTask {
   id: string;
@@ -45,6 +51,18 @@ const halfXZ = (o: SceneObject): [number, number] => {
 };
 const center = (o: SceneObject) => o.parts[0].center;
 const radiusXZ = (o: SceneObject) => Math.hypot(...halfXZ(o));
+const yawOf = (o: SceneObject) => o.parts[0].yaw ?? 0;
+const isBox = (o: SceneObject) => o.parts[0].shape === 'box';
+/** The item's footprint fits well inside the support's top, whichever way each faces. */
+function fits(item: SceneObject, support: SceneObject, k = 0.8): boolean {
+  const [sx, sz] = halfXZ(support);
+  if (item.parts[0].shape === 'sphere' || Math.abs(yawOf(item) - yawOf(support)) < 1e-9) {
+    const [ix, iz] = halfXZ(item);
+    return ix < k * sx && iz < k * sz;
+  }
+  return radiusXZ(item) < k * Math.min(sx, sz);
+}
+const DEG = 180 / Math.PI;
 
 function freeSpot(scene: SceneSpec, o: SceneObject, x: number, z: number, ignore: SceneObject[] = []): boolean {
   const S = scene.frameHalf;
@@ -66,7 +84,7 @@ const inView = (scene: SceneSpec, p: Vec3, margin = 0.08) => {
 };
 
 /** A random scene: a floor, three to five objects standing on it, sometimes a floating ball, and a camera that sees them all. */
-export function randomScene(rng: Rng, id: string): SceneSpec {
+export function randomScene(rng: Rng, id: string, turned = false): SceneSpec {
   for (;;) {
     const S = pick(rng, [1, 2, 3, 4]);
     const az = range(rng, -1, 1);
@@ -81,7 +99,8 @@ export function randomScene(rng: Rng, id: string): SceneSpec {
       objects: [],
     };
     const colors = COLORS.filter((c) => c !== floorColor).sort(() => rng() - 0.5);
-    const n = 3 + Math.floor(rng() * 3);
+    // The harder suite has more objects, so that stacks, swaps and hiding places can be found.
+    const n = (turned ? 4 : 3) + Math.floor(rng() * 3);
     for (let k = 0; k < n; k++) {
       const box = k === 0 || rng() < 0.5;
       const color = colors[k];
@@ -103,6 +122,10 @@ export function randomScene(rng: Rng, id: string): SceneSpec {
           placed = true;
         }
       }
+    }
+    if (turned) {
+      // Some boxes start turned, so that what faces where has to be read from the program.
+      for (const o of scene.objects) if (isBox(o) && rng() < 0.5) o.parts[0].yaw = round((rng() < 0.5 ? -1 : 1) * range(rng, 0.3, 1.2));
     }
     if (rng() < 0.5) {
       const color = colors[n];
@@ -130,7 +153,8 @@ const EDITS: Record<Op, Edit> = {
       for (const support of supports.sort(() => rng() - 0.5)) {
         const [sx, sz] = halfXZ(support);
         const items = free(solved, used, (o) => o !== support && o.restsOn === 'floor'
-          && halfXZ(o)[0] < 0.8 * sx && halfXZ(o)[1] < 0.8 * sz && !solved.objects.some((p) => p.restsOn === o.id));
+          && (yawOf(o) || yawOf(support) ? fits(o, support) : halfXZ(o)[0] < 0.8 * sx && halfXZ(o)[1] < 0.8 * sz)
+          && !solved.objects.some((p) => p.restsOn === o.id));
         if (!items.length) continue;
         const item = pick(rng, items);
         const [lo] = verticalExtent(item);
@@ -275,14 +299,212 @@ const EDITS: Record<Op, Edit> = {
       return null;
     },
   },
+  turn: {
+    apply(rng, _scene, solved, used) {
+      const items = free(solved, used, (o) => isBox(o) && !solved.objects.some((p) => p.restsOn === o.id));
+      if (!items.length) return null;
+      const item = pick(rng, items);
+      const [hx, hz] = halfXZ(item);
+      const square = Math.abs(hx - hz) <= 0.02 * Math.max(hx, hz);
+      const deg = pick(rng, square ? [30, 45, 60] : [30, 45, 60, 90, 120]);
+      const sign = rng() < 0.5 ? -1 : 1;
+      item.parts[0].yaw = round(yawOf(item) + (sign * deg) / DEG);
+      used.add(item.id);
+      const s = item.parts[0].size as Vec3;
+      return {
+        text: `Turn the ${nameOf(item)} ${deg} degrees ${sign > 0 ? 'counter-clockwise' : 'clockwise'} as seen from above, about its own center, leaving it where it stands.`,
+        clauses: [
+          { kind: 'turn', item: item.id, by: sign * deg },
+          { kind: 'keep', item: item.id, what: 'place' },
+          { kind: 'size', item: item.id, size: roundVec(s.map((x) => 2 * x)) },
+        ],
+      };
+    },
+  },
+  face: {
+    apply(rng, _scene, solved, used) {
+      // A long box turned so that one of its long sides runs straight across the picture.
+      const items = free(solved, used, (o) => isBox(o) && !solved.objects.some((p) => p.restsOn === o.id)
+        && Math.max(...halfXZ(o)) > 1.3 * Math.min(...halfXZ(o)));
+      if (!items.length) return null;
+      const item = pick(rng, items);
+      const [hx, hz] = halfXZ(item);
+      // Lines along the camera's right-hand direction stay level in the picture, wherever they are.
+      const cam = solved.camera.position;
+      const fwd = [-cam[0], -cam[2]];
+      const right = [-fwd[1], fwd[0]];
+      // Heading of the box's own x axis: along the camera's right if x is the long side, along the view if z is.
+      const want = hx > hz ? Math.atan2(-right[1], right[0]) : Math.atan2(-fwd[1], fwd[0]);
+      const before = yawOf(item);
+      // The nearest heading that looks the same (boxes repeat every half turn).
+      let yaw = want;
+      while (yaw - before > Math.PI / 2) yaw -= Math.PI;
+      while (yaw - before < -Math.PI / 2) yaw += Math.PI;
+      item.parts[0].yaw = round(yaw);
+      used.add(item.id);
+      const s = item.parts[0].size as Vec3;
+      return {
+        text: `Turn the ${nameOf(item)} about its own center so that its long sides run straight across the picture, level with the bottom edge of the picture. Leave it where it stands.`,
+        clauses: [
+          { kind: 'turn', item: item.id, to: round(want * DEG) },
+          { kind: 'keep', item: item.id, what: 'place' },
+          { kind: 'size', item: item.id, size: roundVec(s.map((x) => 2 * x)) },
+        ],
+      };
+    },
+  },
+  stack: {
+    apply(rng, _scene, solved, used) {
+      const loose = (o: SceneObject) => o.restsOn === 'floor' && !solved.objects.some((p) => p.restsOn === o.id);
+      const boxes = free(solved, used, (o) => isBox(o) && loose(o)).sort(() => rng() - 0.5);
+      for (const bottom of boxes) {
+        for (const middle of boxes) {
+          // A stack may be about as wide as what it stands on; its middle stays over the middle.
+          if (middle === bottom || !fits(middle, bottom, 1.05)) continue;
+          const tops = free(solved, used, (o) => o !== bottom && o !== middle && loose(o) && fits(o, middle, 1.05));
+          if (!tops.length) continue;
+          const top = pick(rng, tops);
+          const lift = (item: SceneObject, support: SceneObject) => {
+            const [lo] = verticalExtent(item);
+            const sc = center(support);
+            moveObject(item, [sc[0] - center(item)[0], verticalExtent(support)[1] - lo, sc[2] - center(item)[2]]);
+            item.parts[0].center = roundVec(item.parts[0].center);
+            item.restsOn = support.id;
+          };
+          lift(middle, bottom);
+          lift(top, middle);
+          used.add(top.id).add(middle.id).add(bottom.id);
+          return {
+            text: `Stack three objects: put the ${nameOf(middle)} on top of the ${nameOf(bottom)}, and the ${nameOf(top)} on top of the ${nameOf(middle)}, each resting on the one below (touching, not floating or sunk into it) near the middle of its top.`,
+            clauses: [
+              { kind: 'rests-on', item: middle.id, support: bottom.id },
+              { kind: 'over', item: middle.id, support: bottom.id, within: 0.75 },
+              { kind: 'rests-on', item: top.id, support: middle.id },
+              { kind: 'over', item: top.id, support: middle.id, within: 0.75 },
+              { kind: 'keep', item: middle.id, what: 'size' },
+              { kind: 'keep', item: top.id, what: 'size' },
+            ],
+          };
+        }
+      }
+      return null;
+    },
+  },
+  swap: {
+    apply(rng, _scene, solved, used) {
+      const items = free(solved, used, (o) => o.restsOn === 'floor' && !solved.objects.some((p) => p.restsOn === o.id)).sort(() => rng() - 0.5);
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const [a, b] = [items[i], items[j]];
+          const ca = [...center(a)];
+          const cb = [...center(b)];
+          if (Math.hypot(ca[0] - cb[0], ca[2] - cb[2]) < 0.4 * solved.frameHalf) continue;
+          if (!freeSpot(solved, a, cb[0], cb[2], [b]) || !freeSpot(solved, b, ca[0], ca[2], [a])) continue;
+          setFloorPlace(solved, a, cb[0], cb[2]);
+          setFloorPlace(solved, b, ca[0], ca[2]);
+          used.add(a.id).add(b.id);
+          return {
+            text: `Swap the places of the ${nameOf(a)} and the ${nameOf(b)}: each goes where the other one stands now, both standing on the floor.`,
+            clauses: [
+              { kind: 'place', item: a.id, at: roundVec(center(a)) },
+              { kind: 'place', item: b.id, at: roundVec(center(b)) },
+              { kind: 'rests-on', item: a.id, support: 'floor' },
+              { kind: 'rests-on', item: b.id, support: 'floor' },
+              { kind: 'keep', item: a.id, what: 'size' },
+              { kind: 'keep', item: b.id, what: 'size' },
+            ],
+          };
+        }
+      }
+      return null;
+    },
+  },
+  restage: {
+    apply(rng, _scene, solved, used) {
+      // A picture to match where two or three objects moved and the boxes among them turned: nothing to read off the text.
+      const items = free(solved, used, (o) => o.restsOn === 'floor' && !solved.objects.some((p) => p.restsOn === o.id));
+      const count = Math.min(items.length, 2 + Math.floor(rng() * 2));
+      const moved: SceneObject[] = [];
+      for (const item of items.sort(() => rng() - 0.5).slice(0, count)) {
+        for (let tries = 0; tries < 40; tries++) {
+          const x = range(rng, -0.8, 0.8) * solved.frameHalf;
+          const z = range(rng, -0.8, 0.8) * solved.frameHalf;
+          const away = Math.hypot(x - center(item)[0], z - center(item)[2]) > 0.3 * solved.frameHalf;
+          if (away && freeSpot(solved, item, x, z)) {
+            const before = clone(item);
+            setFloorPlace(solved, item, x, z);
+            if (isBox(item)) item.parts[0].yaw = round(yawOf(item) + (rng() < 0.5 ? -1 : 1) * range(rng, 0.5, 1.2));
+            if (inView(solved, center(item))) { moved.push(item); break; }
+            Object.assign(item, before);
+          }
+        }
+      }
+      if (moved.length < 2) return null;
+      for (const o of moved) used.add(o.id);
+      return {
+        text: 'target.png is a picture of how the scene should look. Move and turn objects so that the picture matches target.png. '
+          + 'Objects that stand on the floor stay standing on it upright; sizes, colors and the camera are the same.',
+        clauses: [
+          { kind: 'looks-like', iou: 0.8 },
+          ...moved.map((o): Clause => ({ kind: 'rests-on', item: o.id, support: 'floor' })),
+        ],
+      };
+    },
+  },
+  hide: {
+    apply(rng, _scene, solved, used) {
+      // The reverse of unhide: move an object along the floor until a box stands between it and the camera.
+      const loose = (o: SceneObject) => o.restsOn === 'floor' && !solved.objects.some((p) => p.restsOn === o.id);
+      const blockers = free(solved, used, (o) => isBox(o) && loose(o)).sort(() => rng() - 0.5);
+      for (const blocker of blockers) {
+        const height = (o: SceneObject) => verticalExtent(o)[1] - verticalExtent(o)[0];
+        const items = free(solved, used, (o) => o !== blocker && loose(o)
+          && height(o) <= height(blocker) && radiusXZ(o) <= Math.min(...halfXZ(blocker)));
+        if (!items.length) continue;
+        const item = pick(rng, items);
+        const cam = solved.camera.position;
+        const b = center(blocker);
+        const away = [b[0] - cam[0], b[2] - cam[2]];
+        const len = Math.hypot(away[0], away[1]);
+        const gap = radiusXZ(item) + radiusXZ(blocker) + 0.02 * solved.frameHalf;
+        const nx = b[0] + (away[0] / len) * gap;
+        const nz = b[2] + (away[1] / len) * gap;
+        if (!freeSpot(solved, item, nx, nz, [blocker])) continue;
+        setFloorPlace(solved, item, nx, nz);
+        used.add(item.id).add(blocker.id);
+        return {
+          text: `Move the ${nameOf(item)} along the floor so that it is hidden behind the ${nameOf(blocker)} in the picture: at most a small sliver of it may show, and it must not go into the ${nameOf(blocker)}.`,
+          clauses: [
+            { kind: 'hidden', item: item.id, max: 0.15 },
+            { kind: 'apart', item: item.id, other: blocker.id },
+            { kind: 'rests-on', item: item.id, support: 'floor' },
+            { kind: 'keep', item: item.id, what: 'size' },
+          ],
+        };
+      }
+      return null;
+    },
+  },
 };
 
 export interface GenerateTaskOptions {
-  /** One or two edits per task. */
+  /** Edits per task, each on different objects (a picture to match always stands alone). */
   edits?: number;
   /** Only these edits. */
   ops?: readonly Op[];
+  /** Some boxes start turned. Set by --hard. */
+  turned?: boolean;
+  /** The first edit is drawn from these (the rest from ops), so every task has at least one of them. */
+  lead?: readonly Op[];
 }
+
+/** The harder suite: harder edits mixed with the first ones, two or three to a task, some boxes turned at the start. */
+export const HARD: Required<GenerateTaskOptions> = {
+  edits: 3,
+  ops: ['turn', 'face', 'stack', 'swap', 'hide', 'restage', 'on', 'nudge', 'fill'],
+  turned: true,
+  lead: HARD_OPS,
+};
 
 /** Makes one task from a seed, or null when the drawn edits do not fit the drawn scene or the task fails its own check. */
 export function tryTask(seed: number, index: number, opts: GenerateTaskOptions = {}): GeneratedTask | null {
@@ -294,7 +516,7 @@ export function tryTask(seed: number, index: number, opts: GenerateTaskOptions =
 export function attemptTask(seed: number, index: number, opts: GenerateTaskOptions = {}): GeneratedTask | 'no-fit' | 'self-check' {
   const rng = makeRng(seed, index);
   const id = `gen-${seed}-${index}`;
-  const scene = randomScene(rng, id);
+  const scene = randomScene(rng, id, opts.turned);
   const solved = clone(scene);
   const used = new Set<string>();
   const ops: Op[] = [];
@@ -303,8 +525,14 @@ export function attemptTask(seed: number, index: number, opts: GenerateTaskOptio
   const allowed = opts.ops ?? OPS;
   const count = opts.edits ?? 1;
   // A picture to match already says everything, so it is never combined with another edit.
-  const first = pick(rng, allowed);
-  const order: Op[] = first === 'match' || count === 1 ? [first] : [first, pick(rng, allowed.filter((o) => o !== 'match' && o !== first))];
+  const lead = opts.lead?.filter((o) => allowed.includes(o));
+  const first = pick(rng, lead?.length ? lead : allowed);
+  const order: Op[] = [first];
+  while (!ALONE.includes(first) && order.length < count) {
+    const rest = allowed.filter((o) => !ALONE.includes(o) && !order.includes(o));
+    if (!rest.length) break;
+    order.push(pick(rng, rest));
+  }
   for (const op of order) {
     const r = EDITS[op].apply(rng, scene, solved, used);
     if (!r) return 'no-fit';
@@ -314,8 +542,13 @@ export function attemptTask(seed: number, index: number, opts: GenerateTaskOptio
   }
   clauses.push({ kind: 'keep-rest' });
   const spec = baseSpec(scene, clauses);
-  const instruction = `${texts.join(' ')} ${ops.includes('match') ? '' : 'Keep the sizes of objects unless asked, and leave everything else as it is.'}`.trim();
-  const task: GeneratedTask = { id, ops, kind: ops.includes('match') ? 'match' : 'edit', scene, solved, instruction, spec };
+  const hard = opts.turned || ops.some((o) => (HARD_OPS as readonly string[]).includes(o));
+  const keep = hard
+    ? 'Keep the sizes of objects and the way they face unless asked, and leave everything else as it is.'
+    : 'Keep the sizes of objects unless asked, and leave everything else as it is.';
+  const picture = ops.some((o) => ALONE.includes(o));
+  const instruction = `${texts.join(' ')} ${picture ? '' : keep}`.trim();
+  const task: GeneratedTask = { id, ops, kind: picture ? 'match' : 'edit', scene, solved, instruction, spec };
   return selfCheck(task) ? task : 'self-check';
 }
 

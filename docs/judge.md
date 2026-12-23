@@ -246,16 +246,17 @@ overlap (0.61 to 0.78 against 0.8) and fixed by moving the object a little.
 - The search editor is a weak baseline (no gradients, no learned prior); its
   failures say little about the tasks' difficulty for a model.
 - Tolerances were set by hand, copied from the benchmark.
-- Objects are found by color, so each object needs its own color. Rotated or
-  repeated geometry has no simple bounds, and clauses on it fail as
-  unmeasurable.
+- Objects are found by color, so each object needs its own color. Repeated
+  or mirrored geometry has no simple bounds, and clauses on it fail as
+  unmeasurable. (Turned objects are measured since the harder tasks below.)
 - `visible` measures the item against a render with every other object moved
   out of sight; floors stay, since they hide nothing above them.
 
 ## Next
 
 1. Harder generated tasks: rotation, more objects, chains of supports,
-   several edits at once, partial occlusion targets.
+   several edits at once, partial occlusion targets. Done below, in
+   "Harder tasks".
 2. Use the judge as the reward and filter for the Phase 3 vision model:
    sample programs for a picture, keep those the judge passes, and train on
    them (rejection sampling), then on the judge's score.
@@ -273,4 +274,212 @@ node dist-cli/gfl.js judge loop --seed 2 --n 100 --edits 2 --out runs/loop2.json
 node dist-cli/gfl.js judge setup --run runs/agents --seed 11 --n 12 --edits 2
 # give an agent each folder: "read TASK.md and follow it"
 node dist-cli/gfl.js eval report runs/agents --out runs/agents/summary.md
+```
+
+# Harder tasks
+
+Later the same day. Code: `src/judge/generate.ts` (`HARD`, `HARD_OPS`),
+`src/eval/geometry.ts`, `src/judge/judge.ts`; command `gfl judge ... --hard`.
+Raw data: `bench/judge-hard-2026-12-23/`.
+
+## Summary
+
+The first agent run ended with "these tasks are still too easy". This part
+makes them harder and runs the comparison again: 80 Claude agent trials, half
+told only PASS or FAIL with a picture (`render`), half also told what is still
+wrong (`reasons`).
+
+- **The judge now measures turned objects.** It follows `rotate` through the
+  program and reads an object's own size, its heading and whether it still
+  stands upright. New clauses: `turn` (by an angle, or to a heading), `hidden`
+  (at most a share of the object can be seen) and `apart` (two objects do not
+  pass through each other).
+- **Tasks stated in words stay easy, even three edits at once with turned
+  boxes.** 28 such tasks over two runs passed in both modes; once the two judge
+  faults below were fixed, 25 of 28 passed on the first check in `render` and
+  24 of 28 in `reasons`. Most of the misses were typos (a dropped space that
+  stopped the file parsing).
+- **Difficulty only shows up when the goal is a picture.** On 12 tasks where
+  two or three objects moved and turned and the agent sees only the target
+  picture (`restage`), each mode passed **9 of 12**, 4 of 12 on the first check.
+- **Saying what is wrong did not help.** Same passes, the two tasks where the
+  modes disagree split one each way, and on passed picture tasks `reasons` took
+  more checks (2.3 against 1.8, within noise). Its lines say how much is wrong ("pink overlap
+  0.76") but not which way to move, and the picture already shows that much.
+- **The agents found three faults in the tasks, by failing where they should
+  have passed.** One instruction disagreed with its own reference answer, the
+  `apart` clause treated a ball as a square, and both are fixed; 8 of 137 checked
+  attempts would now get the other verdict, all from fail to pass. A first check that fails on
+  the same clause for several agents is a cheap way to find a bad task.
+- **The blind search editor passes 38 of 52 word tasks and 9 of 48 picture
+  tasks.** Picture matching with turns is where search fails, as with plain
+  `match` before.
+
+## Setup
+
+**Geometry.** A scene's transforms are tracked as scale, rotation and offset.
+A box's world bounds come from its eight turned corners; its own size is read
+in the frame of its first box, so `keep` and `size` see a turned box as the same
+box. Heading is where the object's own x axis points, counter-clockwise seen
+from above, as the language's `rotate` turns it (checked against the
+interpreter's field in `hard.test.ts`). Turns that look the same count as the
+same: half a turn for a box, a quarter turn for one with a square footprint.
+`keep` now also fails a box that turned, unless only its place is kept.
+
+**New clauses.**
+
+| clause | measures | render? |
+|---|---|---|
+| `turn item :by d` / `:to d` | heading change, or heading, within 5 degrees; must stay upright | no |
+| `hidden item max` | share of the item's silhouette that can be seen, as `visible` | 2 |
+| `apart item other` | footprints on the floor do not overlap (rectangles turned with each box, discs for balls), unless one is wholly above the other | no |
+
+`over` is now measured along the support's own sides, so a turned box has the
+footprint it looks like.
+
+**Harder suite (`--hard`).** Four to six objects instead of three to five; each
+box starts turned with even odds; three edits per task, the first always one of
+the harder ones; the instruction adds "and the way they face". The agent's guide
+gains one line on `rotate` when a scene has a turned box. Harder edits:
+
+| edit | instruction (short) | clauses |
+|---|---|---|
+| `turn` | turn a box 30 to 120 degrees, clockwise or counter-clockwise seen from above | turn :by, keep place, size |
+| `face` | turn a long box so its long sides run level across the picture | turn :to, keep place, size |
+| `stack` | put B on C and A on B | rests-on and over, twice |
+| `swap` | two floor objects trade places | place both, rests-on |
+| `hide` | move an object behind a box so at most a sliver shows | hidden 0.15, apart, rests-on |
+| `restage` | match target.png: two or three objects moved, the boxes among them turned | looks-like 0.8, rests-on |
+
+`restage`, like `match`, is never joined with another edit. Seeds made without
+`--hard` give byte-identical tasks (seeds 1 and 2 compared) and the same loop
+results (seed 5), so the first part's numbers still reproduce.
+
+**Runs.** Two runs of 20 tasks, each task in both modes, four trials per
+Claude Code subagent, one mode per agent, five agents per mode, at most 5 checks.
+
+1. Four tasks led by each of turn, face, stack, swap and hide (seeds 61 to 65).
+2. Twelve `restage` tasks (seed 71) and eight word tasks led by face, stack and
+   hide (seeds 72, 73, 75), after fixing the face wording.
+
+## Results
+
+**Agents, run 1 (word tasks).**
+
+| feedback | passed | first check, as logged | first check, judge fixed | tokens per trial | seconds per trial |
+|---|---|---|---|---|---|
+| render | 20/20 | 16/20 | 17/20 | 37,600 | 46 |
+| reasons | 20/20 | 15/20 | 16/20 | 35,400 | 24 |
+
+Why first checks failed: a dropped space that stopped the file parsing (4
+trials), the face wording (2, and 3 more trials failed a later check on it),
+the ball-as-square fault in `apart` (2), a ball sized for a tenth of the
+picture instead of a fifth (1). In run 1 the face
+instruction said both "faces the camera squarely" and "runs straight across the
+picture"; the reference followed the first (perpendicular to the line from the
+box to the camera), while the second means perpendicular to the camera's view.
+In these tasks the two readings differed by 7 to 22 degrees, past the 5
+degree tolerance. Agents who
+read it the second way failed and then turned the box to pass. The wording and
+the reference now both say "level across the picture".
+
+**Agents, run 2.**
+
+| feedback | tasks | passed | first check | mean checks when passed | tokens per trial | seconds per trial |
+|---|---|---|---|---|---|---|
+| render | restage, 12 | 9 | 4 | 1.8 | | |
+| reasons | restage, 12 | 9 | 4 | 2.3 | | |
+| render | words, 8 | 8 | 8 (6 as logged) | 1.0 (1.5 as logged) | | |
+| reasons | words, 8 | 8 | 8 | 1.0 | | |
+| render | all, 20 | 17 | 12 | 1.4 | 41,400 | 83 |
+| reasons | all, 20 | 17 | 12 | 1.7 | 39,800 | 66 |
+
+First checks and mean checks use the fixed judge; it changes two render
+trials' verdicts in run 2, both word tasks.
+
+Checks to pass on the picture tasks (x: not passed in 5):
+
+| task | render | reasons |
+|---|---|---|
+| gen-71-1 | 1 | 4 |
+| gen-71-2 | x | 4 |
+| gen-71-3 | 4 | 4 |
+| gen-71-4 | 2 | 3 |
+| gen-71-5 | 2 | 1 |
+| gen-71-6 | 1 | 1 |
+| gen-71-7 | 2 | x |
+| gen-71-9 | x | x |
+| gen-71-10 | 1 | 2 |
+| gen-71-11 | 1 | 1 |
+| gen-71-13 | x | x |
+| gen-71-14 | 2 | 1 |
+
+Unpassed trials ended with one or two colors below the 0.8 overlap: five of
+six at 0.65 to 0.76, one at 0.47. Agents reported adjusting a turned box's
+heading over and over; in gen-71-13 both modes stopped at the same 0.68 on a
+ball the task never moved, whose visible part depends on where a turned box
+in front of it stands. Tokens and seconds are per agent divided by its four trials;
+agents ran in parallel, so seconds include waiting for the shared machine.
+
+**Search editor, `gfl judge loop --hard --seed 1 --n 100`.** 100 tasks from 397
+seeds (294 drew an edit the scene had nothing for, 3 failed their own check), 28
+seconds to generate. Picture tasks are over-represented (48) because a
+`restage` lead fits almost any scene while the others often do not; no task in
+this suite stacks, for the same reason.
+
+| tasks | count | passed | median judge calls | median renders | median seconds |
+|---|---|---|---|---|---|
+| word tasks | 52 | 38 | 387 | 7 | 0.5 |
+| word tasks without `fill` | 33 | 32 | 336 | 0 | 0.1 |
+| restage | 48 | 9 | 3010 | 1054 | 18.9 |
+
+The word tasks it fails are nearly all ones with `fill`: with the cascade on,
+the picture clause scores nothing until every geometric clause passes, the
+weakness the first part already found.
+
+## What the numbers say
+
+1. **Words are not hard for a strong agent.** With coordinates in the program
+   and the edit spelled out, an agent computes the answer, three edits or one,
+   turned or not. Making word tasks harder means making the arithmetic longer,
+   which tests care more than understanding.
+2. **Pictures are hard.** Matching a picture where boxes turned is where both
+   agents and search fail, and where checks get used. This is also the Phase 3
+   job (picture to program), so `restage` is the suite to train and test on.
+3. **Feedback has to point.** "What is wrong" helped no more than the picture
+   because it named the problem without a direction. The next feedback to test
+   is one the judge can compute from the target picture without giving away
+   coordinates: for each color, how far its pixels sit from the target's
+   (left, right, up, down) and how its area compares.
+4. **Agents are a test of the tasks.** Clauses that fail many agents' first
+   checks the same way point at a task or a judge fault. Two of the three
+   faults here were found that way, at the cost of one run.
+
+## Limitations
+
+- One run per cell, 12 picture tasks: a gap smaller than two or three tasks
+  is noise. The two runs differ in more than one way (the task mix and the face
+  fix), so they are reported apart.
+- Agents did four trials in a row and carried what they learned (the face
+  convention) to later trials in the same batch.
+- In run 1 most agents ran one `ls` or `cat` inside their folder and a few
+  edited with `sed`, against the trial rules; run 2 asked for the Read and Edit
+  tools and one agent ran a no-op `echo`. Nobody opened files outside their
+  folder, and grading does not depend on how the file was edited.
+- The logged verdicts in run 2 are from before the `apart` fix; the tables say
+  where the fixed judge differs.
+- `restage` grades by overlap only, plus objects staying on the floor; an object
+  hidden behind another can be anywhere behind it.
+
+## Reproduce
+
+```sh
+npm run build:cli
+node dist-cli/gfl.js judge loop --hard --seed 1 --n 100 --out runs/loop-hard.jsonl
+node dist-cli/gfl.js judge setup --run runs/hard2 --hard --lead restage --seed 71 --n 12
+node dist-cli/gfl.js judge setup --run runs/hard2 --hard --lead face --seed 72 --n 4
+node dist-cli/gfl.js judge setup --run runs/hard2 --hard --lead stack --seed 73 --n 2
+node dist-cli/gfl.js judge setup --run runs/hard2 --hard --lead hide --seed 75 --n 2
+# give an agent each folder: "read TASK.md and follow it"
+node dist-cli/gfl.js eval report runs/hard2 --out runs/hard2/summary.md
 ```

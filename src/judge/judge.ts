@@ -17,7 +17,7 @@ import { renderFrame } from '../gfl/cpuRender';
 import { getParam } from '../gfl/schema';
 import { makeNode } from '../gfl/format';
 import { colorToPaletteIndex } from '../gfl/palette';
-import { maskIoU, rowFraction, sceneGeometry, screenPoint, type ObjectGeometry, type SceneGeometry } from '../eval/geometry';
+import { maskIoU, ownOffset, rowFraction, sceneGeometry, screenPoint, type ObjectGeometry, type SceneGeometry } from '../eval/geometry';
 import { clauseItems, clauseText, needsRender, type Clause, type Spec } from './spec';
 
 /** Picture size of the judge's renders (the same as the benchmark's image checks). */
@@ -27,6 +27,57 @@ const OVER_WITHIN = 0.75;
 const VIEW_MARGIN = 0.05;
 /** Screen distance (fraction of the picture) over which an ordering clause goes from just failing to clearly failing. */
 const ORDER_SPAN = 0.1;
+/** Degrees a heading may be off. */
+export const TURN_TOL = 5;
+const DEG = 180 / Math.PI;
+
+/** Turns that look the same: a half turn for a box, a quarter turn for one with a square footprint, any turn for a ball. */
+export function turnPeriod(o: ObjectGeometry): number {
+  if (o.round) return 0;
+  const [x, , z] = o.size;
+  return Math.abs(x - z) <= 0.02 * Math.max(x, z) ? 90 : 180;
+}
+
+/** An upright object's footprint on the floor as a rectangle: center, two unit axes and half extents along them. */
+function footprint(o: ObjectGeometry): { c: [number, number]; axes: [number, number][]; half: [number, number] } {
+  if (o.round) return { c: [o.center[0], o.center[2]], axes: [[1, 0], [0, 1]], half: [o.size[0] / 2, o.size[2] / 2] };
+  const ax = (v: Vec3): [number, number] => { const l = Math.hypot(v[0], v[2]) || 1; return [v[0] / l, v[2] / l]; };
+  return { c: [o.center[0], o.center[2]], axes: [ax(o.frame[0]), ax(o.frame[2])], half: [o.size[0] / 2, o.size[2] / 2] };
+}
+
+/** How deep two footprints overlap; 0 or less when they are apart. A ball's footprint is a disc, a box's a rectangle. */
+export function footprintOverlap(a: ObjectGeometry, b: ObjectGeometry): number {
+  if (a.round && b.round) return a.size[0] / 2 + b.size[0] / 2 - Math.hypot(a.center[0] - b.center[0], a.center[2] - b.center[2]);
+  if (a.round || b.round) {
+    const [disc, box] = a.round ? [a, b] : [b, a];
+    const F = footprint(box);
+    const d = [disc.center[0] - F.c[0], disc.center[2] - F.c[1]];
+    // The disc's center in the rectangle's own axes, and how far it is from the rectangle.
+    const local = F.axes.map((u) => u[0] * d[0] + u[1] * d[1]);
+    const out = local.map((x, i) => Math.max(0, Math.abs(x) - F.half[i]));
+    const r = disc.size[0] / 2;
+    const outside = Math.hypot(out[0], out[1]);
+    // Inside the rectangle: how far the disc would have to move to get out.
+    const inside = Math.min(...local.map((x, i) => F.half[i] - Math.abs(x)));
+    return outside > 0 ? r - outside : r + inside;
+  }
+  const A = footprint(a);
+  const B = footprint(b);
+  const d: [number, number] = [B.c[0] - A.c[0], B.c[1] - A.c[1]];
+  const reach = (F: typeof A, n: [number, number]) => F.axes.reduce((s, u, i) => s + F.half[i] * Math.abs(u[0] * n[0] + u[1] * n[1]), 0);
+  let depth = Infinity;
+  for (const n of [...A.axes, ...B.axes]) {
+    depth = Math.min(depth, reach(A, n) + reach(B, n) - Math.abs(d[0] * n[0] + d[1] * n[1]));
+  }
+  return depth;
+}
+
+/** How far heading a is from heading b, in degrees, where headings a period apart are the same. */
+export function angleOff(a: number, b: number, period: number): number {
+  if (!period) return 0;
+  const d = (((a - b) % period) + period) % period;
+  return Math.min(d, period - d);
+}
 
 export interface ClauseResult {
   clause: string;
@@ -151,10 +202,15 @@ function keepError(m: Measure, ref: string, what: 'both' | 'place' | 'size'): Sc
   const moved = dist(now.center, before.center);
   const ePlace = what === 'size' ? 0 : moved / m.posTol;
   const eSize = what === 'place' ? 0 : Math.max(...now.size.map((s, a) => Math.abs(s - before.size[a]) / (SIZE_REL * before.size[a] + 1e-9)));
+  // Where it faces belongs with its size: a box keeps its shape and its heading unless a clause says otherwise.
+  const turned = angleOff(now.yaw * DEG, before.yaw * DEG, turnPeriod(before));
+  const tilted = Math.abs(now.tilt - before.tilt) * DEG;
+  const eTurn = what === 'place' ? 0 : Math.max(turned, tilted) / TURN_TOL;
   const parts: string[] = [];
   if (ePlace > 1) parts.push(`${ref} moved ${f(moved)} (tolerance ${f(m.posTol)})`);
   if (eSize > 1) parts.push(`${ref} changed size from ${fv(before.size)} to ${fv(now.size)}`);
-  return { error: Math.max(ePlace, eSize), detail: parts.join('; ') || `${ref} kept its ${what === 'both' ? 'place and size' : what}` };
+  if (eTurn > 1) parts.push(turned >= tilted ? `${ref} turned ${f(turned, 1)} degrees` : `${ref} tilted ${f(tilted, 1)} degrees`);
+  return { error: Math.max(ePlace, eSize, eTurn), detail: parts.join('; ') || `${ref} kept its ${what === 'both' ? 'place and size' : what}` };
 }
 
 function scoreClause(m: Measure, c: Clause): Scored {
@@ -173,8 +229,10 @@ function scoreClause(m: Measure, c: Clause): Scored {
       if (!o) return missing(c.item);
       if (!s) return missing(c.support);
       const within = c.within ?? OVER_WITHIN;
-      const e = Math.max(...[0, 2].map((a) => Math.abs(o.center[a] - s.center[a]) / (within * s.size[a] / 2)));
-      return { error: e, detail: `${c.item}'s center is ${fv([o.center[0] - s.center[0], o.center[2] - s.center[2]])} (x, z) from the middle of ${c.support}` };
+      // Measured along the support's own sides, so a turned box has the footprint it looks like.
+      const d = ownOffset(s, o.center);
+      const e = Math.max(...[0, 2].map((a) => Math.abs(d[a]) / (within * s.size[a] / 2)));
+      return { error: e, detail: `${c.item}'s center is ${fv([d[0], d[2]])} (along ${c.support}'s sides) from the middle of ${c.support}` };
     }
     case 'place': {
       const o = m.object(c.item);
@@ -191,6 +249,35 @@ function scoreClause(m: Measure, c: Clause): Scored {
     }
     case 'keep':
       return keepError(m, c.item, c.what ?? 'both');
+    case 'apart': {
+      const a = m.object(c.item);
+      const b = m.object(c.other);
+      if (!a) return missing(c.item);
+      if (!b) return missing(c.other);
+      const stacked = a.bounds.min[1] >= b.bounds.max[1] - m.posTol || b.bounds.min[1] >= a.bounds.max[1] - m.posTol;
+      const depth = stacked ? 0 : footprintOverlap(a, b);
+      return depth <= 0
+        ? { error: 0, detail: `${c.item} and ${c.other} are apart` }
+        : { error: 1 + depth / m.posTol, detail: `${c.item} and ${c.other} pass through each other by ${f(depth)}` };
+    }
+    case 'turn': {
+      const now = m.object(c.item);
+      const before = m.object(c.item, 'before');
+      if (!now || !before) return missing(c.item);
+      const period = turnPeriod(now);
+      const tol = c.tol ?? TURN_TOL;
+      const heading = now.yaw * DEG;
+      const turnedBy = heading - before.yaw * DEG;
+      const offBy = c.by !== undefined ? angleOff(turnedBy, c.by, period) : 0;
+      const offTo = c.to !== undefined ? angleOff(heading, c.to, period) : 0;
+      const tilt = now.tilt * DEG;
+      const error = Math.max(offBy, offTo, tilt) / tol;
+      const norm = (x: number) => (((x + 180) % 360) + 360) % 360 - 180;
+      const said = c.by !== undefined
+        ? `${c.item} turned ${f(norm(turnedBy), 1)} degrees counter-clockwise seen from above`
+        : `${c.item} faces ${f(norm(heading), 1)} degrees`;
+      return { error, detail: tilt > tol ? `${said}, and leans ${f(tilt, 1)} degrees off upright` : said };
+    }
     case 'keep-rest': {
       const named = new Set(m.spec.clauses.filter((x) => x.kind !== 'keep-rest').flatMap(clauseItems));
       let error = 0;
@@ -261,6 +348,17 @@ function scoreClause(m: Measure, c: Clause): Scored {
       const alone = count(m.mask(`alone:${color}`, isolate(m.edited, color)));
       const frac = alone === 0 ? 0 : shown / alone;
       return { error: (1 - frac) / (1 - c.min), detail: `${f(frac, 2)} of ${c.item} can be seen` };
+    }
+    case 'hidden': {
+      const color = m.color(c.item);
+      const index = colorToPaletteIndex(color);
+      const count = (mask: Int8Array) => mask.reduce((s, x) => s + (x === index ? 1 : 0), 0);
+      const shown = count(m.mask('edited', m.edited));
+      const alone = count(m.mask(`alone:${color}`, isolate(m.edited, color)));
+      // Nothing to see even alone (out of the picture) does not count as hidden behind something.
+      if (alone === 0) return { error: Infinity, detail: `${c.item} is outside the picture` };
+      const frac = shown / alone;
+      return { error: frac / c.max, detail: `${f(frac, 2)} of ${c.item} can be seen` };
     }
     case 'looks-like': {
       if (!m.ctx.target) throw new Error('looks-like needs the target program');

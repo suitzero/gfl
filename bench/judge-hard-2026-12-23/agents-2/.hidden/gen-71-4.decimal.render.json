@@ -1,0 +1,44 @@
+{
+  "task": "gen-71-4",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-71-4.decimal.render",
+  "initialSource": "(scene\n  (camera :position [2.112 0.467 1.412] :fov 48)\n  (material :color \"peach\" (plane :offset 0.6))\n  (material :color \"orange\" (translate :offset [0.393 -0.487 -0.533] (box :size [0.156 0.113 0.172])))\n  (material :color \"brown\" (sphere :radius 0.185 :center [-0.165 -0.415 -0.119]))\n  (material :color \"pink\" (sphere :radius 0.121 :center [0.364 -0.479 0.715]))\n  (material :color \"lavender\" (translate :offset [-0.763 -0.458 0.477] (rotate :axis [0 1 0] :angle -0.764 (box :size [0.268 0.142 0.165]))))\n  (material :color \"red\" (translate :offset [-0.735 -0.356 -0.648] (rotate :axis [0 1 0] :angle 0.411 (box :size [0.274 0.244 0.3]))))\n  (material :color \"white\" (sphere :radius 0.134 :center [-0.322 0.32 -0.265])))",
+  "targetSource": "(scene\n  (camera :position [2.112 0.467 1.412] :fov 48)\n  (material :color \"peach\" (plane :offset 0.6))\n  (material :color \"orange\" (translate :offset [0.682 -0.487 -0.057] (rotate :axis [0 1 0] :angle 0.515 (box :size [0.156 0.113 0.172]))))\n  (material :color \"brown\" (sphere :radius 0.185 :center [0.35 -0.415 -0.638]))\n  (material :color \"pink\" (sphere :radius 0.121 :center [0.364 -0.479 0.715]))\n  (material :color \"lavender\" (translate :offset [-0.763 -0.458 0.477] (rotate :axis [0 1 0] :angle -0.764 (box :size [0.268 0.142 0.165]))))\n  (material :color \"red\" (translate :offset [-0.735 -0.356 -0.648] (rotate :axis [0 1 0] :angle 0.411 (box :size [0.274 0.244 0.3]))))\n  (material :color \"white\" (sphere :radius 0.134 :center [-0.322 0.32 -0.265])))",
+  "spec": {
+    "objects": {
+      "orange-box": "orange",
+      "brown-ball": "brown",
+      "pink-ball": "pink",
+      "lavender-box": "lavender",
+      "red-box": "red",
+      "white-ball": "white"
+    },
+    "floor": "peach",
+    "scale": 1,
+    "clauses": [
+      {
+        "kind": "looks-like",
+        "iou": 0.8
+      },
+      {
+        "kind": "rests-on",
+        "item": "orange-box",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "brown-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 278,
+    "task": 516
+  }
+}

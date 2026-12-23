@@ -1,0 +1,47 @@
+{
+  "task": "gen-71-7",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-71-7.decimal.render",
+  "initialSource": "(scene\n  (camera :position [-2.758 1.757 10.772] :fov 45)\n  (material :color \"peach\" (plane :offset 2.4))\n  (material :color \"red\" (translate :offset [0.228 -1.659 0.534] (box :size [0.882 0.741 0.631])))\n  (material :color \"dark-blue\" (sphere :radius 0.787 :center [-2.739 -1.613 -3.093]))\n  (material :color \"orange\" (translate :offset [2.77 -1.926 -2.617] (box :size [0.774 0.474 0.96])))\n  (material :color \"dark-purple\" (translate :offset [2.858 -1.608 1.44] (box :size [0.684 0.792 1.056]))))",
+  "targetSource": "(scene\n  (camera :position [-2.758 1.757 10.772] :fov 45)\n  (material :color \"peach\" (plane :offset 2.4))\n  (material :color \"red\" (translate :offset [-1.414 -1.659 0.8] (rotate :axis [0 1 0] :angle -1.053 (box :size [0.882 0.741 0.631]))))\n  (material :color \"dark-blue\" (sphere :radius 0.787 :center [-1.433 -1.613 -3.105]))\n  (material :color \"orange\" (translate :offset [2.77 -1.926 -2.617] (box :size [0.774 0.474 0.96])))\n  (material :color \"dark-purple\" (translate :offset [1.542 -1.608 0.492] (rotate :axis [0 1 0] :angle 1.031 (box :size [0.684 0.792 1.056])))))",
+  "spec": {
+    "objects": {
+      "red-box": "red",
+      "dark-blue-ball": "dark-blue",
+      "orange-box": "orange",
+      "dark-purple-box": "dark-purple"
+    },
+    "floor": "peach",
+    "scale": 4,
+    "clauses": [
+      {
+        "kind": "looks-like",
+        "iou": 0.8
+      },
+      {
+        "kind": "rests-on",
+        "item": "red-box",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-purple-box",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-blue-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 192,
+    "task": 516
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "task": "gen-75-18",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-75-18.decimal.render",
+  "initialSource": "(scene\n  (camera :position [3.666 3.42 7.173] :fov 50)\n  (material :color \"light-gray\" (plane :offset 1.8))\n  (material :color \"pink\" (translate :offset [-0.9 -1.083 -0.934] (rotate :axis [0 1 0] :angle 1.095 (box :size [0.591 0.717 0.885]))))\n  (material :color \"red\" (sphere :radius 0.393 :center [0.465 -1.407 2.267]))\n  (material :color \"dark-blue\" (sphere :radius 0.456 :center [1.694 -1.344 -0.091]))\n  (material :color \"green\" (translate :offset [2.22 -1.335 1.914] (box :size [0.77 0.465 0.465])))\n  (material :color \"dark-purple\" (translate :offset [-1.899 -1.023 2.322] (box :size [1.043 0.777 0.853])))\n  (material :color \"yellow\" (translate :offset [1.852 -1.309 -1.946] (rotate :axis [0 1 0] :angle 0.711 (box :size [0.733 0.491 0.561]))))\n  (material :color \"peach\" (sphere :radius 0.368 :center [-0.095 1.338 -0.255])))",
+  "targetSource": "(scene\n  (camera :position [3.666 3.42 7.173] :fov 50)\n  (material :color \"light-gray\" (plane :offset 1.8))\n  (material :color \"pink\" (translate :offset [-0.9 -1.083 -0.934] (rotate :axis [0 1 0] :angle 1.095 (box :size [0.591 0.717 0.885]))))\n  (material :color \"red\" (sphere :radius 0.393 :center [-1.724 -1.407 -2.398]))\n  (material :color \"dark-blue\" (sphere :radius 0.456 :center [1.694 -1.344 -0.091]))\n  (material :color \"green\" (translate :offset [2.22 -1.335 1.914] (rotate :axis [0 1 0] :angle 1.047 (box :size [0.77 0.465 0.465]))))\n  (material :color \"dark-purple\" (translate :offset [-1.899 -1.023 2.322] (box :size [1.043 0.777 0.853])))\n  (material :color \"yellow\" (translate :offset [1.852 -1.309 -1.946] (rotate :axis [0 1 0] :angle 0.711 (box :size [0.733 0.491 0.561]))))\n  (material :color \"peach\" (sphere :radius 0.8 :center [-0.095 1.338 -0.255])))",
+  "spec": {
+    "objects": {
+      "pink-box": "pink",
+      "red-ball": "red",
+      "dark-blue-ball": "dark-blue",
+      "green-box": "green",
+      "dark-purple-box": "dark-purple",
+      "yellow-box": "yellow",
+      "peach-ball": "peach"
+    },
+    "floor": "light-gray",
+    "scale": 3,
+    "clauses": [
+      {
+        "kind": "hidden",
+        "item": "red-ball",
+        "max": 0.15
+      },
+      {
+        "kind": "apart",
+        "item": "red-ball",
+        "other": "pink-box"
+      },
+      {
+        "kind": "rests-on",
+        "item": "red-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "red-ball",
+        "what": "size"
+      },
+      {
+        "kind": "keep",
+        "item": "peach-ball",
+        "what": "place"
+      },
+      {
+        "kind": "fill",
+        "item": "peach-ball",
+        "range": [
+          0.174,
+          0.228
+        ]
+      },
+      {
+        "kind": "turn",
+        "item": "green-box",
+        "by": 60
+      },
+      {
+        "kind": "keep",
+        "item": "green-box",
+        "what": "place"
+      },
+      {
+        "kind": "size",
+        "item": "green-box",
+        "size": [
+          1.54,
+          0.93,
+          0.93
+        ]
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 321,
+    "task": 562
+  }
+}

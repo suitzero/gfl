@@ -1,0 +1,47 @@
+{
+  "task": "gen-71-10",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-71-10.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [4.72 2.779 5.629] :fov 52)\n  (material :color \"peach\" (plane :offset 1.8))\n  (material :color \"red\" (translate :offset [-1.393 -1.086 -1.406] (box :size [0.57 0.714 0.851])))\n  (material :color \"blue\" (translate :offset [1.181 -1.154 -1.198] (box :size [0.72 0.646 0.876])))\n  (material :color \"dark-green\" (sphere :radius 0.319 :center [-1.69 -1.481 0.523]))\n  (material :color \"dark-blue\" (sphere :radius 0.635 :center [0.347 -1.165 1.885])))",
+  "targetSource": "(scene\n  (camera :position [4.72 2.779 5.629] :fov 52)\n  (material :color \"peach\" (plane :offset 1.8))\n  (material :color \"red\" (translate :offset [-1.393 -1.086 -1.406] (box :size [0.57 0.714 0.851])))\n  (material :color \"blue\" (translate :offset [2.271 -1.154 -1.443] (rotate :axis [0 1 0] :angle 1.149 (box :size [0.72 0.646 0.876]))))\n  (material :color \"dark-green\" (sphere :radius 0.319 :center [2.072 -1.481 0.794]))\n  (material :color \"dark-blue\" (sphere :radius 0.635 :center [-1.901 -1.165 2.172])))",
+  "spec": {
+    "objects": {
+      "red-box": "red",
+      "blue-box": "blue",
+      "dark-green-ball": "dark-green",
+      "dark-blue-ball": "dark-blue"
+    },
+    "floor": "peach",
+    "scale": 3,
+    "clauses": [
+      {
+        "kind": "looks-like",
+        "iou": 0.8
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-green-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-blue-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "blue-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 181,
+    "task": 544
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "task": "gen-65-31",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-65-31.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [-5.477 2.324 4.9] :fov 55)\n  (material :color \"dark-gray\" (plane :offset 1.8))\n  (material :color \"brown\" (translate :offset [1.214 -1.332 0.851] (rotate :axis [0 1 0] :angle 0.778 (box :size [0.496 0.468 0.569]))))\n  (material :color \"dark-blue\" (sphere :radius 0.458 :center [1.706 -1.342 -1.447]))\n  (material :color \"blue\" (translate :offset [-1.871 -0.906 1.673] (rotate :axis [0 1 0] :angle 0.58 (box :size [0.791 0.894 0.535]))))\n  (material :color \"yellow\" (translate :offset [-2.372 -1.143 -1.739] (box :size [0.459 0.657 0.773])))\n  (material :color \"pink\" (translate :offset [-0.18 -1.12 -0.808] (box :size [0.799 0.68 0.722]))))",
+  "targetSource": "(scene\n  (camera :position [-5.477 2.324 4.9] :fov 55)\n  (material :color \"dark-gray\" (plane :offset 1.8))\n  (material :color \"brown\" (translate :offset [1.694 -1.332 1.388] (rotate :axis [0 1 0] :angle 0.778 (box :size [0.496 0.468 0.569]))))\n  (material :color \"dark-blue\" (sphere :radius 0.458 :center [1.034 -1.342 -2.116]))\n  (material :color \"blue\" (translate :offset [-1.871 -0.906 1.673] (rotate :axis [0 1 0] :angle 2.674 (box :size [0.791 0.894 0.535]))))\n  (material :color \"yellow\" (translate :offset [-2.372 -1.143 -1.739] (box :size [0.459 0.657 0.773])))\n  (material :color \"pink\" (translate :offset [-0.18 -1.12 -0.808] (box :size [0.799 0.68 0.722]))))",
+  "spec": {
+    "objects": {
+      "brown-box": "brown",
+      "dark-blue-ball": "dark-blue",
+      "blue-box": "blue",
+      "yellow-box": "yellow",
+      "pink-box": "pink"
+    },
+    "floor": "dark-gray",
+    "scale": 3,
+    "clauses": [
+      {
+        "kind": "hidden",
+        "item": "dark-blue-ball",
+        "max": 0.15
+      },
+      {
+        "kind": "apart",
+        "item": "dark-blue-ball",
+        "other": "pink-box"
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-blue-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "dark-blue-ball",
+        "what": "size"
+      },
+      {
+        "kind": "turn",
+        "item": "blue-box",
+        "by": 120
+      },
+      {
+        "kind": "keep",
+        "item": "blue-box",
+        "what": "place"
+      },
+      {
+        "kind": "size",
+        "item": "blue-box",
+        "size": [
+          1.582,
+          1.788,
+          1.07
+        ]
+      },
+      {
+        "kind": "screen-move",
+        "item": "brown-box",
+        "dx": [
+          0.02,
+          0.15
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "brown-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "brown-box",
+        "what": "size"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 262,
+    "task": 582
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "task": "gen-65-33",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-65-33.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [4.042 1.029 3.086] :fov 46)\n  (material :color \"dark-gray\" (plane :offset 1.2))\n  (material :color \"peach\" (translate :offset [-1.447 -0.923 -1.099] (box :size [0.354 0.277 0.678])))\n  (material :color \"orange\" (translate :offset [1.42 -0.779 -0.984] (rotate :axis [0 1 0] :angle -1.08 (box :size [0.617 0.421 0.558]))))\n  (material :color \"dark-blue\" (sphere :radius 0.222 :center [-0.629 -0.978 0.964]))\n  (material :color \"green\" (translate :offset [0.927 -0.862 0.751] (box :size [0.504 0.338 0.474])))\n  (material :color \"dark-purple\" (sphere :radius 0.244 :center [-1.529 -0.956 0.856]))\n  (material :color \"white\" (sphere :radius 0.253 :center [0.626 1.166 -0.843])))",
+  "targetSource": "(scene\n  (camera :position [4.042 1.029 3.086] :fov 46)\n  (material :color \"dark-gray\" (plane :offset 1.2))\n  (material :color \"peach\" (translate :offset [-1.447 -0.923 -1.099] (rotate :axis [0 1 0] :angle -0.651 (box :size [0.354 0.277 0.678]))))\n  (material :color \"orange\" (translate :offset [-1.529 -0.779 0.856] (rotate :axis [0 1 0] :angle -1.08 (box :size [0.617 0.421 0.558]))))\n  (material :color \"dark-blue\" (sphere :radius 0.222 :center [0.09 -0.978 0.124]))\n  (material :color \"green\" (translate :offset [0.927 -0.862 0.751] (box :size [0.504 0.338 0.474])))\n  (material :color \"dark-purple\" (sphere :radius 0.244 :center [1.42 -0.956 -0.984]))\n  (material :color \"white\" (sphere :radius 0.253 :center [0.626 1.166 -0.843])))",
+  "spec": {
+    "objects": {
+      "peach-box": "peach",
+      "orange-box": "orange",
+      "dark-blue-ball": "dark-blue",
+      "green-box": "green",
+      "dark-purple-ball": "dark-purple",
+      "white-ball": "white"
+    },
+    "floor": "dark-gray",
+    "scale": 2,
+    "clauses": [
+      {
+        "kind": "hidden",
+        "item": "dark-blue-ball",
+        "max": 0.15
+      },
+      {
+        "kind": "apart",
+        "item": "dark-blue-ball",
+        "other": "green-box"
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-blue-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "dark-blue-ball",
+        "what": "size"
+      },
+      {
+        "kind": "turn",
+        "item": "peach-box",
+        "to": -37.323
+      },
+      {
+        "kind": "keep",
+        "item": "peach-box",
+        "what": "place"
+      },
+      {
+        "kind": "size",
+        "item": "peach-box",
+        "size": [
+          0.708,
+          0.554,
+          1.356
+        ]
+      },
+      {
+        "kind": "place",
+        "item": "dark-purple-ball",
+        "at": [
+          1.42,
+          -0.956,
+          -0.984
+        ]
+      },
+      {
+        "kind": "place",
+        "item": "orange-box",
+        "at": [
+          -1.529,
+          -0.779,
+          0.856
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-purple-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "orange-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "dark-purple-ball",
+        "what": "size"
+      },
+      {
+        "kind": "keep",
+        "item": "orange-box",
+        "what": "size"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 267,
+    "task": 604
+  }
+}

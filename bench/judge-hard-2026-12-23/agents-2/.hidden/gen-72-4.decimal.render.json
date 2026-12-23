@@ -1,0 +1,86 @@
+{
+  "task": "gen-72-4",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-72-4.decimal.render",
+  "initialSource": "(scene\n  (camera :position [-1.842 0.827 1.93] :fov 53)\n  (material :color \"dark-gray\" (plane :offset 0.6))\n  (material :color \"white\" (translate :offset [0.75 -0.372 0.76] (rotate :axis [0 1 0] :angle 0.689 (box :size [0.283 0.228 0.202]))))\n  (material :color \"light-gray\" (sphere :radius 0.146 :center [0.512 -0.454 -0.6]))\n  (material :color \"blue\" (translate :offset [-0.723 -0.408 -0.251] (rotate :axis [0 1 0] :angle -0.396 (box :size [0.197 0.192 0.199]))))\n  (material :color \"brown\" (translate :offset [-0.217 -0.301 0.622] (box :size [0.339 0.299 0.278])))\n  (material :color \"dark-green\" (translate :offset [-0.159 -0.493 -0.759] (box :size [0.287 0.107 0.246]))))",
+  "targetSource": "(scene\n  (camera :position [-1.842 0.827 1.93] :fov 53)\n  (material :color \"dark-gray\" (plane :offset 0.6))\n  (material :color \"white\" (translate :offset [0.75 -0.372 0.76] (rotate :axis [0 1 0] :angle -0.762 (box :size [0.283 0.228 0.202]))))\n  (material :color \"light-gray\" (sphere :radius 0.146 :center [0.301 -0.454 0.205]))\n  (material :color \"blue\" (translate :offset [-0.875 -0.408 -0.396] (rotate :axis [0 1 0] :angle -0.396 (box :size [0.197 0.192 0.199]))))\n  (material :color \"brown\" (translate :offset [-0.217 -0.301 0.622] (box :size [0.339 0.299 0.278])))\n  (material :color \"dark-green\" (translate :offset [-0.159 -0.493 -0.759] (box :size [0.287 0.107 0.246]))))",
+  "spec": {
+    "objects": {
+      "white-box": "white",
+      "light-gray-ball": "light-gray",
+      "blue-box": "blue",
+      "brown-box": "brown",
+      "dark-green-box": "dark-green"
+    },
+    "floor": "dark-gray",
+    "scale": 1,
+    "clauses": [
+      {
+        "kind": "turn",
+        "item": "white-box",
+        "to": -43.664
+      },
+      {
+        "kind": "keep",
+        "item": "white-box",
+        "what": "place"
+      },
+      {
+        "kind": "size",
+        "item": "white-box",
+        "size": [
+          0.566,
+          0.456,
+          0.404
+        ]
+      },
+      {
+        "kind": "hidden",
+        "item": "light-gray-ball",
+        "max": 0.15
+      },
+      {
+        "kind": "apart",
+        "item": "light-gray-ball",
+        "other": "brown-box"
+      },
+      {
+        "kind": "rests-on",
+        "item": "light-gray-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "light-gray-ball",
+        "what": "size"
+      },
+      {
+        "kind": "screen-move",
+        "item": "blue-box",
+        "dx": [
+          -0.15,
+          -0.02
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "blue-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "blue-box",
+        "what": "size"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 264,
+    "task": 565
+  }
+}

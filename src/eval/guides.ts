@@ -13,6 +13,9 @@ export const BASE_GUIDE = `GFL describes a 3D scene with shapes.
 - (plane :offset o) is a floor at height y = -o.
 - (material :color "name" child) colors a child. Each object here has its own color.`;
 
+/** Added for tasks whose scenes have turned boxes or ask for a turn. */
+export const ROTATE_GUIDE = `- (rotate :axis [x y z] :angle a child) turns a child by a radians about an axis through the origin, counter-clockwise seen from the tip of the axis looking back at the origin. To turn an object about its own center, put the rotate inside its translate.`;
+
 export const REP_GUIDES: Record<Representation, string> = {
   decimal: '',
   'frame-decimal': `Frame decimals:

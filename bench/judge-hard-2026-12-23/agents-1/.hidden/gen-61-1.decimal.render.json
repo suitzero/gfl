@@ -1,0 +1,83 @@
+{
+  "task": "gen-61-1",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-61-1.decimal.render",
+  "initialSource": "(scene\n  (camera :position [0.375 0.497 2.382] :fov 47)\n  (material :color \"dark-gray\" (plane :offset 0.6))\n  (material :color \"lavender\" (translate :offset [-0.418 -0.457 0.798] (box :size [0.245 0.143 0.193])))\n  (material :color \"orange\" (sphere :radius 0.164 :center [-0.749 -0.436 -0.441]))\n  (material :color \"dark-blue\" (translate :offset [0.032 -0.402 -0.588] (rotate :axis [0 1 0] :angle 0.846 (box :size [0.269 0.198 0.245]))))\n  (material :color \"dark-green\" (translate :offset [0.465 -0.412 0.754] (rotate :axis [0 1 0] :angle -0.635 (box :size [0.178 0.188 0.318]))))\n  (material :color \"white\" (sphere :radius 0.084 :center [0.278 0.644 0.384])))",
+  "targetSource": "(scene\n  (camera :position [0.375 0.497 2.382] :fov 47)\n  (material :color \"dark-gray\" (plane :offset 0.6))\n  (material :color \"lavender\" (translate :offset [-0.418 -0.457 0.798] (rotate :axis [0 1 0] :angle -0.785 (box :size [0.245 0.143 0.193]))))\n  (material :color \"orange\" (sphere :radius 0.164 :center [0.032 -0.04 -0.588]))\n  (material :color \"dark-blue\" (translate :offset [0.032 -0.402 -0.588] (rotate :axis [0 1 0] :angle 0.846 (box :size [0.269 0.198 0.245]))))\n  (material :color \"dark-green\" (translate :offset [0.465 -0.412 0.754] (rotate :axis [0 1 0] :angle -1.626 (box :size [0.178 0.188 0.318]))))\n  (material :color \"white\" (sphere :radius 0.084 :center [0.278 0.644 0.384])))",
+  "spec": {
+    "objects": {
+      "lavender-box": "lavender",
+      "orange-ball": "orange",
+      "dark-blue-box": "dark-blue",
+      "dark-green-box": "dark-green",
+      "white-ball": "white"
+    },
+    "floor": "dark-gray",
+    "scale": 1,
+    "clauses": [
+      {
+        "kind": "turn",
+        "item": "lavender-box",
+        "by": -45
+      },
+      {
+        "kind": "keep",
+        "item": "lavender-box",
+        "what": "place"
+      },
+      {
+        "kind": "size",
+        "item": "lavender-box",
+        "size": [
+          0.49,
+          0.286,
+          0.386
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "orange-ball",
+        "support": "dark-blue-box"
+      },
+      {
+        "kind": "over",
+        "item": "orange-ball",
+        "support": "dark-blue-box",
+        "within": 0.75
+      },
+      {
+        "kind": "keep",
+        "item": "orange-ball",
+        "what": "size"
+      },
+      {
+        "kind": "turn",
+        "item": "dark-green-box",
+        "to": -93.164
+      },
+      {
+        "kind": "keep",
+        "item": "dark-green-box",
+        "what": "place"
+      },
+      {
+        "kind": "size",
+        "item": "dark-green-box",
+        "size": [
+          0.356,
+          0.376,
+          0.636
+        ]
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 233,
+    "scene": 252,
+    "task": 563
+  }
+}

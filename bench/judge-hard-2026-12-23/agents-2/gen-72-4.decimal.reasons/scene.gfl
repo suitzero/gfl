@@ -1,0 +1,8 @@
+(scene
+  (camera :position [-1.842 0.827 1.93] :fov 53)
+  (material :color "dark-gray" (plane :offset 0.6))
+  (material :color "white" (translate :offset [0.75 -0.372 0.76] (rotate :axis [0 1 0] :angle -0.762 (box :size [0.283 0.228 0.202]))))
+  (material :color "light-gray" (sphere :radius 0.146 :center [0.328 -0.454 0.183]))
+  (material :color "blue" (translate :offset [-0.832 -0.408 -0.355] (rotate :axis [0 1 0] :angle -0.396 (box :size [0.197 0.192 0.199]))))
+  (material :color "brown" (translate :offset [-0.217 -0.301 0.622] (box :size [0.339 0.299 0.278])))
+  (material :color "dark-green" (translate :offset [-0.159 -0.493 -0.759] (box :size [0.287 0.107 0.246]))))
