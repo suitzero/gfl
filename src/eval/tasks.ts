@@ -5,6 +5,7 @@
  */
 import type { ASTNode } from '../gfl/types';
 import type { Vec3 } from '../gfl/surreal';
+import { focalLength } from '../gfl/camera';
 import { maskIoU, materialMask, paletteIndex, rowFraction, sceneGeometry, screenPoint, type SceneGeometry } from './geometry';
 import { CRATE_YARD, TABLE_ROOM, clone, moveObject, objectById, supportTop, verticalExtent, type SceneSpec } from './scenes';
 
@@ -32,7 +33,7 @@ export const CHECK_SIZE = 96;
 export const MATCH_IOU = 0.8;
 
 /** Focal length in picture heights for a vertical field of view in degrees. */
-export const focalOf = (fov: number) => 1 / Math.tan((fov * Math.PI) / 360);
+export const focalOf = focalLength;
 
 const dist = (a: Vec3, b: Vec3) => Math.hypot(...a.map((x, i) => x - b[i]));
 

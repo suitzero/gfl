@@ -14,6 +14,7 @@ import { formatExpr, isExpr, type Expr } from './expr';
 import { paramSpec, getParam } from './schema';
 import { addressNear, addressPoint, packSigns, simplestBetween, surrealValue, unpackSigns, type Frame, type Vec3 } from './surreal';
 import { tokenize } from './reader';
+import { focalLength } from './camera';
 
 export interface CompactOptions {
   /** Picture height in pixels that the literals must hold up at. */
@@ -33,11 +34,12 @@ export interface CompactResult {
 
 function cameraOf(ast: ASTNode): { position: Vec3; fov: number } {
   const camera = ast.type === 'scene' ? ast.children.find((c) => c.type === 'camera') : undefined;
-  const position = (camera ? getParam(camera, 'position') : [0, 0, 5]) as Expr[];
-  const fov = (camera ? getParam(camera, 'fov') : 45) as Expr;
+  const defaults = { position: paramSpec('camera', 'position')!.default as Vec3, fov: paramSpec('camera', 'fov')!.default as number };
+  const position = (camera ? getParam(camera, 'position') : defaults.position) as Expr[];
+  const fov = (camera ? getParam(camera, 'fov') : defaults.fov) as Expr;
   return {
-    position: position.map((c) => (typeof c === 'number' ? c : 5)) as Vec3,
-    fov: typeof fov === 'number' ? fov : 45,
+    position: position.map((c, a) => (typeof c === 'number' ? c : defaults.position[a])) as Vec3,
+    fov: typeof fov === 'number' ? fov : defaults.fov,
   };
 }
 
@@ -67,7 +69,7 @@ export function enclosingFrame(ast: ASTNode): Frame {
  */
 export function pixelTolerance(ast: ASTNode, frame: Frame, size: number, pixels = 0.5): number {
   const { position, fov } = cameraOf(ast);
-  const focal = 1 / Math.tan((fov * Math.PI) / 360);
+  const focal = focalLength(fov);
   const distance = Math.hypot(...position.map((c, a) => c - frame.center[a]));
   const nearest = Math.max(distance - frame.half * Math.sqrt(3), distance * 0.1);
   // One pixel is 1/size of the picture height, and v spans 1 unit at focal distance.

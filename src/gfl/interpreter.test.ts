@@ -57,7 +57,7 @@ describe('renderFrame', () => {
   it('writes depth, camera-space normals and materials', () => {
     const f = renderFrame(parseGFL('(material :color "red" (sphere))'), { width: 65 });
     const mid = 32 * 65 + 32;
-    expect(f.depth[mid]).toBeCloseTo(4, 2);
+    expect(f.depth[mid]).toBeCloseTo(1.5, 2);
     expect(f.normal[mid * 3 + 2]).toBeCloseTo(1, 3);
     expect(COLOR_NAMES[f.material[mid]]).toBe('red');
     expect([f.depth[0], f.material[0], f.color[0], f.color[3]]).toEqual([Infinity, -1, 0, 255]);

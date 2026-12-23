@@ -78,7 +78,7 @@ const tableParts: Part[] = [
 /** A table with a ball and a cube on the floor. World units around 1. */
 export const TABLE_ROOM: SceneSpec = {
   id: 'table-room',
-  camera: { position: [0, 2.6, 8.5], fov: 50 },
+  camera: { position: [0, 1.3, 4.25], fov: 50 },
   floor: { y: -1, color: 'dark-green' },
   frameHalf: 2,
   objects: [
@@ -91,7 +91,7 @@ export const TABLE_ROOM: SceneSpec = {
 /** Two crates and a balloon, at a larger world scale (units around 3). */
 export const CRATE_YARD: SceneSpec = {
   id: 'crate-yard',
-  camera: { position: [8, 6, 16], fov: 45 },
+  camera: { position: [4, 3, 8], fov: 45 },
   floor: { y: -3, color: 'light-gray' },
   frameHalf: 4,
   objects: [

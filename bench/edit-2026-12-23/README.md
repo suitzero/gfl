@@ -9,4 +9,7 @@ language guide and the agent's final `scene.gfl`; pictures left out), and in
   three trials; `agent-usage.json` splits that evenly per trial.
 - `baseline.json`: `gfl eval baseline` output.
 
+This run used the camera before the field-of-view fix, so its scenes have the
+old camera positions (twice as far away as the current benchmark scenes).
+
 Rebuild the tables with `node dist-cli/gfl.js eval report bench/edit-2026-12-23`.

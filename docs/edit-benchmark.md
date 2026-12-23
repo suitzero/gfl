@@ -20,11 +20,11 @@ agent edits scenes through a check loop, ran 54 trials, and compared.
   the same size in tokens (197 against 205), but the language guide an agent
   needs is 3 times longer (522 against 172 tokens), and the one tree failure
   was an arithmetic slip in a packed octal digit.
-- **The benchmark found a real bug.** Agents that had to reason about the
-  camera from numbers alone kept landing at half the expected size. The
-  renderer draws half the field of view that `:fov` says (see "Finding").
-  Relations hide that from the model because the compiler owns the camera
-  math, which is the general argument for them.
+- **The benchmark found a real bug, now fixed.** Agents that had to reason
+  about the camera from numbers alone kept landing at half the expected
+  size: the renderer drew half the field of view that `:fov` said (see
+  "Finding"). Relations hid that from the model because the compiler owns
+  the camera math, which is the general argument for them.
 
 **Default chosen for GFL:** plain decimals on the surface, relations (`on`,
 `fill`) for anything that is a relation, and a rendered picture with an 8 x 8
@@ -144,16 +144,24 @@ Cost: 2.76 million agent tokens over 19 agents (including one pilot), about
    first time, as did plain renders, so this set of tasks cannot tell them
    apart.
 
-## Finding: `:fov` draws half the stated angle
+## Finding: `:fov` drew half the stated angle (fixed)
 
-`cameraBasis` sets `focal = 1 / tan(fov / 2)` but `pixelRay` spans the
-picture height as v in [-0.5, 0.5], so the visible half angle is
+`cameraBasis` set `focal = 1 / tan(fov / 2)` but `pixelRay` spans the
+picture height as v in [-0.5, 0.5], so the visible half angle was
 `atan(0.5 · tan(fov / 2))`: about 23 degrees of view for `:fov 45`. The GLSL
-shader, `camera :fill`, `fill` and the compactor all use the same
-convention, so GFL is consistent with itself, but not with what "field of
-view" means anywhere else. Seven of the 18 agents noticed the gap on their own,
-measured it from the pictures and worked around it. It is left as is in this change because
-fixing it changes every existing picture; it is the first follow-up below.
+shader, `camera :fill`, `fill` and the compactor all used the same
+convention, so GFL was consistent with itself, but not with what "field of
+view" means anywhere else. Seven of the 18 agents noticed the gap on their
+own, measured it from the pictures and worked around it.
+
+Fixed right after this run: the focal length now lives in one place,
+`src/gfl/camera.ts` (`0.5 / tan(fov / 2)`), so `:fov 45` draws 45 degrees
+from the top of the picture to the bottom, and `camera.test.ts` checks it.
+To keep existing pictures looking the same, the default camera moved from
+[0 0 5] to [0 0 2.5], and every example, lesson and benchmark scene with a
+fixed camera position moved its camera halfway to the origin. That frames
+the scene the same way, with a little more perspective. The numbers in this
+document were measured before the fix.
 
 ## Limitations
 
@@ -169,11 +177,11 @@ fixing it changes every existing picture; it is the first follow-up below.
 
 ## Next
 
-1. Fix the field of view so `:fov` means the vertical angle, and regenerate
-   the reference images.
+1. ~~Fix the field of view so `:fov` means the vertical angle.~~ Done (see
+   "Finding").
 2. More relations where the benchmark shows numbers are hard: `next-to`, `in
    a row`, `facing`, `fill` for width, frames anchored to an object's bounds.
-3. Harder tasks and repeated runs, then the same benchmark on a small model
+3. Harder tasks and repeated runs, with the fixed camera, then the same benchmark on a small model
    (the Phase 3 vision model) to see whether its errors look different.
 4. Track the benchmark in CI as a regression suite for the language: a
    language change that makes edits harder shows up as more checks.

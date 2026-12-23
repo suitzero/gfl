@@ -11,6 +11,7 @@ import {
   ROOT_FRAME, addressPoint, isAddress, isPackedSigns, surrealValue, truncateSigns, unpackSigns, type Frame, type Vec3,
 } from './surreal';
 import { bounds, boundsCenter, type Bounds } from './bounds';
+import { focalLength } from './camera';
 import {
   NODE_SPECS, canonicalType, checkStructure, checkValue, isGeometry, paramSpec, suggest,
   unknownParamMessage, validateAST, type ParamSpec,
@@ -279,7 +280,7 @@ class Expander {
     // The camera looks at the origin; depth is the distance along that direction.
     const along = position.reduce((n, c, a) => n + (center[a] - c) * (-c / length), 0);
     if (!(along > 0)) fail("'fill' needs the item in front of the camera", headPosition(itemForm));
-    const focal = 1 / Math.tan((fov * Math.PI) / 360);
+    const focal = focalLength(fov);
     // The picture height at that depth is along / focal, so the item needs that times the fraction.
     const factor = (fraction * along) / (focal * height);
     const minus = center.map((c) => -c) as Vec3;
@@ -389,7 +390,7 @@ class Expander {
     if (!position.every((c) => typeof c === 'number')) fail("camera :fill needs a :position that does not depend on 'time'", at);
     const fov = (params.fov ?? NODE_SPECS.camera.params.fov.default) as Expr;
     if (typeof fov !== 'number') fail("camera :fill needs a :fov that does not depend on 'time'", at);
-    const focal = 1 / Math.tan((fov * Math.PI) / 360);
+    const focal = focalLength(fov);
     // The picture spans v in [-0.5, 0.5], so the visible half height at distance d is 0.5 d / focal.
     const distance = (2 * this.frame.half * focal) / params.fill;
     const length = Math.hypot(...(position as number[]));
