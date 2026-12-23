@@ -7,6 +7,7 @@ import { PALETTE } from '../gfl/palette';
 import { LESSONS, findLesson, type Lesson } from './lessons';
 import { createPreview, type Preview, type Program } from './preview';
 import { looksLikeGLSL, toPreviewShader, toShadertoy } from './glsl';
+import { decodeShared } from './share';
 
 const escapeHTML = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -76,7 +77,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header class="top">
     <div class="brand"><strong>GFL</strong> Playground <span class="dim">· learn the Geometric Function Language by editing it</span></div>
     <nav>
-      <a href="./index.html">Research demo</a>
+      <a href="./index.html">Photo → program</a>
       <a href="https://github.com/suitzero/gfl">GitHub</a>
     </nav>
   </header>
@@ -271,7 +272,16 @@ $('copy-shadertoy').addEventListener('click', () => {
 
 function openLesson(id: string): void {
   if (code.value && lesson) edits.set(lesson.id, code.value);
-  lesson = findLesson(id) ?? LESSONS[0];
+  const shared = decodeShared(id);
+  lesson = shared !== null
+    ? {
+      id,
+      chapter: '',
+      title: 'A program from a link',
+      text: 'This program came from a link, for example the photo search on the research demo page. Edit it like any lesson.',
+      code: shared,
+    }
+    : findLesson(id) ?? LESSONS[0];
   $('lesson-title').textContent = lesson.title;
   $('lesson-text').innerHTML = lessonHTML(lesson.text);
   code.value = edits.get(lesson.id) ?? lesson.code;

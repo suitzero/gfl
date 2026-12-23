@@ -6,7 +6,13 @@ GFL (Geometric Function Language) is a budget-aware SDF scene language designed 
 
 **[suitzero.github.io/gfl/playground.html](https://suitzero.github.io/gfl/playground.html)** teaches the language by example: pick a lesson on the left, edit the GFL code in the middle, and the render on the right follows as you type. The 19 lessons go from a single sphere through transforms, CSG, repetition, `define`/`let`, functions, `time` animation and level-of-detail budgets. The page draws the compiled GLSL with WebGL 2 and falls back to the CPU reference interpreter where WebGL 2 is missing; tabs show the node reference and the generated shader. The source is in `src/playground/`.
 
-The research demo described below is at [suitzero.github.io/gfl/](https://suitzero.github.io/gfl/). Both pages are rebuilt and published to the `gh-pages` branch on every push to `main` (`.github/workflows/pages.yml`).
+## Photo → program
+
+**[suitzero.github.io/gfl/](https://suitzero.github.io/gfl/)** takes a photo and searches, in the browser, for a short GFL program whose render looks like it. The program is a scene of colored spheres and boxes in front of an optional backdrop plane. The search (`src/inverse/photoSearch.ts`, run in a web worker) adds the shape that lowers the image error most, nudges shapes one at a time and drops shapes that no longer pay for themselves; a slider trades program length against closeness. Candidates are drawn with exact ray intersections and the same lighting as the reference interpreter, so the printed program draws what the search saw, and the page redraws the final program with the interpreter to show it. A single object on a plain background comes out recognizable; busy photos come out as rough blobs.
+
+"Start from a program" seeds the search with GFL instead of an empty scene. That is where the Phase 3 vision model's output goes: the model guesses, the search refines. The result opens in the playground through a `playground.html#code=…` link (`src/playground/share.ts`).
+
+The older four-panel research layout described below is no longer on the page; its modules are still in the repository. Both pages are rebuilt and published to the `gh-pages` branch on every push to `main` (`.github/workflows/pages.yml`).
 
 ## The Core Idea
 
