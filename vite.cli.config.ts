@@ -7,6 +7,6 @@ export default defineConfig({
     ssr: 'src/cli/main.ts',
     outDir: 'dist-cli',
     target: 'node20',
-    rollupOptions: { output: { entryFileNames: 'gfl.js', banner: '#!/usr/bin/env node' } },
+    rollupOptions: { output: { entryFileNames: 'gfl.js', banner: '#!/usr/bin/env node', inlineDynamicImports: true } },
   },
 });

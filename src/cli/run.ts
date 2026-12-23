@@ -13,6 +13,7 @@ import { codeStats, compactProgram, enclosingFrame } from '../gfl/compact';
 import { contactSheet, frameViews, type Image } from '../gfl/views';
 import { evalCommand } from '../eval/cli';
 import { judgeCommand } from '../judge/cli';
+import { vmCommand } from '../vm/cli';
 
 const USAGE = `Usage:
   gfl render <scene.gfl> --out <image.png> [--size 64] [--budget N] [--no-maps]
@@ -22,6 +23,7 @@ const USAGE = `Usage:
   gfl sheet <scene.gfl> --out <image.png> [--literal 0] [--size 64] [--time SECONDS]
   gfl eval setup|check|sheet|report|baseline ...   (the edit benchmark; gfl eval help)
   gfl judge agree|adversary|loop|tasks|setup ...   (the render judge; gfl judge help)
+  gfl vm [<scene.gfl>] [--workers 4] [--crash 1@0.5] ... | gfl vm bench --out <dir>   (the anytime VM; gfl vm help)
   gfl gen --n <pairs> --out <dir> [--seed 0] [--size 64] [--shard-size 1000]
           [--max-depth ${GENERATE_DEFAULTS.maxDepth}] [--max-nodes ${GENERATE_DEFAULTS.maxNodes}] [--workers <CPU count>]
 
@@ -221,6 +223,7 @@ export async function run(argv: string[], options: Partial<Io> = {}): Promise<nu
     if (command === 'gen') return await gen(args, io);
     if (command === 'eval') return evalCommand(args, log, io.cliPath ?? process.argv[1]);
     if (command === 'judge') return judgeCommand(args, log, io.cliPath ?? process.argv[1]);
+    if (command === 'vm') return await vmCommand(args, log, io.workerFile);
     if (command === 'render') render(args, log);
     else if (command === 'compact') compact(args, log);
     else if (command === 'views') views(args, log);
