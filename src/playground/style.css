@@ -117,6 +117,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 @media (max-width: 900px) {
   .shell { display: flex; flex-direction: column; overflow-y: auto; }
+  /* Stacked sections keep their own height; otherwise the editor shrinks under the picture. */
+  .shell > * { flex-shrink: 0; }
+  .middle { min-height: auto; }
   .sidebar { border-right: 0; border-bottom: 1px solid var(--line); max-height: 180px; }
   .right { border-left: 0; overflow: visible; }
   .editor { min-height: 260px; }
