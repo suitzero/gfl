@@ -1,0 +1,7 @@
+(scene
+  (camera :position [-5.454 2.037 5.308] :fov 53)
+  (material :color "dark-gray" (plane :offset 1.8))
+  (material :color "dark-blue" (translate :offset [1.25 -1.348 -1.256] (box :size [0.895 0.452 0.765])))
+  (material :color "brown" (translate :offset [-0.529 -1.166 0.923] (box :size [0.484 0.634 0.685])))
+  (material :color "orange" (sphere :radius 0.336 :center [-1.5 -1.464 -1.0]))
+  (material :color "pink" (translate :offset [0.01 -1.369 1.57] (box :size [0.635 0.431 0.981]))))

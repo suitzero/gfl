@@ -1,0 +1,43 @@
+{
+  "task": "gen-11-15",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-11-15.decimal.render",
+  "initialSource": "(scene\n  (camera :position [-3.73 0.839 2.653] :fov 44)\n  (material :color \"light-gray\" (plane :offset 1.2))\n  (material :color \"dark-gray\" (translate :offset [-0.32 -0.995 -0.415] (box :size [0.575 0.205 0.525])))\n  (material :color \"pink\" (translate :offset [1.167 -0.851 0.396] (box :size [0.386 0.349 0.371])))\n  (material :color \"orange\" (sphere :radius 0.397 :center [-0.629 -0.803 1.482]))\n  (material :color \"blue\" (translate :offset [1.546 -0.653 -1.163] (box :size [0.373 0.547 0.325])))\n  (material :color \"white\" (sphere :radius 0.263 :center [0.951 1.383 0.794])))",
+  "targetSource": "(scene\n  (camera :position [-3.73 0.839 2.653] :fov 44)\n  (material :color \"light-gray\" (plane :offset 1.2))\n  (material :color \"dark-gray\" (translate :offset [-1.139 -0.995 -0.943] (box :size [0.575 0.205 0.525])))\n  (material :color \"pink\" (translate :offset [1.436 -0.851 1.153] (box :size [0.386 0.349 0.371])))\n  (material :color \"orange\" (sphere :radius 0.397 :center [-0.629 -0.803 1.482]))\n  (material :color \"blue\" (translate :offset [1.546 -0.653 -1.163] (box :size [0.373 0.547 0.325])))\n  (material :color \"white\" (sphere :radius 0.263 :center [0.951 1.383 0.794])))",
+  "spec": {
+    "objects": {
+      "dark-gray-box": "dark-gray",
+      "pink-box": "pink",
+      "orange-ball": "orange",
+      "blue-box": "blue",
+      "white-ball": "white"
+    },
+    "floor": "light-gray",
+    "scale": 2,
+    "clauses": [
+      {
+        "kind": "looks-like",
+        "iou": 0.8
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-gray-box",
+        "support": "floor"
+      },
+      {
+        "kind": "rests-on",
+        "item": "pink-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 172,
+    "scene": 218,
+    "task": 448
+  }
+}

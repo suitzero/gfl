@@ -1,0 +1,122 @@
+{
+  "gen-11-2.decimal.render": {
+    "tokens": 45088,
+    "toolUses": 7,
+    "seconds": 18.0
+  },
+  "gen-11-12.decimal.render": {
+    "tokens": 45088,
+    "toolUses": 7,
+    "seconds": 18.0
+  },
+  "gen-11-13.decimal.render": {
+    "tokens": 45088,
+    "toolUses": 7,
+    "seconds": 18.0
+  },
+  "gen-11-2.decimal.reasons": {
+    "tokens": 45148,
+    "toolUses": 7,
+    "seconds": 19.3
+  },
+  "gen-11-12.decimal.reasons": {
+    "tokens": 45148,
+    "toolUses": 7,
+    "seconds": 19.3
+  },
+  "gen-11-13.decimal.reasons": {
+    "tokens": 45148,
+    "toolUses": 7,
+    "seconds": 19.3
+  },
+  "gen-11-14.decimal.render": {
+    "tokens": 46815,
+    "toolUses": 9,
+    "seconds": 35.2
+  },
+  "gen-11-15.decimal.render": {
+    "tokens": 46815,
+    "toolUses": 9,
+    "seconds": 35.2
+  },
+  "gen-11-16.decimal.render": {
+    "tokens": 46815,
+    "toolUses": 9,
+    "seconds": 35.2
+  },
+  "gen-11-14.decimal.reasons": {
+    "tokens": 46049,
+    "toolUses": 8,
+    "seconds": 26.7
+  },
+  "gen-11-15.decimal.reasons": {
+    "tokens": 46049,
+    "toolUses": 8,
+    "seconds": 26.7
+  },
+  "gen-11-16.decimal.reasons": {
+    "tokens": 46049,
+    "toolUses": 8,
+    "seconds": 26.7
+  },
+  "gen-11-18.decimal.render": {
+    "tokens": 45740,
+    "toolUses": 6,
+    "seconds": 25.1
+  },
+  "gen-11-20.decimal.render": {
+    "tokens": 45740,
+    "toolUses": 6,
+    "seconds": 25.1
+  },
+  "gen-11-21.decimal.render": {
+    "tokens": 45740,
+    "toolUses": 6,
+    "seconds": 25.1
+  },
+  "gen-11-18.decimal.reasons": {
+    "tokens": 45976,
+    "toolUses": 8,
+    "seconds": 27.0
+  },
+  "gen-11-20.decimal.reasons": {
+    "tokens": 45976,
+    "toolUses": 8,
+    "seconds": 27.0
+  },
+  "gen-11-21.decimal.reasons": {
+    "tokens": 45976,
+    "toolUses": 8,
+    "seconds": 27.0
+  },
+  "gen-11-27.decimal.render": {
+    "tokens": 45556,
+    "toolUses": 7,
+    "seconds": 21.3
+  },
+  "gen-11-28.decimal.render": {
+    "tokens": 45556,
+    "toolUses": 7,
+    "seconds": 21.3
+  },
+  "gen-11-29.decimal.render": {
+    "tokens": 45556,
+    "toolUses": 7,
+    "seconds": 21.3
+  },
+  "gen-11-27.decimal.reasons": {
+    "tokens": 45920,
+    "toolUses": 7,
+    "seconds": 24.4
+  },
+  "gen-11-28.decimal.reasons": {
+    "tokens": 45920,
+    "toolUses": 7,
+    "seconds": 24.4
+  },
+  "gen-11-29.decimal.reasons": {
+    "tokens": 45920,
+    "toolUses": 7,
+    "seconds": 24.4
+  }
+}

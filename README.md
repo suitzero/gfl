@@ -48,6 +48,20 @@ With a rendered picture after each check every spelling passes every task. Witho
   (fill 0.33 balloon))                 ; size solved from the camera
 ```
 
+## Render judge: grading edits with nobody looking
+
+`gfl judge` grades an edited scene against a spec, a short list of clauses like `(rests-on ball table)`, `(fill balloon 0.29..0.38)`, `(visible orange-ball 0.9)` or `(looks-like :iou 0.8)`, and returns PASS or FAIL, a soft score for search and one line per unmet clause. Geometric clauses read the compiled program and cost 0.14 ms; only picture clauses render (32 to 43 ms).
+
+| result | |
+|---|---|
+| agrees with the benchmark's hand-written checks | 69 of 69 recorded attempts |
+| wrong edits accepted, picture-only grading | 11 of 36 |
+| wrong edits accepted, spec with supports | 0 of 36 (no right edit rejected) |
+| generated tasks passed by a blind search that only sees the judge | 177 of 200 single edits, 74 of 100 two edits |
+| generated two-edit tasks passed by Claude agents | 24 of 24 |
+
+A generator writes tasks (scene, instruction, reference answer, spec) and keeps one only if the judge fails its start and passes its answer, so the edit loop now runs without a person writing tasks or checking results. Setup, every table and what is next: [docs/judge.md](docs/judge.md).
+
 ## The Core Idea
 
 The demo does not aim for architectural completeness. Instead, it optimizes for illustrating three key relationships:

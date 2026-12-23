@@ -1,0 +1,98 @@
+[
+  {
+    "batch": "A",
+    "mode": "render",
+    "trials": [
+      "gen-11-2.decimal.render",
+      "gen-11-12.decimal.render",
+      "gen-11-13.decimal.render"
+    ],
+    "tokens": 135263,
+    "toolUses": 21,
+    "seconds": 53.9
+  },
+  {
+    "batch": "A",
+    "mode": "reasons",
+    "trials": [
+      "gen-11-2.decimal.reasons",
+      "gen-11-12.decimal.reasons",
+      "gen-11-13.decimal.reasons"
+    ],
+    "tokens": 135444,
+    "toolUses": 20,
+    "seconds": 58.0
+  },
+  {
+    "batch": "B",
+    "mode": "render",
+    "trials": [
+      "gen-11-14.decimal.render",
+      "gen-11-15.decimal.render",
+      "gen-11-16.decimal.render"
+    ],
+    "tokens": 140444,
+    "toolUses": 26,
+    "seconds": 105.7
+  },
+  {
+    "batch": "B",
+    "mode": "reasons",
+    "trials": [
+      "gen-11-14.decimal.reasons",
+      "gen-11-15.decimal.reasons",
+      "gen-11-16.decimal.reasons"
+    ],
+    "tokens": 138146,
+    "toolUses": 25,
+    "seconds": 80.2
+  },
+  {
+    "batch": "C",
+    "mode": "render",
+    "trials": [
+      "gen-11-18.decimal.render",
+      "gen-11-20.decimal.render",
+      "gen-11-21.decimal.render"
+    ],
+    "tokens": 137221,
+    "toolUses": 19,
+    "seconds": 75.4
+  },
+  {
+    "batch": "C",
+    "mode": "reasons",
+    "trials": [
+      "gen-11-18.decimal.reasons",
+      "gen-11-20.decimal.reasons",
+      "gen-11-21.decimal.reasons"
+    ],
+    "tokens": 137927,
+    "toolUses": 25,
+    "seconds": 81.1
+  },
+  {
+    "batch": "D",
+    "mode": "render",
+    "trials": [
+      "gen-11-27.decimal.render",
+      "gen-11-28.decimal.render",
+      "gen-11-29.decimal.render"
+    ],
+    "tokens": 136669,
+    "toolUses": 21,
+    "seconds": 63.9
+  },
+  {
+    "batch": "D",
+    "mode": "reasons",
+    "trials": [
+      "gen-11-27.decimal.reasons",
+      "gen-11-28.decimal.reasons",
+      "gen-11-29.decimal.reasons"
+    ],
+    "tokens": 137760,
+    "toolUses": 21,
+    "seconds": 73.1
+  }
+]

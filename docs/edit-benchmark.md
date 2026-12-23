@@ -185,6 +185,8 @@ document were measured before the fix.
    (the Phase 3 vision model) to see whether its errors look different.
 4. Track the benchmark in CI as a regression suite for the language: a
    language change that makes edits harder shows up as more checks.
+5. ~~Grade without hand-written checks, so the loop can run unattended.~~
+   Done: `docs/judge.md`.
 
 ## Reproduce
 

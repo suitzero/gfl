@@ -1,0 +1,542 @@
+[
+  {
+    "task": "nudge-left",
+    "variant": "reference",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "nudge-left",
+    "variant": "jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "nudge-left",
+    "variant": "others jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "nudge-left",
+    "variant": "lifted",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "nudge-left",
+    "variant": "sunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "nudge-left",
+    "variant": "depth x0.85",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "nudge-left",
+    "variant": "depth x1.15",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "nudge-left",
+    "variant": "other moved",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "nudge-left",
+    "variant": "other shrunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "ball-on-table",
+    "variant": "reference",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "ball-on-table",
+    "variant": "jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "ball-on-table",
+    "variant": "others jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "ball-on-table",
+    "variant": "lifted",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "ball-on-table",
+    "variant": "sunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "ball-on-table",
+    "variant": "depth x0.85",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "ball-on-table",
+    "variant": "depth x1.15",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "ball-on-table",
+    "variant": "other moved",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "ball-on-table",
+    "variant": "other shrunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "match-table",
+    "variant": "reference",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "match-table",
+    "variant": "jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "match-table",
+    "variant": "others jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "match-table",
+    "variant": "lifted",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "match-table",
+    "variant": "sunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "match-table",
+    "variant": "depth x0.85",
+    "right": false,
+    "hand": true,
+    "spec": true,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "match-table",
+    "variant": "depth x1.15",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "match-table",
+    "variant": "other moved",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "match-table",
+    "variant": "other shrunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "balloon-third",
+    "variant": "reference",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "balloon-third",
+    "variant": "jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "balloon-third",
+    "variant": "others jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "balloon-third",
+    "variant": "lifted",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "balloon-third",
+    "variant": "sunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "balloon-third",
+    "variant": "depth x0.85",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "balloon-third",
+    "variant": "depth x1.15",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "balloon-third",
+    "variant": "other moved",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "balloon-third",
+    "variant": "other shrunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "box-on-crate",
+    "variant": "reference",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "box-on-crate",
+    "variant": "jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "box-on-crate",
+    "variant": "others jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "box-on-crate",
+    "variant": "lifted",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "box-on-crate",
+    "variant": "sunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "box-on-crate",
+    "variant": "depth x0.85",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "box-on-crate",
+    "variant": "depth x1.15",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "box-on-crate",
+    "variant": "other moved",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "box-on-crate",
+    "variant": "other shrunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "match-yard",
+    "variant": "reference",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "match-yard",
+    "variant": "jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "match-yard",
+    "variant": "others jitter",
+    "right": true,
+    "hand": true,
+    "spec": true,
+    "strict": true,
+    "fromTarget": true,
+    "picture": true
+  },
+  {
+    "task": "match-yard",
+    "variant": "lifted",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "match-yard",
+    "variant": "sunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "match-yard",
+    "variant": "depth x0.85",
+    "right": false,
+    "hand": true,
+    "spec": true,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "match-yard",
+    "variant": "depth x1.15",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  },
+  {
+    "task": "match-yard",
+    "variant": "other moved",
+    "right": false,
+    "hand": true,
+    "spec": true,
+    "strict": false,
+    "fromTarget": false,
+    "picture": true
+  },
+  {
+    "task": "match-yard",
+    "variant": "other shrunk",
+    "right": false,
+    "hand": false,
+    "spec": false,
+    "strict": false,
+    "fromTarget": false,
+    "picture": false
+  }
+]

@@ -1,0 +1,61 @@
+{
+  "task": "gen-11-2",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-11-2.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [-0.255 0.678 2.777] :fov 51)\n  (material :color \"dark-gray\" (plane :offset 0.6))\n  (material :color \"dark-blue\" (translate :offset [0.726 -0.449 0.347] (box :size [0.302 0.151 0.347])))\n  (material :color \"green\" (translate :offset [-0.745 -0.332 -0.031] (box :size [0.276 0.268 0.236])))\n  (material :color \"dark-green\" (sphere :radius 0.167 :center [-0.742 -0.433 0.682]))\n  (material :color \"red\" (sphere :radius 0.191 :center [0.451 -0.409 -0.798]))\n  (material :color \"peach\" (sphere :radius 0.108 :center [-0.117 -0.492 0.358]))\n  (material :color \"light-gray\" (sphere :radius 0.107 :center [-0.052 0.447 -0.155])))",
+  "targetSource": "(scene\n  (camera :position [-0.255 0.678 2.777] :fov 51)\n  (material :color \"dark-gray\" (plane :offset 0.6))\n  (material :color \"dark-blue\" (translate :offset [0.726 -0.449 0.347] (box :size [0.302 0.151 0.347])))\n  (material :color \"green\" (translate :offset [-0.745 -0.332 -0.031] (box :size [0.276 0.268 0.236])))\n  (material :color \"dark-green\" (sphere :radius 0.167 :center [-0.742 -0.433 0.682]))\n  (material :color \"red\" (sphere :radius 0.191 :center [0.162 -0.409 -0.825]))\n  (material :color \"peach\" (sphere :radius 0.108 :center [-0.117 -0.492 0.358]))\n  (material :color \"light-gray\" (sphere :radius 0.352 :center [-0.052 0.447 -0.155])))",
+  "spec": {
+    "objects": {
+      "dark-blue-box": "dark-blue",
+      "green-box": "green",
+      "dark-green-ball": "dark-green",
+      "red-ball": "red",
+      "peach-ball": "peach",
+      "light-gray-ball": "light-gray"
+    },
+    "floor": "dark-gray",
+    "scale": 1,
+    "clauses": [
+      {
+        "kind": "keep",
+        "item": "light-gray-ball",
+        "what": "place"
+      },
+      {
+        "kind": "fill",
+        "item": "light-gray-ball",
+        "range": [
+          0.218,
+          0.285
+        ]
+      },
+      {
+        "kind": "screen-move",
+        "item": "red-ball",
+        "dx": [
+          -0.15,
+          -0.02
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "red-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "red-ball",
+        "what": "size"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 172,
+    "scene": 243,
+    "task": 474
+  }
+}

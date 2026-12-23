@@ -1,0 +1,58 @@
+{
+  "task": "gen-11-20",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-11-20.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [-0.999 0.685 2.379] :fov 45)\n  (material :color \"dark-green\" (plane :offset 0.6))\n  (material :color \"red\" (translate :offset [-0.368 -0.467 0.446] (box :size [0.171 0.133 0.245])))\n  (material :color \"pink\" (translate :offset [0.338 -0.463 0.004] (box :size [0.187 0.137 0.277])))\n  (material :color \"blue\" (translate :offset [-0.675 -0.314 -0.705] (box :size [0.208 0.286 0.311])))\n  (material :color \"dark-blue\" (sphere :radius 0.123 :center [0.252 -0.477 -0.704]))\n  (material :color \"green\" (sphere :radius 0.118 :center [0.372 0.392 -0.115])))",
+  "targetSource": "(scene\n  (camera :position [-0.999 0.685 2.379] :fov 45)\n  (material :color \"dark-green\" (plane :offset 0.6))\n  (material :color \"red\" (translate :offset [-0.368 -0.467 0.446] (box :size [0.171 0.133 0.245])))\n  (material :color \"pink\" (translate :offset [0.338 -0.463 0.004] (box :size [0.187 0.137 0.277])))\n  (material :color \"blue\" (translate :offset [-0.675 -0.314 -0.705] (box :size [0.208 0.286 0.311])))\n  (material :color \"dark-blue\" (sphere :radius 0.123 :center [-0.675 0.095 -0.705]))\n  (material :color \"green\" (sphere :radius 0.296 :center [0.372 0.392 -0.115])))",
+  "spec": {
+    "objects": {
+      "red-box": "red",
+      "pink-box": "pink",
+      "blue-box": "blue",
+      "dark-blue-ball": "dark-blue",
+      "green-ball": "green"
+    },
+    "floor": "dark-green",
+    "scale": 1,
+    "clauses": [
+      {
+        "kind": "keep",
+        "item": "green-ball",
+        "what": "place"
+      },
+      {
+        "kind": "fill",
+        "item": "green-ball",
+        "range": [
+          0.218,
+          0.285
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-blue-ball",
+        "support": "blue-box"
+      },
+      {
+        "kind": "over",
+        "item": "dark-blue-ball",
+        "support": "blue-box",
+        "within": 0.75
+      },
+      {
+        "kind": "keep",
+        "item": "dark-blue-ball",
+        "what": "size"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 172,
+    "scene": 219,
+    "task": 487
+  }
+}
