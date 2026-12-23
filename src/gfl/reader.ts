@@ -50,6 +50,9 @@ function scan(input: string): { tokens: Token[]; end: Position } {
 
     if (/\s/.test(char)) {
       advance();
+    } else if (char === ';') {
+      // Line comment: everything up to the end of the line.
+      while (i < input.length && input[i] !== '\n') advance();
     } else if (char === '(' || char === '[') {
       tokens.push({ type: 'LPAREN', value: char, ...start });
       advance();
@@ -68,7 +71,7 @@ function scan(input: string): { tokens: Token[]; end: Position } {
       tokens.push({ type: 'STRING', value: str, ...start });
     } else {
       let val = '';
-      while (i < input.length && !/[\s()[\]"]/.test(input[i])) {
+      while (i < input.length && !/[\s()[\]";]/.test(input[i])) {
         val += input[i];
         advance();
       }

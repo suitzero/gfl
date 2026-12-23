@@ -93,4 +93,12 @@ describe('GFL Parser', () => {
     const roundTripped = deserializeGFL(json);
     expect(roundTripped).toEqual(ast);
   });
+  it('skips ; comments up to the end of the line', () => {
+    const ast = parseGFL(`; a comment
+(sphere :radius 2) ; trailing comment
+; last line`);
+    expect(ast.type).toBe('sphere');
+    expect(ast.params.radius).toBe(2);
+    expect(parseGFL('(sphere :radius 1;comment\n)').params.radius).toBe(1);
+  });
 });
