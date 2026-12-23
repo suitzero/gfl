@@ -120,12 +120,13 @@ function pair(text: string | undefined, sep: string): [number, number] | undefin
 async function single(args: string[], log: (line: string) => void, workerFile: string): Promise<number> {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: Object.fromEntries([
-      ...['out', 'size', 'tile', 'workers', 'crash', 'lie', 'slow', 'checks', 'lesson'].map((n) => [n, { type: 'string' as const }]),
-      ...['no-hedge', 'no-restart'].map((n) => [n, { type: 'boolean' as const }]),
-    ]),
+    options: {
+      out: { type: 'string' }, size: { type: 'string' }, tile: { type: 'string' }, workers: { type: 'string' },
+      crash: { type: 'string' }, lie: { type: 'string' }, slow: { type: 'string' }, checks: { type: 'string' },
+      lesson: { type: 'string' }, 'no-hedge': { type: 'boolean' }, 'no-restart': { type: 'boolean' },
+    },
   });
-  const text = (n: string) => values[n] as string | undefined;
+  const text = (n: string) => (values as Record<string, string | boolean | undefined>)[n] as string | undefined;
   const source = positionals[0] ? readFileSync(positionals[0], 'utf8') : lessonSource(text('lesson') ?? 'primitives-gallery');
   const size = Number(text('size') ?? 256);
   const crash = pair(text('crash'), '@');
@@ -166,7 +167,7 @@ function fullDetailAt(timeline: [number, number][], levels: number, fraction: nu
 
 async function bench(args: string[], log: (line: string) => void, workerFile: string): Promise<number> {
   const { values } = parseArgs({
-    args, options: Object.fromEntries(['out', 'lesson', 'size', 'runs'].map((n) => [n, { type: 'string' as const }])),
+    args, options: { out: { type: 'string' }, lesson: { type: 'string' }, size: { type: 'string' }, runs: { type: 'string' } },
   });
   if (!values.out) throw new Error('bench needs --out');
   const lesson = values.lesson ?? 'primitives-gallery';
