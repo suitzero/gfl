@@ -393,6 +393,54 @@ GFL has three primitives, so the other shapes come from combining them: \`inters
   (at 1.5 1 "dark-purple" (repeat :count 3 :axis [0 1 0] :spacing 0.16
                             (translate :offset [0 -0.16 0] (box :size [0.2 0.05 0.2])))))`,
   },
+  {
+    id: 'frame-numbers',
+    chapter: 'Precision',
+    title: 'Numbers with a frame',
+    text: `A plain number like \`:radius 1\` means nothing until you know how big the scene is and where the camera is. A \`frame\` gives numbers that reference: \`(frame :size 2 ...)\` is a cube of half size 2, and every \`~\` number inside it counts in those halves.
+
+\`~signs\` is a surreal number, a path down a binary tree: \`~+\` is 1, \`~+-\` is 1/2, \`~+--\` is 1/4, \`~+-+\` is 3/4, \`~\` is 0. The first sign says which side, and each later sign halves the step, so the most important decision comes first and every extra sign adds one bit of precision. Delete signs from the end and you get the same scene, coarser.
+
+\`camera :fill 0.6\` moves the camera until the frame fills 60% of the picture, so even the camera distance is said relative to the frame. Try \`:size ~+++\` on the frame: everything grows together.`,
+    code: `; A snowman written with frame-relative literals instead of plain numbers.
+; ~signs is a length in frame halves, read as a surreal number:
+;   ~+ = 1, ~+- = 1/2, ~+-- = 1/4, ~- = -1, ~ = 0. Each sign halves the step.
+; In a place [x y z], ~ is measured from the frame's center.
+; Drop signs from the end and you get the same scene, coarser.
+(frame :size ~++                                   ; the frame is a cube of half size 2
+  (scene
+    (camera :position [2 3 8] :fill 0.6)          ; the frame fills 60% of the picture height
+    (material :color "white"
+      (union
+        (sphere :radius ~+-+- :center [~ ~-+ ~])   ; 1.25 at y = -1
+        (sphere :radius ~+--+ :center [~ ~+-- ~])  ; 0.75 at y = 0.5
+        (sphere :radius ~+-- :center [~ ~+-+- ~]))); 0.5 at y = 1.25
+    (material :color "orange"
+      (sphere :radius ~+---- :center [~ ~+-+- ~+--]))  ; the nose
+    (material :color "dark-green" (plane :offset ~+))))  ; floor at y = -2`,
+  },
+  {
+    id: 'octree-places',
+    chapter: 'Precision',
+    title: 'Places in an octree',
+    text: `\`@digits\` names a place: each octal digit picks one of the eight half-size cubes of the current cell, and the place is the center of the last one. Bit 0 of a digit is x, bit 1 is y, bit 2 is z, and a set bit means +. So \`@7\` is the upper right front cell, and \`@70\` is the lower left back corner of that. One digit refines all three axes at once.
+
+A \`frame\` can sit on a place: \`(frame :at @5 :size ~+- ...)\` zooms into the cell \`@5\`, and literals inside count from there. That is how you add detail: go one level deeper where it matters.
+
+Turn on Anytime under the picture: the program is drawn first with every literal cut to 0 digits, then 1, 2, 3, while the picture gets twice as sharp each step. Each step is a valid program, so you can stop at any moment. Grid numbers each column 0 to 7.`,
+    code: `; Four balls on the floor at octree places, and one stacked in a zoomed frame.
+(frame :size ~++
+  (scene
+    (camera :position [4 5 9] :fill 0.75)
+    (material :color "red"    (sphere :radius ~+-- :center @0))
+    (material :color "yellow" (sphere :radius ~+-- :center @1))
+    (material :color "blue"   (sphere :radius ~+-- :center @4))
+    (material :color "green"  (sphere :radius ~+-- :center @5))
+    ; zoom into the cell of the green ball and set a small ball on top of it
+    (frame :at @5 :size ~+-
+      (material :color "white" (sphere :radius ~+-- :center [~ ~+-+ ~])))
+    (material :color "dark-gray" (plane :offset ~+-+))))`,
+  },
 ];
 
 export function findLesson(id: string): Lesson | undefined {

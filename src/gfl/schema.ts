@@ -30,6 +30,13 @@ export interface ParamSpec {
    * component, or three for a vec3. Directions and colors have their own rules.
    */
   sample?: readonly [number, number] | readonly (readonly [number, number])[];
+  /** The random program generator leaves this parameter out. */
+  noSample?: boolean;
+  /**
+   * What the number measures in space, for frame-relative literals: a `point`
+   * can be written as an octree address `@digits`, a `length` as `~signs`.
+   */
+  unit?: 'point' | 'length';
 }
 
 export type NodeCategory = 'primitive' | 'transform' | 'csg' | 'modifier' | 'scene' | 'scene-item';
@@ -59,24 +66,24 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
   sphere: {
     category: 'primitive', children: [0, 0], doc: 'ball',
     params: {
-      radius: { type: 'number', default: 1, positive: true, sample: [0.2, 1.5], doc: 'radius' },
-      center: { type: 'vec3', default: [0, 0, 0], sample: [-1.5, 1.5], doc: 'center point' },
+      radius: { type: 'number', default: 1, positive: true, unit: 'length', sample: [0.2, 1.5], doc: 'radius' },
+      center: { type: 'vec3', default: [0, 0, 0], unit: 'point', sample: [-1.5, 1.5], doc: 'center point' },
     },
   },
   box: {
     category: 'primitive', children: [0, 0], doc: 'axis-aligned box at the origin',
-    params: { size: { type: 'vec3', default: [1, 1, 1], positive: true, sample: [0.1, 1.5], doc: 'HALF extents' } },
+    params: { size: { type: 'vec3', default: [1, 1, 1], positive: true, unit: 'length', sample: [0.1, 1.5], doc: 'HALF extents' } },
   },
   plane: {
     category: 'primitive', children: [0, 0], doc: 'infinite half-space below the surface dot(p, normal) = -offset',
     params: {
       normal: { type: 'vec3', default: [0, 1, 0], nonZero: true, doc: 'surface normal' },
-      offset: { type: 'number', default: 0, sample: [0.5, 2], doc: 'a floor at height y needs offset -y' },
+      offset: { type: 'number', default: 0, unit: 'length', sample: [0.5, 2], doc: 'a floor at height y needs offset -y' },
     },
   },
   translate: {
     category: 'transform', children: [1, 1], doc: 'move the child',
-    params: { offset: { type: 'vec3', default: [0, 0, 0], sample: [-2, 2], doc: 'displacement' } },
+    params: { offset: { type: 'vec3', default: [0, 0, 0], unit: 'point', sample: [-2, 2], doc: 'displacement' } },
   },
   rotate: {
     category: 'transform', children: [1, 1], doc: 'turn the child about an axis through the origin',
@@ -94,7 +101,7 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
     params: {
       count: { type: 'number', default: 1, integer: true, min: 1, sample: [2, 6], doc: 'number of copies' },
       axis: axis([1, 0, 0]),
-      spacing: { type: 'number', default: 1, positive: true, sample: [0.5, 2], doc: 'distance between copies' },
+      spacing: { type: 'number', default: 1, positive: true, unit: 'length', sample: [0.5, 2], doc: 'distance between copies' },
     },
   },
   mirror: {
@@ -114,7 +121,7 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
   subtract: { category: 'csg', children: [1, Infinity], doc: 'first child minus all the others', params: {} },
   'smooth-union': {
     category: 'csg', children: [1, Infinity], doc: 'union with a rounded seam',
-    params: { k: { type: 'number', default: 0.1, positive: true, sample: [0.1, 0.8], doc: 'blend width' } },
+    params: { k: { type: 'number', default: 0.1, positive: true, unit: 'length', sample: [0.1, 0.8], doc: 'blend width' } },
   },
   material: {
     category: 'modifier', children: [1, 1], doc: 'color the child; the innermost material wins',
@@ -133,6 +140,10 @@ export const NODE_SPECS: Record<string, NodeSpec> = {
     params: {
       position: { type: 'vec3', default: [0, 0, 5], nonZero: true, sample: [[-3, 3], [-2, 4], [4, 7]], doc: 'eye position' },
       fov: { type: 'number', default: 45, min: 1, max: 179, sample: [35, 60], doc: 'field of view in degrees' },
+      fill: {
+        type: 'number', positive: true, max: 1, constant: true, noSample: true,
+        doc: 'move the camera along :position until the frame fills this fraction of the picture height',
+      },
     },
   },
   light: {

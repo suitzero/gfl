@@ -1,0 +1,16 @@
+; A snowman written with frame-relative literals instead of plain numbers.
+; ~signs is a length in frame halves, read as a surreal number:
+;   ~+ = 1, ~+- = 1/2, ~+-- = 1/4, ~- = -1, ~ = 0. Each sign halves the step.
+; In a place [x y z], ~ is measured from the frame's center.
+; Drop signs from the end and you get the same scene, coarser.
+(frame :size ~++                                   ; the frame is a cube of half size 2
+  (scene
+    (camera :position [2 3 8] :fill 0.6)          ; the frame fills 60% of the picture height
+    (material :color "white"
+      (union
+        (sphere :radius ~+-+- :center [~ ~-+ ~])   ; 1.25 at y = -1
+        (sphere :radius ~+--+ :center [~ ~+-- ~])  ; 0.75 at y = 0.5
+        (sphere :radius ~+-- :center [~ ~+-+- ~]))); 0.5 at y = 1.25
+    (material :color "orange"
+      (sphere :radius ~+---- :center [~ ~+-+- ~+--]))  ; the nose
+    (material :color "dark-green" (plane :offset ~+))))  ; floor at y = -2

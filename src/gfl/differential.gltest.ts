@@ -41,7 +41,7 @@ describe('GLSL output matches the reference interpreter', () => {
   });
 
   it('notices a wrong shader', async () => {
-    const [a, b] = ['(rotate :axis [0 0 1] :angle 0.3 (box :size [1 0.3 0.3]))', '(rotate :axis [0 0 1] :angle -0.3 (box :size [1 0.3 0.3]))'].map(parseGFL);
+    const [a, b] = ['(rotate :axis [0 0 1] :angle 0.3 (box :size [1 0.3 0.3]))', '(rotate :axis [0 0 1] :angle -0.3 (box :size [1 0.3 0.3]))'].map((source) => parseGFL(source));
     const diff = compareImages(await gl.draw(compileToGLSL(a), 64), renderFrame(b, { width: 64 }).color);
     expect(diff.offPixels).toBeGreaterThan(TOLERANCE.offPixels);
   });

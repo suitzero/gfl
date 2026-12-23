@@ -31,7 +31,7 @@ describe('random program generator', () => {
   it('uses every renderable node and parameter in the schema', () => {
     const seen = new Set(programs.flatMap(nodes).flatMap((n) => [n.type, ...Object.keys(n.params).map((p) => `${n.type}.${p}`)]));
     const expected = [...GENERATED_TYPES, 'scene', 'camera'].flatMap((type) => [
-      type, ...Object.entries(NODE_SPECS[type].params).filter(([, p]) => !p.inert).map(([p]) => `${type}.${p}`),
+      type, ...Object.entries(NODE_SPECS[type].params).filter(([, p]) => !p.inert && !p.noSample).map(([p]) => `${type}.${p}`),
     ]);
     expect(expected.filter((x) => !seen.has(x))).toEqual([]);
   });

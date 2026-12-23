@@ -8,6 +8,8 @@ import { LESSONS, findLesson, type Lesson } from './lessons';
 import { createPreview, type Preview, type Program } from './preview';
 import { looksLikeGLSL, toPreviewShader, toShadertoy } from './glsl';
 import { decodeShared } from './share';
+import { refinementSteps, renderStep } from '../gfl/views';
+import { literalDepth } from '../gfl/compact';
 
 const escapeHTML = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -57,6 +59,14 @@ function referenceHTML(): string {
       <li><code>(let ((name value) …) body)</code> <span class="dim">local names</span></li>
       <li><code>time</code> <span class="dim">seconds since the page started</span></li>
       <li><code>; text</code> <span class="dim">a comment, up to the end of the line</span></li>
+    </ul>
+    <h3>Frame-relative numbers</h3>
+    <ul>
+      <li><code>~+-+</code> <span class="dim">a length in frame halves, read as a surreal number: ~+ = 1, ~+- = 1/2, ~+-+ = 3/4, ~- = -1, ~ = 0. Each sign after the first change halves the step. An octal digit stands for three signs: ~+-5 = ~+-+-+</span></li>
+      <li><code>@73</code> <span class="dim">a place: the center of an octree cell of the frame, one octal digit per level (bit 0 x, bit 1 y, bit 2 z; set = +)</span></li>
+      <li><code>[~ ~-+ ~]</code> <span class="dim">in a place, ~ is measured from the frame's center</span></li>
+      <li><code>(frame :at place :size half body)</code> <span class="dim">measures ~ and @ in body from a new cube; nests, and functions use their caller's frame</span></li>
+      <li><code>(camera … :fill 0.6)</code> <span class="dim">moves the camera along :position until the frame fills that share of the picture height</span></li>
     </ul>
     <h3>Operators</h3>
     <ul>${ops}</ul>
@@ -118,6 +128,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <input type="range" id="budget" min="0" max="100" value="100" />
         <span class="time" id="budget-value">∞</span>
         <label class="check"><input type="checkbox" id="force-cpu" /> CPU renderer</label>
+      </div>
+      <div class="controls">
+        <label class="check" title="Draw coarse to fine: every step reads each ~ and @ literal one level deeper and splits every pixel into four"><input type="checkbox" id="anytime" /> Anytime</label>
+        <label class="check" title="An 8 x 8 grid numbered 0-7, about the size of a vision model's patches"><input type="checkbox" id="grid" /> Grid</label>
+        <span class="time" id="anytime-status"></span>
       </div>
       <div class="tabs">
         <button class="tab active" data-tab="reference">Reference</button>
@@ -239,7 +254,8 @@ function run(): void {
       if (showProgram({ ast, glsl, budget: b }, true)) {
         glslView.textContent = glsl;
         setStatus(preview.animated ? 'OK · animated' : 'OK', 'ok');
-        drawSoon();
+        if (anytimeOn()) startAnytime(code.value);
+        else drawSoon();
       }
     }
   } catch (err) {
@@ -341,7 +357,13 @@ budgetInput.addEventListener('input', () => {
   run();
 });
 $<HTMLInputElement>('force-cpu').addEventListener('change', (e) => {
-  makePreview((e.target as HTMLInputElement).checked);
+  const cpu = (e.target as HTMLInputElement).checked;
+  if (!cpu && anytimeOn()) {
+    // Anytime refinement draws with the CPU interpreter.
+    anytimeInput.checked = false;
+    $('anytime-status').textContent = '';
+  }
+  makePreview(cpu);
   drawSoon();
 });
 document.querySelectorAll<HTMLButtonElement>('.tab').forEach((tab) => {
@@ -352,6 +374,86 @@ document.querySelectorAll<HTMLButtonElement>('.tab').forEach((tab) => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// Anytime refinement and the grid overlay
+
+const anytimeInput = $<HTMLInputElement>('anytime');
+const gridInput = $<HTMLInputElement>('grid');
+let anytimeRun = 0;
+const anytimeOn = () => anytimeInput.checked;
+
+/** Draws the program coarse to fine, one refinement step per task, until done or the code changes. */
+function startAnytime(source: string): void {
+  const runId = ++anytimeRun;
+  const steps = refinementSteps(literalDepth(source), 128);
+  const time = now();
+  const b = budget();
+  let i = 0;
+  const next = () => {
+    if (runId !== anytimeRun || !anytimeOn() || !preview.showImage) return;
+    const step = steps[i];
+    try {
+      preview.showImage(renderStep(source, step, { time, budget: b }));
+    } catch (err) {
+      setStatus((err as Error).message, 'error');
+      return;
+    }
+    const depth = step.depth === 0 ? 'literals at the frame center' : `literals ${step.depth} level${step.depth > 1 ? 's' : ''} deep`;
+    $('anytime-status').textContent = `step ${i + 1}/${steps.length} · ${depth} · ${step.size}×${step.size}`;
+    if (++i < steps.length) setTimeout(next, 120);
+  };
+  next();
+}
+
+function drawGrid(): void {
+  const box = $('canvas-box');
+  let overlay = document.getElementById('grid-overlay') as HTMLCanvasElement | null;
+  if (!gridInput.checked) {
+    overlay?.remove();
+    return;
+  }
+  if (!overlay) {
+    overlay = document.createElement('canvas');
+    overlay.id = 'grid-overlay';
+    box.appendChild(overlay);
+  }
+  const size = 512;
+  overlay.width = size;
+  overlay.height = size;
+  const ctx = overlay.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.font = '13px ui-monospace, monospace';
+  const cell = size / 8;
+  for (let k = 0; k <= 8; k++) {
+    ctx.beginPath();
+    ctx.moveTo(k * cell, 0);
+    ctx.lineTo(k * cell, size);
+    ctx.moveTo(0, k * cell);
+    ctx.lineTo(size, k * cell);
+    ctx.stroke();
+  }
+  for (let k = 0; k < 8; k++) {
+    ctx.fillText(String(k), k * cell + 4, 14);
+    if (k > 0) ctx.fillText(String(k), 4, k * cell + 14);
+  }
+}
+
+anytimeInput.addEventListener('change', () => {
+  $('anytime-status').textContent = '';
+  if (anytimeOn()) {
+    $<HTMLInputElement>('force-cpu').checked = true;
+    makePreview(true);
+    $<HTMLCanvasElement>('view').classList.add('anytime');
+  } else {
+    $<HTMLCanvasElement>('view').classList.remove('anytime');
+  }
+  run();
+  drawGrid();
+});
+gridInput.addEventListener('change', drawGrid);
+
 makePreview(false);
 openLesson(location.hash.slice(1));
 
@@ -361,7 +463,7 @@ function frame(): void {
   if (program) {
     if (preview.kind === 'webgl2') {
       preview.draw(now());
-    } else if (playing && preview.animated && performance.now() - lastCPU > 120) {
+    } else if (playing && preview.animated && !anytimeOn() && performance.now() - lastCPU > 120) {
       lastCPU = performance.now();
       preview.draw(now());
     }

@@ -8,15 +8,30 @@ import { GENERATE_DEFAULTS } from '../gfl/generate';
 import { renderFrame, type Frame } from '../gfl/cpuRender';
 import { colorPng, depthPng, materialPng, motionPng, normalPng } from './frameImages';
 import { writeDataset } from './dataset';
+import { encodePng } from './png';
+import { codeStats, compactProgram, enclosingFrame } from '../gfl/compact';
+import { contactSheet, frameViews, type Image } from '../gfl/views';
 
 const USAGE = `Usage:
   gfl render <scene.gfl> --out <image.png> [--size 64] [--budget N] [--no-maps]
              [--time SECONDS] [--frames N] [--fps 30]
+  gfl compact <scene.gfl> [--size 64] [--pixels 0.5] [--plain]
+  gfl views <scene.gfl> --out <image.png> [--size 128] [--time SECONDS]
+  gfl sheet <scene.gfl> --out <image.png> [--literal 0] [--size 64] [--time SECONDS]
   gfl gen --n <pairs> --out <dir> [--seed 0] [--size 64] [--shard-size 1000]
           [--max-depth ${GENERATE_DEFAULTS.maxDepth}] [--max-nodes ${GENERATE_DEFAULTS.maxNodes}] [--workers <CPU count>]
 
 render writes <image>.png plus <image>.depth.png, .normal.png and .material.png.
 With --frames it writes <image>_0000.png, <image>_0001.png, ... and adds .motion.png.
+
+compact prints the program with places as octree addresses (@digits) and lengths as
+surreal numbers (~signs), each only as precise as a picture of --size pixels can show.
+
+views writes top, front and side orthographic views of the program's frame and the
+camera picture, each with an 8 x 8 numbered grid.
+
+sheet writes eight renders of one ~ or @ literal (--literal counts them from 0), one
+for each next octal digit 0-7: pick one and append that digit to the literal.
 
 gen writes random (program, image) pairs as shard-*.tar.gz, each pair as .gfl, .png and
 .txt (one hex digit per pixel), plus stats.json. The same options give the same shards.`;
@@ -94,6 +109,69 @@ function render(args: string[], log: (line: string) => void): void {
   }
 }
 
+function loadSource(path: string): { source: string; ast: ASTNode } {
+  return { source: readFileSync(path, 'utf8'), ast: loadProgram(path) };
+}
+
+function writeImage(path: string, image: Image): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, encodePng({ width: image.width, height: image.height, bitDepth: 8, colorType: 6, data: image.data }));
+}
+
+function oneFile(command: string, positionals: string[]): string {
+  if (positionals.length !== 1) throw new UsageError(`${command} needs exactly one .gfl file`);
+  return positionals[0];
+}
+
+function compact(args: string[], log: (line: string) => void): void {
+  const { values, positionals } = parseArgs({
+    args, allowPositionals: true,
+    options: { size: { type: 'string' }, pixels: { type: 'string' }, plain: { type: 'boolean' } },
+  });
+  const { source, ast } = loadSource(oneFile('compact', positionals));
+  const result = compactProgram(ast, {
+    size: numberOption('size', values.size, 64, { min: 1, integer: true }),
+    pixels: numberOption('pixels', values.pixels, 0.5, { min: 0.001 }),
+    plainSigns: values.plain,
+  });
+  const before = codeStats(source);
+  const after = codeStats(result.source);
+  log(result.source);
+  log(`; ${before.chars} -> ${after.chars} characters, numbers ${before.numberChars} -> ${after.numberChars}, `
+    + `tolerance ${result.tolerance.toPrecision(3)} world units`);
+}
+
+function views(args: string[], log: (line: string) => void): void {
+  const { values, positionals } = parseArgs({
+    args, allowPositionals: true,
+    options: { out: { type: 'string' }, size: { type: 'string' }, time: { type: 'string' } },
+  });
+  if (!values.out) throw new UsageError('views needs --out');
+  const { ast } = loadSource(oneFile('views', positionals));
+  const frame = enclosingFrame(ast);
+  writeImage(values.out, frameViews(ast, frame, numberOption('size', values.size, 128, { min: 8, integer: true }), numberOption('time', values.time, 0)));
+  log(`${values.out}: top, front, side (frame half ${frame.half}) and camera`);
+}
+
+function sheet(args: string[], log: (line: string) => void): void {
+  const { values, positionals } = parseArgs({
+    args, allowPositionals: true,
+    options: { out: { type: 'string' }, literal: { type: 'string' }, size: { type: 'string' }, time: { type: 'string' } },
+  });
+  if (!values.out) throw new UsageError('sheet needs --out');
+  const { source } = loadSource(oneFile('sheet', positionals));
+  let result;
+  try {
+    result = contactSheet(source, numberOption('literal', values.literal, 0, { integer: true }),
+      numberOption('size', values.size, 64, { min: 8, integer: true }), numberOption('time', values.time, 0));
+  } catch (e) {
+    if (e instanceof RangeError) throw new UsageError(e.message);
+    throw e;
+  }
+  writeImage(values.out, result.image);
+  log(`${values.out}: ${result.literal.text} at line ${result.literal.line}, column ${result.literal.column}, extended by 0-7`);
+}
+
 async function gen(args: string[], io: Io): Promise<number> {
   const { values } = parseArgs({
     args,
@@ -136,6 +214,9 @@ export async function run(argv: string[], options: Partial<Io> = {}): Promise<nu
   try {
     if (command === 'gen') return await gen(args, io);
     if (command === 'render') render(args, log);
+    else if (command === 'compact') compact(args, log);
+    else if (command === 'views') views(args, log);
+    else if (command === 'sheet') sheet(args, log);
     else if (command === undefined || command === '--help' || command === 'help') log(USAGE);
     else throw new UsageError(`Unknown command '${command}'\n\n${USAGE}`);
     return 0;

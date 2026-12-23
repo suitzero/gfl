@@ -8,6 +8,9 @@ import { ParseError, readForms, type List, type Position, type SExpr } from './r
 import { CONSTANTS, OPS, TIME, applyOp, arityProblem, type Expr } from './expr';
 import { COLOR_NAMES } from './palette';
 import {
+  ROOT_FRAME, addressPoint, isAddress, isPackedSigns, surrealValue, truncateSigns, unpackSigns, type Frame, type Vec3,
+} from './surreal';
+import {
   NODE_SPECS, canonicalType, checkStructure, checkValue, isGeometry, paramSpec, suggest,
   unknownParamMessage, validateAST, type ParamSpec,
 } from './schema';
@@ -54,7 +57,7 @@ function headPosition(form: SExpr): Position {
 
 function isReserved(name: string): boolean {
   return canonicalType(name) !== undefined || Object.hasOwn(OPS, name) || Object.hasOwn(CONSTANTS, name)
-    || COLOR_NAMES.includes(name) || ['time', 'let', 'define'].includes(name);
+    || COLOR_NAMES.includes(name) || ['time', 'let', 'define', 'frame'].includes(name);
 }
 
 function nameOf(form: SExpr): string {
@@ -63,8 +66,25 @@ function nameOf(form: SExpr): string {
   return form.value;
 }
 
+export interface ParseOptions {
+  /**
+   * Refinement level for frame-relative literals: every `~signs` keeps its
+   * first `depth` signs (at least one) and every `@digits` its first `depth`
+   * digits. Leave it out for full precision. Level 0, 1, 2, ... is the
+   * anytime sequence: each level is a coarser program that is still valid.
+   */
+  depth?: number;
+}
+
 class Expander {
   private steps = 0;
+  /** Frame that `~` and `@` literals are measured in. Dynamic: a function body uses its caller's frame. */
+  private frame: Frame = ROOT_FRAME;
+  private readonly depth: number;
+
+  constructor(options: ParseOptions = {}) {
+    this.depth = options.depth ?? Infinity;
+  }
   /** Size and depth of every tree built so far. Shared subtrees count each time they are used. */
   private extent = new WeakMap<object, { size: number; depth: number }>();
 
@@ -101,6 +121,7 @@ class Expander {
     }
     const name = head.value;
     if (name === 'let') return this.letForm(form, env, depth);
+    if (name === 'frame') return this.frameForm(form, env, depth);
     if (name === 'define') return fail("'define' is only allowed at the top level, before the scene", head);
     const bound = env.get(name);
     if (bound) return this.call(name, bound, form, env, depth);
@@ -125,9 +146,64 @@ class Expander {
       return bound;
     }
     if (name === 'time') return { kind: 'number', value: TIME };
+    if (name.startsWith('~')) return { kind: 'number', value: this.surreal(name, at) };
+    if (name.startsWith('@')) return { kind: 'vector', value: this.address(name, at) };
     if (Object.hasOwn(CONSTANTS, name)) return { kind: 'number', value: CONSTANTS[name] };
     if (COLOR_NAMES.includes(name)) return { kind: 'string', value: name };
     return fail(`Unknown name '${name}'${suggest(name, ['time', ...Object.keys(CONSTANTS), ...env.keys()])}`, at);
+  }
+
+  /** `~signs`: a length of that surreal number of frame halves. Octal digits stand for three signs each. */
+  private surreal(text: string, at: Position): number {
+    const packed = text.slice(1);
+    if (!isPackedSigns(packed)) fail(`Surreal literal '${text}' may only contain + - and the digits 0 to 7 after the ~`, at);
+    return this.frame.half * surrealValue(truncateSigns(unpackSigns(packed), this.depth));
+  }
+
+  /** `@digits`: the center of an octree cell of the frame, one octal digit per level. */
+  private address(text: string, at: Position): Vec3 {
+    const digits = text.slice(1);
+    if (!isAddress(digits)) fail(`Address '${text}' may only contain the digits 0 to 7 after the @`, at);
+    return addressPoint(digits.slice(0, this.depth), this.frame);
+  }
+
+  /** (frame :at place :size half body): measures `~` and `@` literals in body from a new cube. */
+  private frameForm(form: List, env: Env, depth: number): Value {
+    const [head, ...rest] = form.items;
+    const usage = "'frame' is written (frame :at [x y z] :size half body)";
+    let center: Vec3 = this.frame.center;
+    let half = this.frame.half;
+    const seen = new Set<string>();
+    let i = 0;
+    for (; i < rest.length && rest[i].kind === 'keyword'; i += 2) {
+      const key = rest[i] as SExpr & { value: string };
+      const valueForm = rest[i + 1];
+      if (key.value !== 'at' && key.value !== 'size') fail(`Unknown parameter ':${key.value}' for 'frame' (valid parameters: :at :size)`, key);
+      if (seen.has(key.value)) fail(`Duplicate parameter ':${key.value}'`, key);
+      seen.add(key.value);
+      if (!valueForm || valueForm.kind === 'keyword') fail(`Expected value for parameter ':${key.value}'`, key);
+      const v = this.evaluate(valueForm, env, depth + 1);
+      if (key.value === 'at') {
+        if (v.kind !== 'vector' || !v.value.every((c) => typeof c === 'number')) {
+          fail("Parameter ':at' must be a constant place like @35 or [x y z]", valueForm);
+        }
+        center = v.value as Vec3;
+      } else {
+        if (v.kind !== 'number' || typeof v.value !== 'number' || !(v.value > 0)) {
+          fail("Parameter ':size' must be a constant number greater than 0", valueForm);
+        }
+        half = v.value;
+      }
+    }
+    const body = rest[i];
+    if (!body || rest.length > i + 1) fail(usage, rest[i + 1] ?? head);
+    const outer = this.frame;
+    this.frame = { center, half };
+    try {
+      return this.evaluate(body, env, depth + 1);
+    } finally {
+      this.frame = outer;
+    }
   }
 
   private number(form: SExpr, env: Env, depth: number): Expr {
@@ -206,10 +282,36 @@ class Expander {
       return node;
     }
     const v = this.evaluate(form, env, depth);
-    const value = v.kind === 'self' ? undefined : v.value;
+    let value = v.kind === 'self' ? undefined : v.value;
+    if (spec.unit === 'point' && v.kind === 'vector' && form.kind === 'list') {
+      // In a place written [x y z], a bare ~ literal is measured from the frame's center on its axis,
+      // so a point can sit exactly on a symmetry plane: [~ ~-+ ~] is straight below the center.
+      value = (value as Expr[]).map((c, a) => {
+        const item = form.items[a];
+        const isLiteral = item?.kind === 'symbol' && item.value.startsWith('~');
+        return isLiteral && typeof c === 'number' ? c + this.frame.center[a] : c;
+      });
+    }
     const problem = checkValue(spec, value);
     if (problem) fail(`Parameter ':${name}' ${problem}`, form);
     return value;
+  }
+
+  /**
+   * camera :fill f keeps the direction of :position and picks the distance at
+   * which the current frame's cube fills that fraction of the picture height.
+   * The camera still looks at the origin, so this is meant for frames centered there.
+   */
+  private fitCamera(params: Record<string, any>, at: Position): void {
+    const position = (params.position ?? NODE_SPECS.camera.params.position.default) as Expr[];
+    if (!position.every((c) => typeof c === 'number')) fail("camera :fill needs a :position that does not depend on 'time'", at);
+    const fov = (params.fov ?? NODE_SPECS.camera.params.fov.default) as Expr;
+    if (typeof fov !== 'number') fail("camera :fill needs a :fov that does not depend on 'time'", at);
+    const focal = 1 / Math.tan((fov * Math.PI) / 360);
+    // The picture spans v in [-0.5, 0.5], so the visible half height at distance d is 0.5 d / focal.
+    const distance = (2 * this.frame.half * focal) / params.fill;
+    const length = Math.hypot(...(position as number[]));
+    params.position = (position as number[]).map((c) => (c / length) * distance);
   }
 
   private nodeForm(type: string, form: List, env: Env, depth: number): ASTNode {
@@ -245,6 +347,7 @@ class Expander {
       fallback: undefined,
       errorEstimate: undefined,
     };
+    if (type === 'camera' && params.fill !== undefined) this.fitCamera(params, head);
     const problem = checkStructure(node);
     if (problem) {
       fail(problem.message, problem.childIndex === undefined ? head : headPosition(childForms[problem.childIndex]));
@@ -258,9 +361,9 @@ function isDefine(form: SExpr): form is List {
 }
 
 /** Parses, expands and validates a program. Every problem is a ParseError with a line and column. */
-export function parseGFL(input: string): ASTNode {
+export function parseGFL(input: string, options: ParseOptions = {}): ASTNode {
   const forms = readForms(input);
-  const expander = new Expander();
+  const expander = new Expander(options);
   let env: Env = new Map();
   const functions: { func: Func; at: Position }[] = [];
 
