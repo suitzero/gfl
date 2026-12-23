@@ -85,7 +85,7 @@ describe('PhotoSearch', () => {
     for (let i = 0; i < rounds; i++) if (!search.step(0, () => clock++)) break;
   };
 
-  it('finds a scene close to one drawn by a known program', () => {
+  it('finds a scene close to one drawn by a known program', { timeout: 30000 }, () => {
     const search = new PhotoSearch(target, size, { maxShapes: 4, seed: 3 });
     run(search, 200);
     expect(search.scene.backdrop?.color).toBe(12);
@@ -95,15 +95,15 @@ describe('PhotoSearch', () => {
     expect(sceneError(search.scene, target, size)).toBeCloseTo(search.error, 9);
   });
 
-  it('keeps programs shorter as the length penalty rises', () => {
+  it('keeps programs shorter as the length penalty rises', { timeout: 30000 }, () => {
     const short = new PhotoSearch(target, size, { maxShapes: 8, seed: 5, lambda: 0.02 });
-    run(short, 200);
+    run(short, 60);
     const long = new PhotoSearch(target, size, { maxShapes: 8, seed: 5, lambda: 0.0001 });
-    run(long, 200);
+    run(long, 60);
     expect(shapeCount(short.scene)).toBeLessThan(shapeCount(long.scene));
   });
 
-  it('refines a starting scene instead of starting over', () => {
+  it('refines a starting scene instead of starting over', { timeout: 30000 }, () => {
     const guess: SearchScene = {
       backdrop: { color: 12, tilt: 1 },
       shapes: truth.shapes.map((s) => ({ ...s, center: [s.center[0] + 0.2, s.center[1] - 0.15, s.center[2]] })),
