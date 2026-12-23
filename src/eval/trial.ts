@@ -11,9 +11,11 @@ import { renderFrame } from '../gfl/cpuRender';
 import { contactSheet, frameViews, withGrid, type Image } from '../gfl/views';
 import { encodePng } from '../cli/png';
 import { BASE_GUIDE, REP_GUIDES, feedbackText, type FeedbackMode } from './guides';
-import { encodeScene, type Representation } from './scenes';
+import { encodeScene, type Representation, type SceneSpec } from './scenes';
 import { taskById } from './tasks';
 import { countTokens } from './tokens';
+import { judge, verdictText } from '../judge/judge';
+import type { Spec } from '../judge/spec';
 
 /** Checks an agent may run before the trial counts as failed. */
 export const MAX_CHECKS = 5;
@@ -43,6 +45,24 @@ interface Hidden extends TrialConfig {
   initialSource: string;
   targetSource: string;
   promptTokens: { guide: number; scene: number; task: number };
+  /** Set for tasks the judge grades (generated tasks): the spec replaces the hand-written check. */
+  spec?: Spec;
+}
+
+/** What a trial needs to know about its task: a benchmark task or a generated one. */
+export interface TrialTask {
+  id: string;
+  instruction: string;
+  kind: 'edit' | 'match';
+  scene: SceneSpec;
+  solved: SceneSpec;
+  /** Graded by the judge with this spec instead of a hand-written check. */
+  spec?: Spec;
+}
+
+function benchmarkTask(id: string): TrialTask {
+  const t = taskById(id);
+  return { id, instruction: t.instruction, kind: t.kind, scene: t.scene, solved: t.solve(t.scene) };
 }
 
 export const trialId = (c: TrialConfig) => `${c.task}.${c.rep}.${c.mode}${c.seed ? `.${c.seed}` : ''}`;
@@ -60,7 +80,7 @@ function cameraPicture(source: string): Image {
 }
 
 function writeFeedback(dir: string, mode: FeedbackMode, source: string, frameHalf: number): void {
-  if (mode === 'render') writePng(join(dir, 'render.png'), cameraPicture(source));
+  if (mode === 'render' || mode === 'reasons') writePng(join(dir, 'render.png'), cameraPicture(source));
   if (mode === 'views' || mode === 'sheet') {
     writePng(join(dir, 'views.png'), frameViews(parseGFL(source), { center: [0, 0, 0], half: frameHalf }, VIEW));
   }
@@ -71,8 +91,7 @@ export function checkCommand(cli: string, dir: string): string {
   return `node ${cli} eval check ${resolve(dir)}`;
 }
 
-export function taskText(config: TrialConfig, cli: string, dir: string): { text: string; guide: string } {
-  const task = taskById(config.task);
+export function taskText(config: TrialConfig, cli: string, dir: string, task: TrialTask = benchmarkTask(config.task)): { text: string; guide: string } {
   const repGuide = REP_GUIDES[config.rep];
   const guide = [BASE_GUIDE, repGuide].filter(Boolean).join('\n\n');
   const sheet = config.mode === 'sheet' ? `\nSheet command: node ${cli} eval sheet ${resolve(dir)} <n>` : '';
@@ -84,7 +103,7 @@ ${task.instruction}
 
 - Edit only scene.gfl in this folder. Keep its spelling style (the way it writes numbers).
 - To test, run: ${checkCommand(cli, dir)}
-  It prints PASS or FAIL, or the parse error if scene.gfl does not parse. It says nothing else about why.
+  ${config.mode === 'reasons' ? 'It prints PASS, FAIL with a list of what is still wrong, or the parse error if scene.gfl does not parse.' : 'It prints PASS or FAIL, or the parse error if scene.gfl does not parse. It says nothing else about why.'}
 - You have at most ${MAX_CHECKS} checks. Stop as soon as one says PASS, or when no checks are left.
 - Do not run any other command, write scripts, or render anything yourself, and do not open files outside this folder.
 - ${feedbackText(config.mode, task.scene.frameHalf)}${task.kind === 'match' ? '\n- target.png is the picture to match, with the same 8 x 8 grid.' : ''}${sheet}
@@ -96,8 +115,7 @@ ${guide}
   return { text, guide };
 }
 
-export function setupTrial(runDir: string, config: TrialConfig, cli: string): string {
-  const task = taskById(config.task);
+export function setupTrial(runDir: string, config: TrialConfig, cli: string, task: TrialTask = benchmarkTask(config.task)): string {
   const id = trialId(config);
   const dir = join(runDir, id);
   if (existsSync(dir)) throw new Error(`${dir} already exists`);
@@ -105,15 +123,15 @@ export function setupTrial(runDir: string, config: TrialConfig, cli: string): st
   mkdirSync(hiddenDir(dir), { recursive: true });
 
   const initialSource = encodeScene(task.scene, config.rep);
-  const targetSource = encodeScene(task.solve(task.scene), 'decimal');
+  const targetSource = encodeScene(task.solved, 'decimal');
   writeFileSync(join(dir, 'scene.gfl'), `${initialSource}\n`);
-  const { text, guide } = taskText(config, cli, dir);
+  const { text, guide } = taskText(config, cli, dir, task);
   writeFileSync(join(dir, 'TASK.md'), text);
   if (task.kind === 'match') writePng(join(dir, 'target.png'), cameraPicture(targetSource));
   writeFeedback(dir, config.mode, initialSource, task.scene.frameHalf);
 
   const hidden: Hidden = {
-    ...config, id, initialSource, targetSource,
+    ...config, id, initialSource, targetSource, spec: task.spec,
     promptTokens: { guide: countTokens(guide), scene: countTokens(initialSource), task: countTokens(text) },
   };
   writeFileSync(hiddenFile(dir), JSON.stringify(hidden, null, 2));
@@ -136,7 +154,7 @@ export function checkTrial(trialDir: string): string {
   const attempts = readAttempts(trialDir);
   if (attempts.some((a) => a.pass)) return 'PASS (already passed; stop here)';
   if (attempts.length >= MAX_CHECKS) return `No checks left (all ${MAX_CHECKS} used). Stop here.`;
-  const task = taskById(hidden.task);
+  const frameHalf = hidden.spec ? hidden.spec.scale : taskById(hidden.task).scene.frameHalf;
   const source = readFileSync(join(trialDir, 'scene.gfl'), 'utf8');
   const attempt: Attempt = {
     n: attempts.length + 1, at: new Date().toISOString(), pass: false, reasons: [], source, tokens: countTokens(source),
@@ -144,11 +162,22 @@ export function checkTrial(trialDir: string): string {
   let shown: string;
   try {
     const edited = parseGFL(source);
-    const result = task.check(edited, parseGFL(hidden.initialSource), parseGFL(hidden.targetSource));
-    attempt.pass = result.pass;
-    attempt.reasons = result.reasons;
-    writeFeedback(trialDir, hidden.mode, source, task.scene.frameHalf);
-    shown = result.pass ? 'PASS' : 'FAIL';
+    const initial = parseGFL(hidden.initialSource);
+    const target = parseGFL(hidden.targetSource);
+    let explained: string;
+    if (hidden.spec) {
+      const verdict = judge(hidden.spec, edited, { initial, target });
+      attempt.pass = verdict.pass;
+      attempt.reasons = verdict.clauses.filter((c) => !c.pass).map((c) => `${c.clause}: ${c.detail}`);
+      explained = verdictText(verdict);
+    } else {
+      const result = taskById(hidden.task).check(edited, initial, target);
+      attempt.pass = result.pass;
+      attempt.reasons = result.reasons;
+      explained = ['FAIL', ...result.reasons.map((r) => `- ${r}`)].join('\n');
+    }
+    writeFeedback(trialDir, hidden.mode, source, frameHalf);
+    shown = attempt.pass ? 'PASS' : hidden.mode === 'reasons' ? explained : 'FAIL';
   } catch (e) {
     if (!(e instanceof ParseError)) throw e;
     attempt.parseError = `${e.line}:${e.column}: ${e.message}`;

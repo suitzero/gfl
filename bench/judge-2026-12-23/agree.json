@@ -1,0 +1,925 @@
+[
+  {
+    "trial": "ball-on-table.decimal.code",
+    "task": "ball-on-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "ball-on-table.decimal.render",
+    "task": "ball-on-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "ball-on-table.frame-decimal.code",
+    "task": "ball-on-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "ball-on-table.frame-decimal.render",
+    "task": "ball-on-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "ball-on-table.relational.code",
+    "task": "ball-on-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "ball-on-table.relational.render",
+    "task": "ball-on-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "ball-on-table.tree.code",
+    "task": "ball-on-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "ball-on-table.tree.render",
+    "task": "ball-on-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "ball-on-table.tree.sheet",
+    "task": "ball-on-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "balloon-third.decimal.code",
+    "task": "balloon-third",
+    "n": 1,
+    "logged": false,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "balloon-third.decimal.code",
+    "task": "balloon-third",
+    "n": 2,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.250 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.250 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.decimal.code",
+    "task": "balloon-third",
+    "n": 3,
+    "logged": true,
+    "hand": false,
+    "spec": false,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.177 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.177 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.decimal.render",
+    "task": "balloon-third",
+    "n": 2,
+    "logged": true,
+    "hand": false,
+    "spec": false,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.167 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.167 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.frame-decimal.code",
+    "task": "balloon-third",
+    "n": 1,
+    "logged": false,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "balloon-third.frame-decimal.code",
+    "task": "balloon-third",
+    "n": 2,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.260 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.260 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.frame-decimal.code",
+    "task": "balloon-third",
+    "n": 3,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.188 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.188 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.frame-decimal.code",
+    "task": "balloon-third",
+    "n": 4,
+    "logged": true,
+    "hand": false,
+    "spec": false,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.167 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.167 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.frame-decimal.render",
+    "task": "balloon-third",
+    "n": 1,
+    "logged": true,
+    "hand": false,
+    "spec": false,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.167 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.167 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.relational.code",
+    "task": "balloon-third",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "balloon-third.relational.render",
+    "task": "balloon-third",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "balloon-third.tree.code",
+    "task": "balloon-third",
+    "n": 2,
+    "logged": false,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "balloon-third.tree.code",
+    "task": "balloon-third",
+    "n": 3,
+    "logged": false,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "balloon-third.tree.code",
+    "task": "balloon-third",
+    "n": 4,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.260 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.260 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.tree.code",
+    "task": "balloon-third",
+    "n": 5,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.094 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.094 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.tree.render",
+    "task": "balloon-third",
+    "n": 1,
+    "logged": true,
+    "hand": false,
+    "spec": false,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.156 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.156 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "balloon-third.tree.sheet",
+    "task": "balloon-third",
+    "n": 1,
+    "logged": true,
+    "hand": false,
+    "spec": false,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [
+      "(fill balloon 0.29..0.38): balloon fills 0.156 of the picture height"
+    ],
+    "handReasons": [
+      "balloon fills 0.156 of the picture height (want 0.29 to 0.38)"
+    ]
+  },
+  {
+    "trial": "box-on-crate.decimal.code",
+    "task": "box-on-crate",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "box-on-crate.decimal.render",
+    "task": "box-on-crate",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "box-on-crate.frame-decimal.code",
+    "task": "box-on-crate",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "box-on-crate.frame-decimal.render",
+    "task": "box-on-crate",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "box-on-crate.relational.code",
+    "task": "box-on-crate",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "box-on-crate.relational.render",
+    "task": "box-on-crate",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "box-on-crate.tree.code",
+    "task": "box-on-crate",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "box-on-crate.tree.render",
+    "task": "box-on-crate",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "box-on-crate.tree.sheet",
+    "task": "box-on-crate",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-table.decimal.code",
+    "task": "match-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-table.decimal.render",
+    "task": "match-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-table.frame-decimal.code",
+    "task": "match-table",
+    "n": 1,
+    "logged": true,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(looks-like :iou 0.8): overlap with the target below 0.8: blue 0.77"
+    ],
+    "handReasons": [
+      "blue: overlap 0.77 < 0.8"
+    ]
+  },
+  {
+    "trial": "match-table.frame-decimal.render",
+    "task": "match-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-table.relational.code",
+    "task": "match-table",
+    "n": 1,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(looks-like :iou 0.8): overlap with the target below 0.8: brown 0.25, red 0.00, blue 0.13"
+    ],
+    "handReasons": [
+      "brown: overlap 0.25 < 0.8",
+      "red: overlap 0.00 < 0.8",
+      "blue: overlap 0.13 < 0.8"
+    ]
+  },
+  {
+    "trial": "match-table.relational.code",
+    "task": "match-table",
+    "n": 2,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(looks-like :iou 0.8): overlap with the target below 0.8: brown 0.24, red 0.00, blue 0.14"
+    ],
+    "handReasons": [
+      "brown: overlap 0.24 < 0.8",
+      "red: overlap 0.00 < 0.8",
+      "blue: overlap 0.14 < 0.8"
+    ]
+  },
+  {
+    "trial": "match-table.relational.code",
+    "task": "match-table",
+    "n": 3,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-table.relational.render",
+    "task": "match-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-table.tree.code",
+    "task": "match-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-table.tree.render",
+    "task": "match-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-table.tree.sheet",
+    "task": "match-table",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-yard.decimal.code",
+    "task": "match-yard",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-yard.decimal.render",
+    "task": "match-yard",
+    "n": 1,
+    "logged": false,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-yard.decimal.render",
+    "task": "match-yard",
+    "n": 2,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-yard.frame-decimal.code",
+    "task": "match-yard",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-yard.frame-decimal.render",
+    "task": "match-yard",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-yard.relational.code",
+    "task": "match-yard",
+    "n": 1,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(looks-like :iou 0.8): overlap with the target below 0.8: light-gray 0.71, dark-blue 0.25, orange 0.00, pink 0.00"
+    ],
+    "handReasons": [
+      "light-gray: overlap 0.71 < 0.8",
+      "dark-blue: overlap 0.25 < 0.8",
+      "orange: overlap 0.00 < 0.8",
+      "pink: overlap 0.00 < 0.8"
+    ]
+  },
+  {
+    "trial": "match-yard.relational.code",
+    "task": "match-yard",
+    "n": 2,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(looks-like :iou 0.8): overlap with the target below 0.8: light-gray 0.74, dark-blue 0.27, orange 0.00, pink 0.00"
+    ],
+    "handReasons": [
+      "light-gray: overlap 0.74 < 0.8",
+      "dark-blue: overlap 0.27 < 0.8",
+      "orange: overlap 0.00 < 0.8",
+      "pink: overlap 0.00 < 0.8"
+    ]
+  },
+  {
+    "trial": "match-yard.relational.code",
+    "task": "match-yard",
+    "n": 3,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(looks-like :iou 0.8): overlap with the target below 0.8: light-gray 0.75, dark-blue 0.27, orange 0.00, pink 0.00"
+    ],
+    "handReasons": [
+      "light-gray: overlap 0.75 < 0.8",
+      "dark-blue: overlap 0.27 < 0.8",
+      "orange: overlap 0.00 < 0.8",
+      "pink: overlap 0.00 < 0.8"
+    ]
+  },
+  {
+    "trial": "match-yard.relational.code",
+    "task": "match-yard",
+    "n": 4,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(looks-like :iou 0.8): overlap with the target below 0.8: light-gray 0.71, dark-blue 0.27, orange 0.02, pink 0.00"
+    ],
+    "handReasons": [
+      "light-gray: overlap 0.71 < 0.8",
+      "dark-blue: overlap 0.27 < 0.8",
+      "orange: overlap 0.02 < 0.8",
+      "pink: overlap 0.00 < 0.8"
+    ]
+  },
+  {
+    "trial": "match-yard.relational.code",
+    "task": "match-yard",
+    "n": 5,
+    "logged": false,
+    "hand": false,
+    "spec": false,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [
+      "(looks-like :iou 0.8): overlap with the target below 0.8: light-gray 0.74, dark-blue 0.27, orange 0.02, pink 0.00"
+    ],
+    "handReasons": [
+      "light-gray: overlap 0.74 < 0.8",
+      "dark-blue: overlap 0.27 < 0.8",
+      "orange: overlap 0.02 < 0.8",
+      "pink: overlap 0.00 < 0.8"
+    ]
+  },
+  {
+    "trial": "match-yard.relational.render",
+    "task": "match-yard",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-yard.tree.code",
+    "task": "match-yard",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-yard.tree.render",
+    "task": "match-yard",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "match-yard.tree.sheet",
+    "task": "match-yard",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "nudge-left.decimal.code",
+    "task": "nudge-left",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "nudge-left.decimal.render",
+    "task": "nudge-left",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "nudge-left.frame-decimal.code",
+    "task": "nudge-left",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": true,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "nudge-left.frame-decimal.render",
+    "task": "nudge-left",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "nudge-left.relational.code",
+    "task": "nudge-left",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "nudge-left.relational.render",
+    "task": "nudge-left",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "nudge-left.tree.code",
+    "task": "nudge-left",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "nudge-left.tree.render",
+    "task": "nudge-left",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": false,
+    "specReasons": [],
+    "handReasons": []
+  },
+  {
+    "trial": "nudge-left.tree.sheet",
+    "task": "nudge-left",
+    "n": 1,
+    "logged": true,
+    "hand": true,
+    "spec": true,
+    "fromTarget": false,
+    "picture": true,
+    "specReasons": [],
+    "handReasons": []
+  }
+]

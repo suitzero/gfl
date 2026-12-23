@@ -1,0 +1,62 @@
+{
+  "task": "gen-11-12",
+  "rep": "decimal",
+  "mode": "reasons",
+  "id": "gen-11-12.decimal.reasons",
+  "initialSource": "(scene\n  (camera :position [4.297 2.453 7.2] :fov 54)\n  (material :color \"dark-green\" (plane :offset 1.8))\n  (material :color \"red\" (translate :offset [-1.652 -1.41 -1.473] (box :size [0.859 0.39 0.496])))\n  (material :color \"pink\" (sphere :radius 0.505 :center [0.692 -1.295 0.166]))\n  (material :color \"orange\" (translate :offset [-0.675 -1.35 2.379] (box :size [1.008 0.45 0.987])))\n  (material :color \"dark-gray\" (sphere :radius 0.426 :center [-0.544 0.925 -0.957])))",
+  "targetSource": "(scene\n  (camera :position [4.297 2.453 7.2] :fov 54)\n  (material :color \"dark-green\" (plane :offset 1.8))\n  (material :color \"red\" (translate :offset [-0.853 -1.41 -1.95] (box :size [0.859 0.39 0.496])))\n  (material :color \"pink\" (sphere :radius 0.505 :center [-0.675 -0.395 2.379]))\n  (material :color \"orange\" (translate :offset [-0.675 -1.35 2.379] (box :size [1.008 0.45 0.987])))\n  (material :color \"dark-gray\" (sphere :radius 0.426 :center [-0.544 0.925 -0.957])))",
+  "spec": {
+    "objects": {
+      "red-box": "red",
+      "pink-ball": "pink",
+      "orange-box": "orange",
+      "dark-gray-ball": "dark-gray"
+    },
+    "floor": "dark-green",
+    "scale": 3,
+    "clauses": [
+      {
+        "kind": "screen-move",
+        "item": "red-box",
+        "dx": [
+          0.02,
+          0.15
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "red-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "red-box",
+        "what": "size"
+      },
+      {
+        "kind": "rests-on",
+        "item": "pink-ball",
+        "support": "orange-box"
+      },
+      {
+        "kind": "over",
+        "item": "pink-ball",
+        "support": "orange-box",
+        "within": 0.75
+      },
+      {
+        "kind": "keep",
+        "item": "pink-ball",
+        "what": "size"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 172,
+    "scene": 179,
+    "task": 479
+  }
+}

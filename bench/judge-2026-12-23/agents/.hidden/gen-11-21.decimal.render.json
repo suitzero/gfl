@@ -1,0 +1,37 @@
+{
+  "task": "gen-11-21",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-11-21.decimal.render",
+  "initialSource": "(scene\n  (camera :position [3.234 2.999 9.674] :fov 54)\n  (material :color \"lavender\" (plane :offset 2.4))\n  (material :color \"red\" (translate :offset [2.462 -1.908 0.194] (box :size [0.609 0.492 1.118])))\n  (material :color \"peach\" (sphere :radius 0.594 :center [0.384 -1.806 1.892]))\n  (material :color \"green\" (sphere :radius 0.67 :center [-1.994 -1.73 -1.968]))\n  (material :color \"brown\" (sphere :radius 0.337 :center [-1.114 1.259 1.711])))",
+  "targetSource": "(scene\n  (camera :position [3.234 2.999 9.674] :fov 54)\n  (material :color \"lavender\" (plane :offset 2.4))\n  (material :color \"red\" (translate :offset [2.462 -1.908 0.194] (box :size [0.609 0.492 1.118])))\n  (material :color \"peach\" (sphere :radius 0.594 :center [-1.854 -1.806 2.189]))\n  (material :color \"green\" (sphere :radius 0.67 :center [-1.994 -1.73 -1.968]))\n  (material :color \"brown\" (sphere :radius 0.337 :center [-1.114 1.259 1.711])))",
+  "spec": {
+    "objects": {
+      "red-box": "red",
+      "peach-ball": "peach",
+      "green-ball": "green",
+      "brown-ball": "brown"
+    },
+    "floor": "lavender",
+    "scale": 4,
+    "clauses": [
+      {
+        "kind": "looks-like",
+        "iou": 0.8
+      },
+      {
+        "kind": "rests-on",
+        "item": "peach-ball",
+        "support": "floor"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 172,
+    "scene": 166,
+    "task": 448
+  }
+}

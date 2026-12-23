@@ -1,0 +1,59 @@
+{
+  "task": "gen-11-14",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-11-14.decimal.render",
+  "initialSource": "(scene\n  (camera :position [2.047 2.001 4.397] :fov 54)\n  (material :color \"dark-gray\" (plane :offset 1.2))\n  (material :color \"dark-green\" (translate :offset [-1.554 -0.916 1.581] (box :size [0.428 0.284 0.585])))\n  (material :color \"yellow\" (translate :offset [-0.267 -0.878 -0.175] (box :size [0.373 0.322 0.54])))\n  (material :color \"blue\" (translate :offset [1.587 -0.769 -1.179] (box :size [0.676 0.431 0.401])))\n  (material :color \"red\" (sphere :radius 0.298 :center [-0.178 0.859 -0.591])))",
+  "targetSource": "(scene\n  (camera :position [2.047 2.001 4.397] :fov 54)\n  (material :color \"dark-gray\" (plane :offset 1.2))\n  (material :color \"dark-green\" (translate :offset [-1.191 -0.916 1.412] (box :size [0.428 0.284 0.585])))\n  (material :color \"yellow\" (translate :offset [-0.267 -0.878 -0.175] (box :size [0.373 0.322 0.54])))\n  (material :color \"blue\" (translate :offset [1.587 -0.769 -1.179] (box :size [0.676 0.431 0.401])))\n  (material :color \"red\" (sphere :radius 0.711 :center [-0.178 0.859 -0.591])))",
+  "spec": {
+    "objects": {
+      "dark-green-box": "dark-green",
+      "yellow-box": "yellow",
+      "blue-box": "blue",
+      "red-ball": "red"
+    },
+    "floor": "dark-gray",
+    "scale": 2,
+    "clauses": [
+      {
+        "kind": "keep",
+        "item": "red-ball",
+        "what": "place"
+      },
+      {
+        "kind": "fill",
+        "item": "red-ball",
+        "range": [
+          0.218,
+          0.285
+        ]
+      },
+      {
+        "kind": "screen-move",
+        "item": "dark-green-box",
+        "dx": [
+          0.02,
+          0.15
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "dark-green-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "dark-green-box",
+        "what": "size"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 172,
+    "scene": 190,
+    "task": 446
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "task": "gen-11-27",
+  "rep": "decimal",
+  "mode": "render",
+  "id": "gen-11-27.decimal.render",
+  "initialSource": "(scene\n  (camera :position [-5.311 2.342 6.494] :fov 52)\n  (material :color \"dark-gray\" (plane :offset 1.8))\n  (material :color \"red\" (translate :offset [1.796 -1.042 -0.348] (box :size [0.458 0.758 1.021])))\n  (material :color \"lavender\" (translate :offset [-1.076 -1.092 -0.459] (box :size [0.492 0.708 0.48])))\n  (material :color \"dark-green\" (translate :offset [-1.49 -1.121 1.628] (box :size [0.618 0.679 1.014])))\n  (material :color \"brown\" (sphere :radius 0.42 :center [0.59 -1.38 1.603]))\n  (material :color \"yellow\" (translate :offset [-0.786 -1.184 -2.35] (box :size [0.604 0.616 0.465])))\n  (material :color \"orange\" (sphere :radius 0.367 :center [-0.591 0.925 1.393])))",
+  "targetSource": "(scene\n  (camera :position [-5.311 2.342 6.494] :fov 52)\n  (material :color \"dark-gray\" (plane :offset 1.8))\n  (material :color \"red\" (translate :offset [2.423 -1.042 0.165] (box :size [0.458 0.758 1.021])))\n  (material :color \"lavender\" (translate :offset [-1.076 -1.092 -0.459] (box :size [0.492 0.708 0.48])))\n  (material :color \"dark-green\" (translate :offset [-1.49 -1.121 1.628] (box :size [0.618 0.679 1.014])))\n  (material :color \"brown\" (sphere :radius 0.42 :center [0.59 -1.38 1.603]))\n  (material :color \"yellow\" (translate :offset [-0.786 -1.184 -2.35] (box :size [0.604 0.616 0.465])))\n  (material :color \"orange\" (sphere :radius 0.865 :center [-0.591 0.925 1.393])))",
+  "spec": {
+    "objects": {
+      "red-box": "red",
+      "lavender-box": "lavender",
+      "dark-green-box": "dark-green",
+      "brown-ball": "brown",
+      "yellow-box": "yellow",
+      "orange-ball": "orange"
+    },
+    "floor": "dark-gray",
+    "scale": 3,
+    "clauses": [
+      {
+        "kind": "keep",
+        "item": "orange-ball",
+        "what": "place"
+      },
+      {
+        "kind": "fill",
+        "item": "orange-ball",
+        "range": [
+          0.218,
+          0.285
+        ]
+      },
+      {
+        "kind": "screen-move",
+        "item": "red-box",
+        "dx": [
+          0.02,
+          0.15
+        ]
+      },
+      {
+        "kind": "rests-on",
+        "item": "red-box",
+        "support": "floor"
+      },
+      {
+        "kind": "keep",
+        "item": "red-box",
+        "what": "size"
+      },
+      {
+        "kind": "keep-rest"
+      }
+    ]
+  },
+  "promptTokens": {
+    "guide": 172,
+    "scene": 259,
+    "task": 445
+  }
+}

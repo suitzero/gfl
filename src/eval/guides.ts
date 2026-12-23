@@ -35,8 +35,8 @@ export const REP_GUIDES: Record<Representation, string> = {
 - (fill fraction item) scales the item about its center so that its height takes that fraction of the picture height, seen from the camera. The camera must come before it in the scene. Example: (fill 0.5 (material :color "red" (sphere :radius 1 :center [0 0 0]))).`,
 };
 
-export type FeedbackMode = 'code' | 'render' | 'views' | 'sheet';
-export const FEEDBACK_MODES: FeedbackMode[] = ['code', 'render', 'views', 'sheet'];
+export type FeedbackMode = 'code' | 'render' | 'views' | 'sheet' | 'reasons';
+export const FEEDBACK_MODES: FeedbackMode[] = ['code', 'render', 'views', 'sheet', 'reasons'];
 
 export function feedbackText(mode: FeedbackMode, frameHalf: number): string {
   const render = 'render.png is the camera picture of scene.gfl with an 8 x 8 grid (columns and rows numbered 0 to 7).';
@@ -49,6 +49,9 @@ export function feedbackText(mode: FeedbackMode, frameHalf: number): string {
       return 'You get no pictures of your scene: only the check result.';
     case 'render':
       return `${render} It is there now and is redrawn every time you run the check.`;
+    case 'reasons':
+      return `${render} It is there now and is redrawn every time you run the check. When the check says FAIL, it also `
+        + 'lists what is still wrong, one line per unmet requirement, with what it measured.';
     case 'views':
       return `${views} It is there now and is redrawn every time you run the check.`;
     case 'sheet':
