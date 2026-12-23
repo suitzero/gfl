@@ -2,6 +2,12 @@
 
 GFL (Geometric Function Language) is a budget-aware SDF scene language designed with anytime refinement. This repository contains the GFL web app, a working visual research demo engineered to make specific relationships in computational representation visible.
 
+## Playground
+
+**[suitzero.github.io/gfl/playground.html](https://suitzero.github.io/gfl/playground.html)** teaches the language by example: pick a lesson on the left, edit the GFL code in the middle, and the render on the right follows as you type. The 19 lessons go from a single sphere through transforms, CSG, repetition, `define`/`let`, functions, `time` animation and level-of-detail budgets. The page draws the compiled GLSL with WebGL 2 and falls back to the CPU reference interpreter where WebGL 2 is missing; tabs show the node reference and the generated shader. The source is in `src/playground/`.
+
+The research demo described below is at [suitzero.github.io/gfl/](https://suitzero.github.io/gfl/). Both pages are rebuilt and published to the `gh-pages` branch on every push to `main` (`.github/workflows/pages.yml`).
+
 ## The Core Idea
 
 The demo does not aim for architectural completeness. Instead, it optimizes for illustrating three key relationships:

@@ -1,0 +1,51 @@
+name: Deploy to GitHub Pages
+
+# Builds the web app (research demo + playground) from main and publishes it
+# to the gh-pages branch, which GitHub Pages serves at https://suitzero.github.io/gfl/.
+# Files already on gh-pages that this build does not produce are left in place.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish to gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin gh-pages
+          git worktree add --detach pages FETCH_HEAD
+          cp -R dist/. pages/
+          cd pages
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to publish."
+            exit 0
+          fi
+          git commit -m "Deploy ${GITHUB_SHA::7} from main"
+          git push origin HEAD:gh-pages
