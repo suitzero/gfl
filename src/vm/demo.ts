@@ -112,14 +112,32 @@ function start(): void {
     }).join('');
   };
 
+  // Rows are built once and then only their text changes, so a button is
+  // never replaced between the press and the release of a click.
+  const list = $('workers-list');
+  list.innerHTML = '';
+  const rows = new Map<number, { row: HTMLElement; state: HTMLElement; done: HTMLElement; buttons: HTMLElement }>();
   const drawWorkers = () => {
-    const list = $('workers-list');
-    list.innerHTML = current.workerStates().map((w) => `
-      <div class="worker ${w.state}">
-        <i style="background:${workerColor(w.id)}"></i>
-        <b>#${w.id}</b><span>${w.state}</span><span class="dim">${w.done} grains</span>
-        ${w.state === 'dead' ? '' : `<button data-act="crash" data-id="${w.id}">Crash</button><button data-act="lie" data-id="${w.id}">Lie</button><button data-act="slow" data-id="${w.id}">Slow</button>`}
-      </div>`).join('');
+    const finished = current.stats.doneAt === current.stats.doneAt;
+    for (const w of current.workerStates()) {
+      let r = rows.get(w.id);
+      if (!r) {
+        const row = document.createElement('div');
+        row.className = 'worker';
+        row.innerHTML = `<i style="background:${workerColor(w.id)}"></i><b>#${w.id}</b><span class="state"></span>`
+          + `<span class="dim done"></span><span class="buttons"><button data-act="crash" data-id="${w.id}">Crash</button>`
+          + `<button data-act="lie" data-id="${w.id}">Lie</button><button data-act="slow" data-id="${w.id}">Slow</button></span>`;
+        list.append(row);
+        r = { row, state: row.querySelector('.state')!, done: row.querySelector('.done')!, buttons: row.querySelector('.buttons')! };
+        rows.set(w.id, r);
+      }
+      const state = finished && w.state !== 'dead' ? 'finished' : w.state;
+      if (r.state.textContent !== state) r.state.textContent = state;
+      const done = `${w.done} grains`;
+      if (r.done.textContent !== done) r.done.textContent = done;
+      r.row.classList.toggle('dead', w.state === 'dead');
+      if ((w.state === 'dead' || finished) && r.buttons.isConnected) r.buttons.remove();
+    }
   };
 
   current.on((e: VMEvent) => {
