@@ -15,6 +15,7 @@ import { evalCommand } from '../eval/cli';
 import { judgeCommand } from '../judge/cli';
 import { vmCommand } from '../vm/cli';
 import { mlCommand } from '../tensor/cli';
+import { benchCommand } from '../bench/cli';
 
 const USAGE = `Usage:
   gfl render <scene.gfl> --out <image.png> [--size 64] [--budget N] [--no-maps]
@@ -26,6 +27,7 @@ const USAGE = `Usage:
   gfl judge agree|adversary|loop|tasks|setup ...   (the render judge; gfl judge help)
   gfl vm [<scene.gfl>] [--workers 4] [--crash 1@0.5] ... | gfl vm bench --out <dir>   (the anytime VM; gfl vm help)
   gfl ml tasks|judge|check|adversary|setup|report|bench ...   (ML tasks for the judge; gfl ml help)
+  gfl bench build|run|baseline|export|check|collect|report|estimate ...   (GFL-Spatial benchmark; gfl bench help)
   gfl gen --n <pairs> --out <dir> [--seed 0] [--size 64] [--shard-size 1000]
           [--max-depth ${GENERATE_DEFAULTS.maxDepth}] [--max-nodes ${GENERATE_DEFAULTS.maxNodes}] [--workers <CPU count>]
 
@@ -227,6 +229,7 @@ export async function run(argv: string[], options: Partial<Io> = {}): Promise<nu
     if (command === 'judge') return judgeCommand(args, log, io.cliPath ?? process.argv[1]);
     if (command === 'vm') return await vmCommand(args, log, io.workerFile);
     if (command === 'ml') return await mlCommand(args, log, io.workerFile);
+    if (command === 'bench') return await benchCommand(args, log, io.cliPath ?? process.argv[1]);
     if (command === 'render') render(args, log);
     else if (command === 'compact') compact(args, log);
     else if (command === 'views') views(args, log);
