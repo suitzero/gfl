@@ -1,0 +1,336 @@
+{
+ "bench": "spatial-v1",
+ "tiers": [
+  {
+   "id": "t1",
+   "name": "One edit, in words",
+   "about": "Put an object on a box, slide it across the picture, resize a floating ball to a share of the picture, or bring a hidden object into view.",
+   "n": 15
+  },
+  {
+   "id": "t2",
+   "name": "Three edits, turned boxes, in words",
+   "about": "Four to six objects, some boxes turned. Three edits at once, led by a turn, a stack, a swap or hiding one object behind a box.",
+   "n": 15
+  },
+  {
+   "id": "t3",
+   "name": "Match a picture",
+   "about": "One or two objects moved along the floor. The only statement of the goal is the target picture.",
+   "n": 15
+  },
+  {
+   "id": "t4",
+   "name": "Restage a picture, turned boxes",
+   "about": "Two or three objects moved and turned. The only statement of the goal is the target picture.",
+   "n": 15
+  }
+ ],
+ "entries": [
+  {
+   "model": "Claude Code agent",
+   "setting": "single",
+   "split": "heldout",
+   "baseline": false,
+   "tasks": 60,
+   "errors": 0,
+   "pass": 44,
+   "firstPass": 44,
+   "byTier": {
+    "t1": {
+     "tasks": 15,
+     "pass": 14,
+     "firstPass": 14
+    },
+    "t2": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 15
+    },
+    "t3": {
+     "tasks": 15,
+     "pass": 9,
+     "firstPass": 9
+    },
+    "t4": {
+     "tasks": 15,
+     "pass": 6,
+     "firstPass": 6
+    }
+   },
+   "firstFailures": {
+    "placement": 1,
+    "picture": 15
+   },
+   "failures": {
+    "placement": 1,
+    "picture": 15
+   },
+   "meanAnswers": 1,
+   "inputTokens": 0,
+   "outputTokens": 0
+  },
+  {
+   "model": "blind search with the judge's score",
+   "setting": "single",
+   "split": "heldout",
+   "baseline": true,
+   "tasks": 60,
+   "errors": 0,
+   "pass": 41,
+   "firstPass": 41,
+   "byTier": {
+    "t1": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 15
+    },
+    "t2": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 15
+    },
+    "t3": {
+     "tasks": 15,
+     "pass": 7,
+     "firstPass": 7
+    },
+    "t4": {
+     "tasks": 15,
+     "pass": 4,
+     "firstPass": 4
+    }
+   },
+   "firstFailures": {
+    "picture": 18,
+    "relation": 1
+   },
+   "failures": {
+    "picture": 18,
+    "relation": 1
+   },
+   "meanAnswers": 1,
+   "inputTokens": 0,
+   "outputTokens": 0
+  },
+  {
+   "model": "Claude Code agent",
+   "setting": "feedback",
+   "split": "public",
+   "baseline": false,
+   "tasks": 60,
+   "errors": 0,
+   "pass": 56,
+   "firstPass": 44,
+   "byTier": {
+    "t1": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 14
+    },
+    "t2": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 13
+    },
+    "t3": {
+     "tasks": 15,
+     "pass": 13,
+     "firstPass": 9
+    },
+    "t4": {
+     "tasks": 15,
+     "pass": 13,
+     "firstPass": 8
+    }
+   },
+   "firstFailures": {
+    "placement": 2,
+    "relation": 1,
+    "picture": 13
+   },
+   "failures": {
+    "picture": 4
+   },
+   "meanAnswers": 1.3333333333333333,
+   "inputTokens": 0,
+   "outputTokens": 0
+  },
+  {
+   "model": "Claude Code agent",
+   "setting": "single",
+   "split": "public",
+   "baseline": false,
+   "tasks": 60,
+   "errors": 0,
+   "pass": 49,
+   "firstPass": 49,
+   "byTier": {
+    "t1": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 15
+    },
+    "t2": {
+     "tasks": 15,
+     "pass": 13,
+     "firstPass": 13
+    },
+    "t3": {
+     "tasks": 15,
+     "pass": 11,
+     "firstPass": 11
+    },
+    "t4": {
+     "tasks": 15,
+     "pass": 10,
+     "firstPass": 10
+    }
+   },
+   "firstFailures": {
+    "relation": 1,
+    "placement": 1,
+    "picture": 9
+   },
+   "failures": {
+    "relation": 1,
+    "placement": 1,
+    "picture": 9
+   },
+   "meanAnswers": 1,
+   "inputTokens": 0,
+   "outputTokens": 0
+  },
+  {
+   "model": "reference answer (sanity check)",
+   "setting": "single",
+   "split": "public",
+   "baseline": true,
+   "tasks": 60,
+   "errors": 0,
+   "pass": 60,
+   "firstPass": 60,
+   "byTier": {
+    "t1": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 15
+    },
+    "t2": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 15
+    },
+    "t3": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 15
+    },
+    "t4": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 15
+    }
+   },
+   "firstFailures": {},
+   "failures": {},
+   "meanAnswers": 1,
+   "inputTokens": 0,
+   "outputTokens": 0
+  },
+  {
+   "model": "blind search with the judge's score",
+   "setting": "single",
+   "split": "public",
+   "baseline": true,
+   "tasks": 60,
+   "errors": 0,
+   "pass": 45,
+   "firstPass": 45,
+   "byTier": {
+    "t1": {
+     "tasks": 15,
+     "pass": 15,
+     "firstPass": 15
+    },
+    "t2": {
+     "tasks": 15,
+     "pass": 14,
+     "firstPass": 14
+    },
+    "t3": {
+     "tasks": 15,
+     "pass": 11,
+     "firstPass": 11
+    },
+    "t4": {
+     "tasks": 15,
+     "pass": 5,
+     "firstPass": 5
+    }
+   },
+   "firstFailures": {
+    "relation": 1,
+    "picture": 14
+   },
+   "failures": {
+    "relation": 1,
+    "picture": 14
+   },
+   "meanAnswers": 1,
+   "inputTokens": 0,
+   "outputTokens": 0
+  },
+  {
+   "model": "unchanged scene",
+   "setting": "single",
+   "split": "public",
+   "baseline": true,
+   "tasks": 60,
+   "errors": 0,
+   "pass": 0,
+   "firstPass": 0,
+   "byTier": {
+    "t1": {
+     "tasks": 15,
+     "pass": 0,
+     "firstPass": 0
+    },
+    "t2": {
+     "tasks": 15,
+     "pass": 0,
+     "firstPass": 0
+    },
+    "t3": {
+     "tasks": 15,
+     "pass": 0,
+     "firstPass": 0
+    },
+    "t4": {
+     "tasks": 15,
+     "pass": 0,
+     "firstPass": 0
+    }
+   },
+   "firstFailures": {
+    "occlusion": 1,
+    "relation": 10,
+    "placement": 7,
+    "size": 3,
+    "turn": 9,
+    "picture": 30
+   },
+   "failures": {
+    "occlusion": 1,
+    "relation": 10,
+    "placement": 7,
+    "size": 3,
+    "turn": 9,
+    "picture": 30
+   },
+   "meanAnswers": 1,
+   "inputTokens": 0,
+   "outputTokens": 0
+  }
+ ]
+}

@@ -14,6 +14,10 @@ GFL (Geometric Function Language) is a budget-aware SDF scene language designed 
 
 The older four-panel research layout described below is no longer on the page; its modules are still in the repository. Both pages are rebuilt and published to the `gh-pages` branch on every push to `main` (`.github/workflows/pages.yml`).
 
+## GFL-Spatial: a benchmark for models
+
+**[suitzero.github.io/gfl/bench.html](https://suitzero.github.io/gfl/bench.html)** is a fixed, versioned benchmark built on the render judge: 60 public and 60 held-out scene edits in four tiers (one edit in words; three edits with turned boxes; match a target picture; restage a picture with turned boxes). A model gets the program, the instruction and a picture, returns the edited program, and the judge grades it against a spec, catching answers that only look right. `gfl bench run` calls the Anthropic, OpenAI and Gemini APIs or any OpenAI-compatible server; results say why each failed task failed. First numbers, Claude Code agents with one answer: 49/60 public, 44/60 held-out, with nearly every miss on picture tasks. Write-up: [docs/benchmark.md](docs/benchmark.md).
+
 ## Frame-relative numbers
 
 A plain constant like `:radius 1` means nothing without a reference. GFL can instead say where something is as a path down a tree inside a `frame`: `~+-+` is a surreal number (3/4 of the frame's half size), `@73` is an octree cell. Each extra sign or digit is one more level of precision, every prefix is a valid coarser program, and Conway's simplicity rule picks the shortest literal a picture of a given size can tell apart. The design, the measurements and what is still planned are in [docs/surreal-coordinates.md](docs/surreal-coordinates.md).
