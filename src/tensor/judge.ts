@@ -1,0 +1,215 @@
+/**
+ * The ML judge: grades an answer to an ML task (a GFL tensor program or a NumPy
+ * `solve`) against the task's spec, the same clauses for both stacks.
+ *
+ * | clause | what it catches |
+ * |---|---|
+ * | matches | wrong maths on the example the agent sees |
+ * | held-out | answers fitted to the example (a table of its outputs) |
+ * | sizes | sizes written as numbers instead of the task's dims |
+ * | stable | formulas that are right on paper and overflow or cancel in float32 |
+ * | causal | later positions changing earlier outputs; needs no reference |
+ * | deterministic | GFL: the same bits on 1 and 3 workers and with a worker killed mid-run; NumPy: the same bits with 1 and 4 BLAS threads |
+ */
+import { compile, evaluate, type Values } from './run';
+import { makeInputs, perturbAfter } from './inputs';
+import { runPython, type PyCase } from './python';
+import { runTensorVM, type TensorPort } from './vm';
+import type { MLTask } from './tasks';
+import type { Ins } from './refs';
+
+type Tol = { rtol: number; atol: number };
+export type Clause =
+  | ({ kind: 'matches' } & Tol)
+  | ({ kind: 'held-out'; n: number } & Tol)
+  | ({ kind: 'sizes'; dims: Record<string, number>[] } & Tol)
+  | ({ kind: 'stable'; scale?: Record<string, number>; shift?: Record<string, number> } & Tol)
+  | ({ kind: 'causal'; input: string[] } & Tol)
+  | { kind: 'deterministic'; workers: number[]; crash: boolean };
+
+export interface ClauseResult { kind: Clause['kind']; pass: boolean; error: number; detail: string }
+export interface MLVerdict { pass: boolean; score: number; clauses: ClauseResult[]; ops?: number; lines: number }
+
+export type Answer = { stack: 'gfl'; source: string } | { stack: 'numpy'; file: string; source: string };
+
+export interface JudgeOptions {
+  /** Clause kinds to grade; others are skipped. Default: all of the task's. */
+  only?: Clause['kind'][];
+  /** How to start a VM worker for the GFL determinism clause. */
+  spawn?: (id: number) => TensorPort;
+  /** BLAS threads for the NumPy determinism clause. */
+  threads?: number;
+}
+
+interface Case { label: string; dims: Record<string, number>; inputs: Values }
+type Out = { ok: true; shape: number[]; data: Float32Array } | { ok: false; error: string };
+
+function lineCount(source: string, comment: string): number {
+  return source.split('\n').filter((l) => { const t = l.trim(); return t !== '' && !t.startsWith(comment); }).length;
+}
+
+/** Runs an answer on cases (one thread). Errors are results, not exceptions. */
+function runAnswer(task: MLTask, answer: Answer, cases: Case[], threads = 1): Out[] {
+  if (answer.stack === 'numpy') {
+    const pyCases: PyCase[] = cases.map((c): PyCase => ({ inputs: c.inputs, extra: 'H' in c.dims ? { heads: c.dims.H } : {} }));
+    return runPython(answer.file, pyCases, { threads });
+  }
+  return cases.map((c) => {
+    try {
+      const out = evaluate(compile(answer.source, c.dims), c.inputs)[task.output.name];
+      if (!out) return { ok: false, error: `the program has no output '${task.output.name}'` };
+      return { ok: true, shape: out.shape, data: out.data };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  });
+}
+
+function insOf(v: Values): Ins {
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, { shape: x.shape, data: x.data }]));
+}
+
+/** Largest error over the elements, scaled so 1 is the edge of the tolerance; Infinity if not finite or misshapen. */
+export function compare(out: Out, want: ArrayLike<number>, shape: number[], tol: Tol, rows?: number): { error: number; detail: string } {
+  if (!out.ok) return { error: Infinity, detail: out.error };
+  if (out.shape.length !== shape.length || out.shape.some((n, i) => n !== shape[i])) {
+    return { error: Infinity, detail: `shape [${out.shape.join(' ')}], expected [${shape.join(' ')}]` };
+  }
+  const row = shape.slice(1).reduce((a, b) => a * b, 1);
+  const n = rows === undefined ? want.length : rows * row;
+  let worst = 0, at = -1;
+  for (let i = 0; i < n; i++) {
+    const a = out.data[i], r = want[i];
+    if (!Number.isFinite(a)) return { error: Infinity, detail: `element ${i} is ${a}` };
+    const e = Math.abs(a - r) / (tol.atol + tol.rtol * Math.abs(r));
+    if (e > worst) { worst = e; at = i; }
+  }
+  return { error: worst, detail: worst <= 1 ? `max error ${worst.toFixed(3)} of tolerance` : `element ${at} is ${out.data[at]}, expected ${want[at].toFixed(6)}` };
+}
+
+function sameBits(a: Float32Array, b: Float32Array): number {
+  if (a.length !== b.length) return Infinity;
+  let diff = 0;
+  const ua = new Uint32Array(a.buffer, a.byteOffset, a.length), ub = new Uint32Array(b.buffer, b.byteOffset, b.length);
+  for (let i = 0; i < a.length; i++) if (ua[i] !== ub[i]) diff++;
+  return diff;
+}
+
+/** Grades one answer. */
+export async function judgeML(task: MLTask, answer: Answer, opts: JudgeOptions = {}): Promise<MLVerdict> {
+  const clauses = task.spec.filter((c) => !opts.only || opts.only.includes(c.kind));
+  const outShape = (dims: Record<string, number>) => task.output.shape.map((n) => dims[n]);
+  const results: ClauseResult[] = [];
+  const example: Case = { label: 'example', dims: task.dims, inputs: makeInputs(task, task.dims, 0) };
+
+  // Every case but determinism runs in one batch (one Python process for NumPy).
+  const plan: { clause: Clause; cases: Case[]; want: (c: Case, i: number) => Float64Array | null }[] = [];
+  const ref = (c: Case) => task.reference(insOf(c.inputs), c.dims);
+  for (const clause of clauses) {
+    switch (clause.kind) {
+      case 'matches': plan.push({ clause, cases: [example], want: ref }); break;
+      case 'held-out': plan.push({ clause, cases: Array.from({ length: clause.n }, (_, i) => ({ label: `seed ${i + 1}`, dims: task.dims, inputs: makeInputs(task, task.dims, i + 1) })), want: ref }); break;
+      case 'sizes': plan.push({ clause, cases: clause.dims.map((d, i) => { const dims = { ...task.dims, ...d }; return { label: Object.entries(d).map(([k, v]) => `${k}=${v}`).join(' '), dims, inputs: makeInputs(task, dims, 100 + i) }; }), want: ref }); break;
+      case 'stable': {
+        const inputs: Values = { ...example.inputs };
+        for (const [name, s] of Object.entries(clause.scale ?? {})) inputs[name] = { shape: inputs[name].shape, data: inputs[name].data.map((v) => v * s) };
+        for (const [name, s] of Object.entries(clause.shift ?? {})) inputs[name] = { shape: inputs[name].shape, data: inputs[name].data.map((v) => v + s) };
+        plan.push({ clause, cases: [{ label: 'large inputs', dims: task.dims, inputs }], want: ref });
+        break;
+      }
+      case 'causal': {
+        const cut = Math.floor(task.dims.T / 2) - 1;
+        plan.push({ clause, cases: [example, { label: `positions after ${cut} redrawn`, dims: task.dims, inputs: perturbAfter(task, example.inputs, clause.input, cut, task.dims, 77) }], want: () => null });
+        break;
+      }
+      case 'deterministic': break;
+    }
+  }
+  const all = plan.flatMap((p) => p.cases);
+  const outs = all.length ? runAnswer(task, answer, all) : [];
+  let k = 0;
+  for (const p of plan) {
+    const mine = outs.slice(k, k + p.cases.length);
+    k += p.cases.length;
+    const tol = p.clause as Tol;
+    if (p.clause.kind === 'causal') {
+      const cut = Math.floor(task.dims.T / 2) - 1;
+      const [a, b] = mine;
+      if (!a.ok) { results.push({ kind: 'causal', pass: false, error: Infinity, detail: a.error }); continue; }
+      if (!b.ok) { results.push({ kind: 'causal', pass: false, error: Infinity, detail: b.error }); continue; }
+      const c = compare(b, a.data, outShape(task.dims), tol, cut + 1);
+      results.push({ kind: 'causal', pass: c.error <= 1, error: c.error, detail: c.error <= 1 ? `rows 0..${cut} unchanged when later positions change` : `rows 0..${cut} changed when later positions changed: ${c.detail}` });
+      continue;
+    }
+    const cmps = p.cases.map((c, i) => ({ label: c.label, ...compare(mine[i], p.want(c, i)!, outShape(c.dims), tol) }));
+    const w = cmps.reduce((a, b) => (b.error > a.error ? b : a));
+    const failed = cmps.filter((c) => c.error > 1).length;
+    const detail = `${w.label}: ${w.detail}`;
+    results.push({ kind: p.clause.kind, pass: w.error <= 1, error: w.error, detail: failed ? `${failed} of ${p.cases.length} cases wrong; worst ${detail}` : detail });
+  }
+
+  const det = clauses.find((c): c is Extract<Clause, { kind: 'deterministic' }> => c.kind === 'deterministic');
+  if (det) results.push(await determinism(task, answer, det, opts, example));
+
+  const ops = answer.stack === 'gfl' ? (() => { try { return compile(answer.source).ops; } catch { return undefined; } })() : undefined;
+  const score = results.length ? results.reduce((s, r) => s + (r.pass ? 1 : r.error === Infinity ? 0 : 1 / r.error), 0) / results.length : 0;
+  return {
+    pass: results.every((r) => r.pass),
+    score,
+    clauses: results,
+    ops,
+    lines: lineCount(answer.source, answer.stack === 'gfl' ? ';' : '#'),
+  };
+}
+
+/** Bigger sizes for the determinism runs, so the work splits into many grains (and BLAS uses threads). */
+export function bigDims(dims: Record<string, number>): Record<string, number> {
+  const out = { ...dims };
+  for (const k of ['T', 'D', 'E', 'F', 'V']) if (k in out) out[k] *= 4;
+  if ('H' in out && 'E' in out) out.D = out.H * out.E;
+  return out;
+}
+
+async function determinism(task: MLTask, answer: Answer, clause: Extract<Clause, { kind: 'deterministic' }>, opts: JudgeOptions, example: Case): Promise<ClauseResult> {
+  const dims = bigDims(task.dims);
+  const big: Case = { label: 'big', dims, inputs: makeInputs(task, dims, 200) };
+  if (answer.stack === 'numpy') {
+    const one = runAnswer(task, answer, [example, big], 1);
+    const many = runAnswer(task, answer, [example, big], opts.threads ?? 4);
+    for (const o of [...one, ...many]) if (!o.ok) return { kind: 'deterministic', pass: false, error: Infinity, detail: o.error };
+    const diff = one.reduce((s, o, i) => s + sameBits((o as { data: Float32Array }).data, (many[i] as { data: Float32Array }).data), 0);
+    return { kind: 'deterministic', pass: diff === 0, error: diff ? Infinity : 0, detail: diff ? `${diff} elements differ between 1 and ${opts.threads ?? 4} BLAS threads` : `same bits with 1 and ${opts.threads ?? 4} BLAS threads` };
+  }
+  if (!opts.spawn) return { kind: 'deterministic', pass: false, error: Infinity, detail: 'no way to start VM workers' };
+  let single: Float32Array;
+  try {
+    single = evaluate(compile(answer.source, dims), big.inputs)[task.output.name].data;
+  } catch (e) {
+    return { kind: 'deterministic', pass: false, error: Infinity, detail: (e as Error).message };
+  }
+  const runs: string[] = [];
+  let diff = 0;
+  const configs = clause.workers.map((w) => ({ workers: w, crash: false }));
+  if (clause.crash) configs.push({ workers: Math.max(...clause.workers), crash: true });
+  for (const cfg of configs) {
+    try {
+      const { outputs, stats } = await runTensorVM({
+        source: answer.source, dims, inputs: big.inputs, workers: cfg.workers, spawn: opts.spawn,
+        crash: cfg.crash ? { worker: 0, afterGrains: 2 } : undefined, timeoutMs: 120_000,
+      });
+      const d = sameBits(outputs[task.output.name].data, single);
+      diff += d;
+      runs.push(`${cfg.workers} worker${cfg.workers > 1 ? 's' : ''}${cfg.crash ? ` with one killed (${stats.deaths.length} death, ${stats.restarts} restart)` : ''}: ${d === 0 ? 'same bits' : `${d} elements differ`}`);
+    } catch (e) {
+      return { kind: 'deterministic', pass: false, error: Infinity, detail: `VM run failed: ${(e as Error).message}` };
+    }
+  }
+  return { kind: 'deterministic', pass: diff === 0, error: diff ? Infinity : 0, detail: runs.join('; ') };
+}
+
+/** One line per clause, for people and for agents' feedback. */
+export function formatVerdict(v: MLVerdict): string {
+  const lines = [`${v.pass ? 'PASS' : 'FAIL'}  score ${v.score.toFixed(3)}  ${v.lines} lines${v.ops !== undefined ? `  ${v.ops} ops` : ''}`];
+  for (const c of v.clauses) lines.push(`  ${c.pass ? 'ok  ' : 'FAIL'} ${c.kind}: ${c.detail}`);
+  return lines.join('\n');
+}

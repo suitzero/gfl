@@ -1,0 +1,13 @@
+(dim T 8) (dim D 16) (dim F 32)
+(input x [T D])
+(input w1 [D F])
+(input c1 [F])
+(input w2 [F D])
+(input c2 [D])
+(tensor u [t T] [f F] (+ (sum [k D] (* (x t k) (w1 k f))) (c1 f)))
+(tensor g [t T] [f F]
+  (* 0.5 (u t f)
+     (+ 1 (tanh (* 0.7978845608
+                   (+ (u t f) (* 0.044715 (u t f) (u t f) (u t f))))))))
+(tensor y [t T] [d D] (+ (sum [f F] (* (g t f) (w2 f d))) (c2 d)))
+(output y)

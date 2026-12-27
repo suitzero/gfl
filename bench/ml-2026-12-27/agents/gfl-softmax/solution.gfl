@@ -1,0 +1,7 @@
+(dim T 8) (dim V 24)
+(input x [T V])
+(tensor m [i T] (max [k V] (x i k)))
+(tensor e [i T] [j V] (exp (- (x i j) (m i))))
+(tensor s [i T] (sum [k V] (e i k)))
+(tensor y [i T] [j V] (/ (e i j) (s i)))
+(output y)

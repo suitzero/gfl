@@ -1,0 +1,281 @@
+{
+  "dims": {
+    "T": 32,
+    "D": 64,
+    "H": 2,
+    "E": 32,
+    "F": 128,
+    "V": 96
+  },
+  "ops": 5845184,
+  "singleMs": 266.65036399999997,
+  "cpus": 4,
+  "runs": [
+    {
+      "config": "1 worker",
+      "rep": 0,
+      "ms": 852,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "1 worker",
+      "rep": 1,
+      "ms": 823,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "1 worker",
+      "rep": 2,
+      "ms": 819,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "2 workers",
+      "rep": 0,
+      "ms": 463,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "2 workers",
+      "rep": 1,
+      "ms": 466,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "2 workers",
+      "rep": 2,
+      "ms": 462,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers",
+      "rep": 0,
+      "ms": 342,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers",
+      "rep": 1,
+      "ms": 343,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers",
+      "rep": 2,
+      "ms": 351,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "4 workers",
+      "rep": 0,
+      "ms": 293,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "4 workers",
+      "rep": 1,
+      "ms": 298,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "4 workers",
+      "rep": 2,
+      "ms": 305,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers, one killed",
+      "rep": 0,
+      "ms": 776,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 1,
+      "deathReasons": [
+        "0:silent@490"
+      ],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers, one killed",
+      "rep": 1,
+      "ms": 764,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 1,
+      "deathReasons": [
+        "0:silent@488"
+      ],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers, one killed",
+      "rep": 2,
+      "ms": 759,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 1,
+      "deathReasons": [
+        "0:silent@472"
+      ],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers, one returns 5% wrong, 2 spot checks",
+      "rep": 0,
+      "ms": 366,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 1,
+      "deathReasons": [
+        "1:failed-check@52"
+      ],
+      "redone": 6,
+      "grains": 472
+    },
+    {
+      "config": "3 workers, one returns 5% wrong, 2 spot checks",
+      "rep": 1,
+      "ms": 348,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 1,
+      "deathReasons": [
+        "1:failed-check@34"
+      ],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers, one returns 5% wrong, 2 spot checks",
+      "rep": 2,
+      "ms": 379,
+      "sameBits": true,
+      "wrongElements": 0,
+      "deaths": 1,
+      "deathReasons": [
+        "1:failed-check@82"
+      ],
+      "redone": 50,
+      "grains": 472
+    },
+    {
+      "config": "3 workers, one returns 5% wrong, no spot checks",
+      "rep": 0,
+      "ms": 349,
+      "sameBits": false,
+      "wrongElements": 2976,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers, one returns 5% wrong, no spot checks",
+      "rep": 1,
+      "ms": 350,
+      "sameBits": false,
+      "wrongElements": 2976,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    },
+    {
+      "config": "3 workers, one returns 5% wrong, no spot checks",
+      "rep": 2,
+      "ms": 350,
+      "sameBits": false,
+      "wrongElements": 2976,
+      "deaths": 0,
+      "deathReasons": [],
+      "redone": 0,
+      "grains": 472
+    }
+  ],
+  "numpySplit": [
+    {
+      "n": 16,
+      "elements": 256,
+      "rows": 0,
+      "halves": 0,
+      "k_split": 154
+    },
+    {
+      "n": 64,
+      "elements": 4096,
+      "rows": 3365,
+      "halves": 0,
+      "k_split": 3171
+    },
+    {
+      "n": 256,
+      "elements": 65536,
+      "rows": 59331,
+      "halves": 0,
+      "k_split": 57567
+    }
+  ]
+}

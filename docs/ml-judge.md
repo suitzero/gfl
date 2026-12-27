@@ -1,0 +1,310 @@
+# ML tasks for the judge: tensor fields on the anytime VM
+
+December 2026. Code: `src/tensor/`, command `gfl ml`. Raw data:
+`bench/ml-2026-12-27/`.
+
+## Summary
+
+GFL is meant to be one small stack that runs graphics, ML and distributed
+work alike. Until now it could only say "here is a scene". This adds the
+smallest piece that lets it say "here is a model", a judge that grades ML
+answers the way `gfl judge` grades scene edits, and a first comparison with
+the conventional stack (NumPy) on what an agent pays to use each.
+
+- **Tensor fields: the shader idea applied to arrays.** A GFL scene is a pure
+  function from a point to a distance, evaluated once per pixel. A tensor
+  field is a pure function from indices to a number, evaluated once per
+  element: `(tensor y [i T] [j H] (sum [k D] (* (x i k) (w k j))))`. Six
+  forms, about 20 operations, float32, reductions in a fixed order. That was
+  enough to write everything from a matrix product to a one-block language
+  model with multi-head causal attention (36 lines).
+- **Bit-exact under any split, by construction.** Every element is one
+  evaluation with no shared state, so how elements are split between workers
+  cannot change a bit. On the anytime VM's model (grains on workers that may
+  die), the tiny language model gave the single-thread bits in **18 of 18
+  runs** on 1 to 4 workers, with a worker killed mid-run, and with a worker
+  returning 5% wrong numbers when spot checks were on. NumPy's float32 matrix
+  product changes **59,331 of 65,536** elements (n = 256) when it is computed
+  one row at a time, and 57,567 when the reduction is split in two, which is
+  what batching and tensor parallelism do.
+- **The judge's hole is the same as the picture judge's: the example.** Eight
+  tasks, each graded by clauses: `matches` (the example), `held-out` (fresh
+  inputs), `sizes` (other dims), `stable` (inputs where a correct-on-paper
+  formula overflows or cancels in float32), `causal` (later positions must not
+  change earlier outputs) and `deterministic`. On 24 answers that are wrong by
+  construction, grading by the example alone accepted **15 of 24**; adding
+  fresh inputs, **7 of 24**; the full spec, **0 of 24**, with none of the 8
+  right answers rejected, in both stacks.
+- **Agents did equally well in both stacks.** 16 Claude agent trials (8 tasks,
+  GFL and NumPy): **8 of 8 passed in each**, mean **1.1** checks in GFL against
+  **1.4** in NumPy (the NumPy extra checks came from a refused file write, not
+  from NumPy), **18.9** against **17.6** lines, and **33,700** against
+  **33,300** agent tokens per trial. GFL is new to the agents and needed a
+  1,700-character guide; that cost no passes and no checks. On these tasks it
+  bought nothing either, except the determinism above.
+- **The VM is slower than one thread at this size.** The tiny model at
+  T = 32, D = 64 (5.8 million operations) takes 150 to 270 ms on one thread,
+  820 ms on one VM worker and 300 ms on four: messaging and the chain of 21
+  tensors that wait on each other cost more than the work.
+
+## 1. Tensor fields
+
+```lisp
+(dim T 8) (dim D 16) (dim H 2) (dim E 8)
+(input q [T D]) (input k [T D]) (input v [T D])
+; scores of head h: query i against key j, scaled, later keys masked
+(tensor s [h H] [i T] [j T]
+  (if (<= j i) (/ (sum [c E] (* (q i (+ (* h E) c)) (k j (+ (* h E) c)))) (sqrt E)) (neg inf)))
+(tensor m [h H] [i T] (max [j T] (s h i j)))
+(tensor z [h H] [i T] (sum [j T] (exp (- (s h i j) (m h i)))))
+(define (head j) (floor (/ j E)))
+(tensor y [i T] [j D]
+  (sum [t T] (* (/ (exp (- (s (head j) i t) (m (head j) i))) (z (head j) i)) (v t j))))
+(output y)
+```
+
+| form | meaning |
+|---|---|
+| `(dim T 8)` | a size; the judge rebinds it |
+| `(const eps 1e-5)` | a named number |
+| `(input x [T D])` | an input array |
+| `(define (f a b) e)` | an expression macro; arguments may be array names; its reduction indices are renamed so it cannot capture the caller's |
+| `(tensor y [i T] [j D] e)` | one element of y, as a function of i and j |
+| `(output y)` | the result |
+
+Expressions: element reads with index expressions, `+ - * / pow mod`, `neg exp
+log sqrt tanh abs floor`, `max min`, comparisons, `if` (only the branch taken
+runs), and `sum`, `max`, `min` over a new index. Every result is rounded to
+float32 and reductions run with the reduced index going up. Reading outside an
+array is an error, never a zero. The parser reuses GFL's S-expression reader;
+the interpreter (`src/tensor/run.ts`) compiles each body to closures and
+counts operations. A tensor used by many elements (a row's mean) is written as
+its own tensor, which is what keeps the work from being recomputed per
+element: the same choice a shader author makes with a render pass.
+
+## 2. Tasks and clauses
+
+`src/tensor/tasks.ts`. Inputs are drawn from a seed (normal, weights scaled
+by 1/sqrt(fan in), gains near 1, small biases, token ids); seed 0 at the
+task's own sizes is the example. References are plain float64 loops
+(`src/tensor/refs.ts`) written apart from both answers. An element passes at
+|answer - reference| <= 1e-4 + 1e-4 |reference|.
+
+| task | inputs | extra clauses |
+|---|---|---|
+| matmul | x [T D], w [D H] | |
+| linear-relu | x, w, b | |
+| softmax | x [T V] | stable: entries times 1000 |
+| layernorm | x [T D], g, b | stable: rows shifted by 100 |
+| mlp (GELU) | x, w1, c1, w2, c2 | |
+| attention | q, k, v [T D], H heads | causal; stable: q times 1000 |
+| block | x and 12 weights | causal; stable: wq times 1000 |
+| tiny-lm | token ids, embedding, positions, a block, a final norm | causal |
+
+Every task also has `matches`, `held-out` (3 fresh seeds), `sizes` (2 other
+sets of dims, heads included) and `deterministic`.
+
+| clause | catches |
+|---|---|
+| matches | wrong maths |
+| held-out | a table of the example's outputs |
+| sizes | sizes written as numbers (a sum over 16 terms, a scale of 1/sqrt(8)) |
+| stable | softmax without subtracting the row maximum; variance as mean(x²) − mean(x)² |
+| causal | attention that sees later positions; needs no reference, so it works on tasks nobody solved |
+| deterministic | GFL: the same bits on 1 and 3 VM workers and with one killed, at 4 times the sizes; NumPy: the same bits with 1 and 4 BLAS threads |
+
+The same judge grades NumPy answers: `solve(...)` in a .py file runs in one
+Python process per batch of cases, with float32 arrays passed as exact bytes.
+
+## 3. Wrong answers
+
+`gfl ml adversary`: our answer to each task, the example's outputs hard-coded,
+and 16 mistakes people make (transposed weights, a fixed size, ReLU before the
+bias, a naive softmax, column softmax, one-pass variance, D − 1 variance, ReLU
+for GELU, no causal mask, a fixed attention scale, no final norm), each in GFL
+and NumPy.
+
+| judge | stack | wrong accepted | right rejected |
+|---|---|---|---|
+| example only | GFL | 15/24 | 0/8 |
+| example only | NumPy | 15/24 | 0/8 |
+| example + held-out | GFL | 7/24 | 0/8 |
+| example + held-out | NumPy | 7/24 | 0/8 |
+| full spec | GFL | **0/24** | 0/8 |
+| full spec | NumPy | **0/24** | 0/8 |
+
+Which clause caught what (both stacks the same):
+
+| mistake | caught only by |
+|---|---|
+| hard-coded outputs (8 tasks) | held-out, sizes |
+| fixed size, fixed attention scale (3) | sizes |
+| naive softmax (3), one-pass variance (1) | stable |
+| no causal mask (3) | matches too; causal also fails |
+
+The full table is in `bench/ml-2026-12-27/adversary.json`.
+
+Writing these answers found one thing about NumPy worth knowing: the first
+version of the stable clause scaled attention queries by 100, and the NumPy
+naive softmax passed while the GFL one overflowed. `np.sqrt(e)` returns a
+float64 scalar, which promotes the scores to float64, where exp overflows only
+past 709. NumPy's precision follows its promotion rules, often without anyone
+choosing it. The clause now scales by 1000.
+
+## 4. Determinism on the VM
+
+`src/tensor/vm.ts`, `gfl ml bench`. A grain is a run of elements of one
+tensor (64 here). The supervisor releases a tensor's grains once the arrays
+it reads are complete, sends each finished tensor to every worker, declares a
+worker silent for 400 ms dead and starts a replacement, and recomputes 2
+random elements of every grain itself. A worker caught with a wrong element
+is treated as crashed and every grain it delivered is redone, along with
+every tensor computed from them. Tiny language model at T = 32, D = 64,
+H = 2, E = 32, F = 128, V = 96, 4 vCPUs, worker threads under Bun, 3 runs
+each:
+
+| run | median ms | same bits as one thread | wrong elements |
+|---|---|---|---|
+| one thread, no VM | 150 to 270 | | |
+| 1 worker | 823 | 3/3 | 0 |
+| 2 workers | 463 | 3/3 | 0 |
+| 3 workers | 343 | 3/3 | 0 |
+| 4 workers | 298 | 3/3 | 0 |
+| 3 workers, one killed after 20 grains | 764 | 3/3 | 0 |
+| 3 workers, one returns 5% wrong, 2 spot checks | 366 | 3/3 | 0 |
+| same, no spot checks | 350 | 0/3 | 2,976 each |
+
+The kill costs about the 400 ms timeout. The first version of the redo had a
+bug these runs found: it redid what the liar delivered, but not the other
+grains of a tensor the liar had also worked on, which honest workers had
+computed from its bad values (2,112 and 2,400 wrong elements in two of
+three runs). Answers are now tied to their dispatch, so an answer to a grain
+that was taken back is ignored even when it comes from the same worker.
+
+NumPy on the same machine, float32 matrix product (`gfl ml bench` runs it):
+
+| n | elements | one row at a time | two halves of rows | reduction split in two |
+|---|---|---|---|---|
+| 16 | 256 | 0 | 0 | 154 |
+| 64 | 4,096 | 3,365 | 0 | 3,171 |
+| 256 | 65,536 | 59,331 | 0 | 57,567 |
+
+NumPy (OpenBLAS) gave the same bits with 1, 2 and 4 threads, so it passes its
+`deterministic` clause. What changes bits is how the work is cut: a
+row-at-a-time product goes through a different kernel, and a split reduction
+adds in another order. A serving system that batches requests differently, or
+a model split across machines, meets exactly this. GFL never splits an
+element's reduction, so it never meets it, and pays for that in section 6.
+
+## 5. Agents in both stacks
+
+`gfl ml setup` writes a trial folder per task: TASK.md (the statement, the
+inputs, the example sizes and the check command) and a starting file. GFL
+folders add GUIDE.md (1,739 characters, about 430 tokens: the forms, the
+operations and one example that is not a task) and declare the dims and
+inputs; NumPy folders give the `solve` signature. `gfl ml check` prints PASS
+or FAIL and one line per clause; at most 5 checks. Four Claude Code
+subagents, one stack each, four tasks in a row each.
+
+| stack | trials | passed | first check | mean checks to pass | mean lines | agent tokens per trial |
+|---|---|---|---|---|---|---|
+| GFL | 8 | 8 | 7 | 1.1 | 18.9 | 33,658 |
+| NumPy | 8 | 8 | 5 | 1.4 | 17.6 | 33,343 |
+
+| task | GFL lines | NumPy lines | checks GFL / NumPy |
+|---|---|---|---|
+| matmul | 5 | 5 | 1 / 2 |
+| linear-relu | 6 | 7 | 1 / 2 |
+| softmax | 7 | 7 | 1 / 1 |
+| layernorm | 10 | 10 | 1 / 1 |
+| mlp | 13 | 13 | 1 / 1 |
+| attention | 16 | 20 | 1 / 1 |
+| block | 42 | 38 | 1 / 1 |
+| tiny-lm | 52 | 41 | 2 / 2 |
+
+Lines count the GFL dims and inputs we gave, and the NumPy signature.
+
+- Two NumPy first checks failed on the starting stub, because the agent's
+  first write was refused (it had not read the file) and it ran the check
+  anyway. Not NumPy's fault.
+- **Both tiny-lm trials failed their first check on a task fault.** The
+  statement said "one transformer block as in the block task", and the block
+  task's statement was not in the folder; both agents guessed ReLU, failed, and
+  passed with GELU. The statement now spells the block out. As with the
+  picture judge, the same first-check failure in several agents points at
+  the task.
+- Every answer handled the large inputs without being told how: all
+  subtracted the row maximum and used two-pass variance. The NumPy agent
+  in batch B computed in float64 and used `einsum` instead of BLAS "to keep results
+  bit-identical across thread counts".
+
+## 6. What the numbers say
+
+1. **GFL can express ML now, and agents can write it from a short guide.**
+   The language a model has never seen cost it nothing measurable on these
+   tasks: same passes, same tokens, about the same lines.
+2. **These tasks do not tell the stacks apart.** A strong model writes NumPy
+   attention as easily as GFL attention. "Simpler" will not show up in pass
+   rates on single-function tasks; it shows up where the conventional stack
+   needs more parts. The next tasks have to be those: "run this on three
+   workers that may die and return the same bits", "serve it with dynamic
+   batching and keep the outputs bitwise stable". In NumPy that needs a
+   framework, a scheduler and a numerics policy; in GFL it is the same
+   program.
+3. **Determinism is the one thing GFL already does better.** Bit-exact under
+   any split, crash or lying worker, checked rather than hoped for. That is
+   what reproducible training runs, verifiable inference and cheap
+   unreliable compute need.
+4. **Fresh inputs and other sizes are the cheap clauses that matter.** As
+   `rests-on` closed the picture judge's hole, held-out and sizes close
+   the example's: hard-coding goes from accepted in 8 tasks to 0. The stable
+   clause is the ML version of a physical clause: it encodes knowledge about
+   float32 that an example never shows.
+
+## Limitations
+
+- One trial per task and stack, 8 tasks: a difference of a check or two is
+  noise.
+- The agents run trials in a row and carry what they learn.
+- The VM runs on threads in one machine; no network, no placement by data,
+  no GPU. The tensor interpreter is closures in JavaScript, far from a BLAS.
+- No element's reduction is split between workers, so one long dot product is
+  the smallest unit of work. That is what makes the bits exact and what limits
+  parallelism on big reductions. Splitting them deterministically means a
+  fixed tree order.
+- What GFL tensors lack for ML: functions over tensors (layer norm is written
+  out twice in the block; macros work only inside an expression), reshape and
+  transpose views (heads are index arithmetic with `floor`), integer types, a
+  backward pass, mixed precision, and a compiled backend.
+- The NumPy `deterministic` clause only varies BLAS threads; varying how the
+  answer batches its work would fail most answers (section 4) but needs a
+  task that asks for batching.
+
+## Next
+
+1. Compile tensor fields to GLSL: each tensor is a render pass into a float
+   texture, exactly the shape GFL already compiles. Then the same program runs
+   on the GPU, and the judge checks it against the interpreter bit by bit (or
+   within float tolerance, since GPU float rounding differs).
+2. Tasks where the conventional stack needs more parts: distributed,
+   fault-tolerant and batched versions of the same kernels, graded on the
+   same clauses, to measure what "simpler" saves.
+3. Tensor-level functions and views in the language, so a block is a few
+   lines.
+4. Run `gfl ml adversary` in CI next to the picture judge's.
+
+## Reproduce
+
+```sh
+npm run build:cli
+node dist-cli/gfl.js ml tasks
+node dist-cli/gfl.js ml adversary --out runs/ml-adversary.json
+node dist-cli/gfl.js ml bench --out runs/ml-bench
+node dist-cli/gfl.js ml setup --run runs/ml-agents --stack gfl --cli "node $PWD/dist-cli/gfl.js ml"
+node dist-cli/gfl.js ml setup --run runs/ml-agents --stack numpy --cli "node $PWD/dist-cli/gfl.js ml"
+# give an agent each folder: "read TASK.md and follow it"
+node dist-cli/gfl.js ml report runs/ml-agents
+```
+
+From source without a build: `bun src/tensor/main.ts <command>`. NumPy answers
+need `python3` with NumPy (`GFL_PYTHON` picks another interpreter).

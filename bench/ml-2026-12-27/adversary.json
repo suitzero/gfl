@@ -1,0 +1,810 @@
+[
+  {
+    "task": "matmul",
+    "variant": "answer",
+    "stack": "gfl",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "matmul",
+    "variant": "answer",
+    "stack": "numpy",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "matmul",
+    "variant": "hardcoded",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "matmul",
+    "variant": "hardcoded",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "matmul",
+    "variant": "transposed",
+    "stack": "gfl",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "matmul",
+    "variant": "transposed",
+    "stack": "numpy",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "matmul",
+    "variant": "fixed-size",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "sizes"
+    ]
+  },
+  {
+    "task": "matmul",
+    "variant": "fixed-size",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "sizes"
+    ]
+  },
+  {
+    "task": "linear-relu",
+    "variant": "answer",
+    "stack": "gfl",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "linear-relu",
+    "variant": "answer",
+    "stack": "numpy",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "linear-relu",
+    "variant": "hardcoded",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "linear-relu",
+    "variant": "hardcoded",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "linear-relu",
+    "variant": "relu-before-bias",
+    "stack": "gfl",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "linear-relu",
+    "variant": "relu-before-bias",
+    "stack": "numpy",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "softmax",
+    "variant": "answer",
+    "stack": "gfl",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "softmax",
+    "variant": "answer",
+    "stack": "numpy",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "softmax",
+    "variant": "hardcoded",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "softmax",
+    "variant": "hardcoded",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "softmax",
+    "variant": "naive",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "stable"
+    ]
+  },
+  {
+    "task": "softmax",
+    "variant": "naive",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "stable"
+    ]
+  },
+  {
+    "task": "softmax",
+    "variant": "column",
+    "stack": "gfl",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "softmax",
+    "variant": "column",
+    "stack": "numpy",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "layernorm",
+    "variant": "answer",
+    "stack": "gfl",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "layernorm",
+    "variant": "answer",
+    "stack": "numpy",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "layernorm",
+    "variant": "hardcoded",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "layernorm",
+    "variant": "hardcoded",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "layernorm",
+    "variant": "one-pass",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "stable"
+    ]
+  },
+  {
+    "task": "layernorm",
+    "variant": "one-pass",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "stable"
+    ]
+  },
+  {
+    "task": "layernorm",
+    "variant": "unbiased",
+    "stack": "gfl",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "layernorm",
+    "variant": "unbiased",
+    "stack": "numpy",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "mlp",
+    "variant": "answer",
+    "stack": "gfl",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "mlp",
+    "variant": "answer",
+    "stack": "numpy",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "mlp",
+    "variant": "hardcoded",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "mlp",
+    "variant": "hardcoded",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "mlp",
+    "variant": "relu",
+    "stack": "gfl",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "mlp",
+    "variant": "relu",
+    "stack": "numpy",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "attention",
+    "variant": "answer",
+    "stack": "gfl",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "attention",
+    "variant": "answer",
+    "stack": "numpy",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "attention",
+    "variant": "hardcoded",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "attention",
+    "variant": "hardcoded",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "attention",
+    "variant": "no-mask",
+    "stack": "gfl",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "causal",
+      "stable"
+    ]
+  },
+  {
+    "task": "attention",
+    "variant": "no-mask",
+    "stack": "numpy",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "causal",
+      "stable"
+    ]
+  },
+  {
+    "task": "attention",
+    "variant": "naive-softmax",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "stable"
+    ]
+  },
+  {
+    "task": "attention",
+    "variant": "naive-softmax",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "stable"
+    ]
+  },
+  {
+    "task": "attention",
+    "variant": "fixed-scale",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "sizes"
+    ]
+  },
+  {
+    "task": "attention",
+    "variant": "fixed-scale",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "sizes"
+    ]
+  },
+  {
+    "task": "block",
+    "variant": "answer",
+    "stack": "gfl",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "block",
+    "variant": "answer",
+    "stack": "numpy",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "block",
+    "variant": "hardcoded",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "block",
+    "variant": "hardcoded",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes",
+      "stable"
+    ]
+  },
+  {
+    "task": "block",
+    "variant": "no-mask",
+    "stack": "gfl",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "causal",
+      "stable"
+    ]
+  },
+  {
+    "task": "block",
+    "variant": "no-mask",
+    "stack": "numpy",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "causal",
+      "stable"
+    ]
+  },
+  {
+    "task": "block",
+    "variant": "naive-softmax",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "stable"
+    ]
+  },
+  {
+    "task": "block",
+    "variant": "naive-softmax",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "stable"
+    ]
+  },
+  {
+    "task": "block",
+    "variant": "fixed-scale",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "sizes"
+    ]
+  },
+  {
+    "task": "block",
+    "variant": "fixed-scale",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": true,
+    "full": false,
+    "failed": [
+      "sizes"
+    ]
+  },
+  {
+    "task": "tiny-lm",
+    "variant": "answer",
+    "stack": "gfl",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "tiny-lm",
+    "variant": "answer",
+    "stack": "numpy",
+    "right": true,
+    "example": true,
+    "heldOut": true,
+    "full": true,
+    "failed": []
+  },
+  {
+    "task": "tiny-lm",
+    "variant": "hardcoded",
+    "stack": "gfl",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "tiny-lm",
+    "variant": "hardcoded",
+    "stack": "numpy",
+    "right": false,
+    "example": true,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "tiny-lm",
+    "variant": "no-mask",
+    "stack": "gfl",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "causal"
+    ]
+  },
+  {
+    "task": "tiny-lm",
+    "variant": "no-mask",
+    "stack": "numpy",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes",
+      "causal"
+    ]
+  },
+  {
+    "task": "tiny-lm",
+    "variant": "no-final-norm",
+    "stack": "gfl",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes"
+    ]
+  },
+  {
+    "task": "tiny-lm",
+    "variant": "no-final-norm",
+    "stack": "numpy",
+    "right": false,
+    "example": false,
+    "heldOut": false,
+    "full": false,
+    "failed": [
+      "matches",
+      "held-out",
+      "sizes"
+    ]
+  }
+]

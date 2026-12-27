@@ -1,0 +1,53 @@
+(dim T 8) (dim D 16) (dim H 2) (dim E 8) (dim F 32)
+(input x [T D])
+(input g1 [D])
+(input b1 [D])
+(input wq [D D])
+(input wk [D D])
+(input wv [D D])
+(input wo [D D])
+(input g2 [D])
+(input b2 [D])
+(input w1 [D F])
+(input c1 [F])
+(input w2 [F D])
+(input c2 [D])
+(const eps 1e-5)
+
+; layernorm 1
+(tensor mu1 [t T] (/ (sum [d D] (x t d)) D))
+(tensor var1 [t T] (/ (sum [d D] (* (- (x t d) (mu1 t)) (- (x t d) (mu1 t)))) D))
+(tensor rs1 [t T] (/ 1 (sqrt (+ (var1 t) eps))))
+(tensor a [t T] [d D] (+ (* (- (x t d) (mu1 t)) (rs1 t) (g1 d)) (b1 d)))
+
+; projections
+(tensor q [t T] [d D] (sum [k D] (* (a t k) (wq k d))))
+(tensor kk [t T] [d D] (sum [k D] (* (a t k) (wk k d))))
+(tensor v [t T] [d D] (sum [k D] (* (a t k) (wv k d))))
+
+; scores [t h s]
+(tensor sc [t T] [h H] [s T]
+  (/ (sum [c E] (* (q t (+ (* h E) c)) (kk s (+ (* h E) c)))) (sqrt E)))
+(tensor m [t T] [h H] (max [s T] (if (<= s t) (sc t h s) (neg inf))))
+(tensor p [t T] [h H] [s T] (if (<= s t) (exp (- (sc t h s) (m t h))) 0))
+(tensor z [t T] [h H] (sum [s T] (p t h s)))
+(tensor att [t T] [d D]
+  (/ (sum [s T] (* (p t (floor (/ d E)) s) (v s d)))
+     (z t (floor (/ d E)))))
+
+(tensor h1 [t T] [d D] (+ (x t d) (sum [k D] (* (att t k) (wo k d)))))
+
+; layernorm 2
+(tensor mu2 [t T] (/ (sum [d D] (h1 t d)) D))
+(tensor var2 [t T] (/ (sum [d D] (* (- (h1 t d) (mu2 t)) (- (h1 t d) (mu2 t)))) D))
+(tensor rs2 [t T] (/ 1 (sqrt (+ (var2 t) eps))))
+(tensor a2 [t T] [d D] (+ (* (- (h1 t d) (mu2 t)) (rs2 t) (g2 d)) (b2 d)))
+
+; feed-forward
+(tensor u [t T] [f F] (+ (sum [k D] (* (a2 t k) (w1 k f))) (c1 f)))
+(tensor g [t T] [f F]
+  (* 0.5 (u t f)
+     (+ 1 (tanh (* 0.7978845608
+                   (+ (u t f) (* 0.044715 (u t f) (u t f) (u t f))))))))
+(tensor y [t T] [d D] (+ (h1 t d) (sum [f F] (* (g t f) (w2 f d))) (c2 d)))
+(output y)

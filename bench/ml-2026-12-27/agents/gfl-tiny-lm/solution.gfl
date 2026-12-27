@@ -1,0 +1,70 @@
+(dim T 8) (dim D 16) (dim H 2) (dim E 8) (dim F 32) (dim V 24)
+(input tok [T])
+(input emb [V D])
+(input pos [T D])
+(input g1 [D])
+(input b1 [D])
+(input wq [D D])
+(input wk [D D])
+(input wv [D D])
+(input wo [D D])
+(input g2 [D])
+(input b2 [D])
+(input w1 [D F])
+(input c1 [F])
+(input w2 [F D])
+(input c2 [D])
+(input gf [D])
+(input bf [D])
+(const eps 1e-5)
+
+; embedding
+(tensor x [i T] [d D] (+ (emb (tok i) d) (pos i d)))
+
+; layernorm 1
+(tensor mu1 [i T] (/ (sum [d D] (x i d)) D))
+(tensor cx1 [i T] [d D] (- (x i d) (mu1 i)))
+(tensor rs1 [i T] (/ 1 (sqrt (+ (/ (sum [d D] (* (cx1 i d) (cx1 i d))) D) eps))))
+(tensor n1 [i T] [d D] (+ (* (cx1 i d) (rs1 i) (g1 d)) (b1 d)))
+
+; projections
+(tensor qq [i T] [d D] (sum [c D] (* (n1 i c) (wq c d))))
+(tensor kk [i T] [d D] (sum [c D] (* (n1 i c) (wk c d))))
+(tensor vv [i T] [d D] (sum [c D] (* (n1 i c) (wv c d))))
+
+; causal attention
+(tensor s [h H] [i T] [j T]
+  (if (<= j i)
+      (/ (sum [c E] (* (qq i (+ (* h E) c)) (kk j (+ (* h E) c)))) (sqrt E))
+      (- inf)))
+(tensor sm [h H] [i T] (max [j T] (s h i j)))
+(tensor p [h H] [i T] [j T] (if (<= j i) (exp (- (s h i j) (sm h i))) 0))
+(tensor z [h H] [i T] (sum [j T] (p h i j)))
+(tensor att [i T] [d D]
+  (/ (sum [j T] (* (p (floor (/ d E)) i j) (vv j d)))
+     (z (floor (/ d E)) i)))
+
+; output projection + residual
+(tensor a [i T] [d D] (+ (x i d) (sum [c D] (* (att i c) (wo c d)))))
+
+; layernorm 2
+(tensor mu2 [i T] (/ (sum [d D] (a i d)) D))
+(tensor cx2 [i T] [d D] (- (a i d) (mu2 i)))
+(tensor rs2 [i T] (/ 1 (sqrt (+ (/ (sum [d D] (* (cx2 i d) (cx2 i d))) D) eps))))
+(tensor n2 [i T] [d D] (+ (* (cx2 i d) (rs2 i) (g2 d)) (b2 d)))
+
+; MLP + residual
+(define (gelu u) (* 0.5 u (+ 1 (tanh (* 0.7978845608028654 (+ u (* 0.044715 u u u)))))))
+(tensor pre [i T] [f F] (+ (sum [c D] (* (n2 i c) (w1 c f))) (c1 f)))
+(tensor hid [i T] [f F] (gelu (pre i f)))
+(tensor hb [i T] [d D] (+ (a i d) (sum [f F] (* (hid i f) (w2 f d))) (c2 d)))
+
+; final layernorm
+(tensor muf [i T] (/ (sum [d D] (hb i d)) D))
+(tensor cxf [i T] [d D] (- (hb i d) (muf i)))
+(tensor rsf [i T] (/ 1 (sqrt (+ (/ (sum [d D] (* (cxf i d) (cxf i d))) D) eps))))
+(tensor nf [i T] [d D] (+ (* (cxf i d) (rsf i) (gf d)) (bf d)))
+
+; tied logits
+(tensor y [i T] [u V] (sum [d D] (* (nf i d) (emb u d))))
+(output y)
