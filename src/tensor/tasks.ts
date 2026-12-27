@@ -397,7 +397,7 @@ def solve(x, g1, b1, wq, wk, wv, wo, g2, b2, w1, c1, w2, c2, heads):
   {
     id: 'tiny-lm',
     title: 'Tiny language model forward pass',
-    instruction: 'Compute next-token logits [T V] for token ids tok [T] (whole numbers 0 to V - 1): x[i] = emb[tok[i]] + pos[i] with emb [V D], pos [T D]; h = one transformer block of x as in the block task (inputs g1 b1 wq wk wv wo g2 b2 w1 c1 w2 c2, H heads of size E, causal); y = layernorm(h; gf, bf) emb^T (logits tied to the embedding).',
+    instruction: 'Compute next-token logits [T V] for token ids tok [T] (whole numbers 0 to V - 1): x[i] = emb[tok[i]] + pos[i] with emb [V D], pos [T D]; then one pre-norm transformer block: a = layernorm(x; g1, b1); q = a wq, k = a wk, v = a wv; att = causal multi-head attention of q, k, v with H heads of size E (D = H E, head h in columns h E to h E + E - 1, scores scaled by 1/sqrt(E), later positions masked); h1 = x + att wo; h = h1 + gelu(layernorm(h1; g2, b2) w1 + c1) w2 + c2; finally y = layernorm(h; gf, bf) emb^T (logits tied to the embedding). layernorm(x; g, b) = (x - mean) / sqrt(var + 1e-5) * g + b per row with the biased variance; gelu(u) = 0.5 u (1 + tanh(0.7978845608 (u + 0.044715 u^3))).',
     dims: { T: 8, D: 16, H: 2, E: 8, F: 32, V: 24 },
     inputs: [{ name: 'tok', shape: ['T'], init: 'tokens' }, { name: 'emb', shape: ['V', 'D'], init: 'normal' }, { name: 'pos', shape: ['T', 'D'], init: 'bias' },
       { name: 'g1', shape: ['D'], init: 'gain' }, { name: 'b1', shape: ['D'], init: 'bias' },

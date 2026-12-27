@@ -51,7 +51,7 @@ function lineCount(source: string, comment: string): number {
 /** Runs an answer on cases (one thread). Errors are results, not exceptions. */
 function runAnswer(task: MLTask, answer: Answer, cases: Case[], threads = 1): Out[] {
   if (answer.stack === 'numpy') {
-    const pyCases: PyCase[] = cases.map((c) => ({ inputs: c.inputs, extra: 'H' in c.dims ? { heads: c.dims.H } : {} }));
+    const pyCases: PyCase[] = cases.map((c): PyCase => ({ inputs: c.inputs, extra: 'H' in c.dims ? { heads: c.dims.H } : {} }));
     return runPython(answer.file, pyCases, { threads });
   }
   return cases.map((c) => {

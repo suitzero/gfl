@@ -32,7 +32,7 @@
  * evaluated), and reductions `(sum [k D] e)`, `(max [k D] e)`, `(min [k D] e)`.
  * Reading outside an array is an error, never a silent zero.
  */
-import { ParseError, readForms, type SExpr } from '../gfl/reader';
+import { ParseError, readForms, type List, type Position, type SExpr } from '../gfl/reader';
 
 export type Dim = { name: string; size: number } | { name: null; size: number };
 
@@ -79,9 +79,9 @@ function err(msg: string, at: { line: number; column: number }): never {
   throw new ParseError(msg, at.line, at.column);
 }
 
-const isList = (e: SExpr): e is Extract<SExpr, { kind: 'list' }> => e.kind === 'list';
-const isSym = (e: SExpr, v?: string): e is Extract<SExpr, { kind: 'symbol' }> =>
-  e.kind === 'symbol' && (v === undefined || e.value === v);
+type Sym = Position & { kind: 'symbol'; value: string };
+const isList = (e: SExpr): e is List => e.kind === 'list';
+const isSym = (e: SExpr): e is Sym => e.kind === 'symbol';
 
 function symbolName(e: SExpr | undefined, what: string, at: { line: number; column: number }): string {
   if (!e || !isSym(e)) err(`Expected ${what}`, e ?? at);
@@ -170,6 +170,7 @@ export function parseTensorProgram(source: string): TensorProgram {
       if (arrays.has(e.value)) err(`'${e.value}' is an array of rank ${arrays.get(e.value)}; read an element like (${e.value} i ...)`, e);
       err(`Unknown name '${e.value}'`, e);
     }
+    if (!isList(e)) err('Unexpected token', e);
     const [head, ...rest] = e.items;
     if (!head) err('Empty expression ()', e);
     if (!isSym(head)) err('Expected an operation or array name at the start of a list', head);
@@ -177,7 +178,7 @@ export function parseTensorProgram(source: string): TensorProgram {
     if (REDUCE.has(op) && rest[0] && isList(rest[0]) && rest[0].open === '[') {
       const [binder, body, extra] = rest;
       if (!body || extra) err(`(${op} [k D] expr) takes one binder and one body`, e);
-      const b = binder as Extract<SExpr, { kind: 'list' }>;
+      const b = binder as List;
       if (b.items.length !== 2) err(`A binder is [index size]`, b);
       const index = symbolName(b.items[0], 'an index name', b);
       if (scope.has(index)) err(`Index '${index}' is already bound here`, b.items[0]);
@@ -214,7 +215,7 @@ export function parseTensorProgram(source: string): TensorProgram {
 
   for (const raw of forms) {
     if (!isList(raw) || !raw.items[0] || !isSym(raw.items[0])) err('Expected a form like (tensor ...)', raw);
-    const kind = (raw.items[0] as Extract<SExpr, { kind: 'symbol' }>).value;
+    const kind = (raw.items[0] as Sym).value;
     if (kind === 'define') {
       const sig = raw.items[1];
       if (!sig || !isList(sig) || sig.items.length === 0) err('(define (name arg ...) expr)', raw);
@@ -224,7 +225,7 @@ export function parseTensorProgram(source: string): TensorProgram {
       macros.set(name, { params: sig.items.slice(1).map((p) => symbolName(p, 'an argument name', sig)), body: raw.items[2], line: raw.line, column: raw.column });
       continue;
     }
-    const form = expand(raw, macros) as Extract<SExpr, { kind: 'list' }>;
+    const form = expand(raw, macros) as List;
     const items = form.items;
     switch (kind) {
       case 'dim': {

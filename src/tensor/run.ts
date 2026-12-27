@@ -6,9 +6,13 @@
 import { parseTensorProgram, type DimRef, type Expr, type TensorProgram } from './lang';
 
 export class TensorError extends Error {
-  constructor(message: string, readonly line?: number, readonly column?: number) {
+  readonly line?: number;
+  readonly column?: number;
+  constructor(message: string, line?: number, column?: number) {
     super(line ? `${message} at line ${line}, column ${column}` : message);
     this.name = 'TensorError';
+    this.line = line;
+    this.column = column;
   }
 }
 
