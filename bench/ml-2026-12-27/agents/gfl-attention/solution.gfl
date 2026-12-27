@@ -1,0 +1,17 @@
+(dim T 8) (dim D 16) (dim H 2) (dim E 8)
+(input q [T D])
+(input k [T D])
+(input v [T D])
+; raw scores per head, masked to -inf for later positions
+(tensor s [h H] [i T] [j T]
+  (if (<= j i)
+      (/ (sum [c E] (* (q i (+ (* h E) c)) (k j (+ (* h E) c)))) (sqrt E))
+      (- inf)))
+(tensor m [h H] [i T] (max [j T] (s h i j)))
+(tensor p [h H] [i T] [j T]
+  (if (<= j i) (exp (- (s h i j) (m h i))) 0))
+(tensor z [h H] [i T] (sum [j T] (p h i j)))
+(tensor y [i T] [d D]
+  (/ (sum [j T] (* (p (floor (/ d E)) i j) (v j d)))
+     (z (floor (/ d E)) i)))
+(output y)

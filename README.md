@@ -66,6 +66,19 @@ A generator writes tasks (scene, instruction, reference answer, spec) and keeps 
 
 GFL's runtime is meant to work like Erlang/OTP or Orleans: small computations with names, spread over whatever machines are around, supervised. In the prototype a grain's name is a quadtree path over the picture, and the path is at once the square it draws, its resolution and (by its first digits) the worker it runs on. Every level is a complete picture, so the first one of the Shadertoy-style gallery was up after about 100 ms with 4 workers against 4.3 s for one full render, and a worker that crashes, lies or stalls only leaves its squares one level coarser until the supervisor hands them to someone else; the final picture still matches a single-threaded render pixel for pixel. Try crashing workers on the [demo page](https://suitzero.github.io/gfl/vm.html); the design, the measurements and the path to model inference are in [docs/anytime-vm.md](docs/anytime-vm.md).
 
+## ML tasks: tensor fields, graded like scene edits
+
+A tensor field is the shader idea applied to arrays: a pure function from indices to a number, evaluated once per element in float32, `(tensor y [i T] [j H] (sum [k D] (* (x i k) (w k j))))`. That is enough to write a one-block language model with causal multi-head attention in 36 lines, and because no element shares state, the result is the same bits however the elements are split: on the VM it matched a single-threaded run in 18 of 18 runs with 1 to 4 workers, a worker killed and a worker returning wrong numbers. NumPy's float32 matrix product changes 59,331 of 65,536 elements when computed one row at a time. `gfl ml` grades answers in GFL or NumPy against eight tasks (matrix product to a tiny language model) with clauses for the example, fresh inputs, other sizes, float32 stability, causality and determinism:
+
+| result | |
+|---|---|
+| wrong answers accepted, example only | 15 of 24 |
+| wrong answers accepted, full spec | 0 of 24 (no right answer rejected) |
+| Claude agents, GFL | 8 of 8 passed, 1.1 checks, 18.9 lines, 33.7k tokens per task |
+| Claude agents, NumPy | 8 of 8 passed, 1.4 checks, 17.6 lines, 33.3k tokens per task |
+
+Setup, every table, what GFL still lacks for ML and what is next: [docs/ml-judge.md](docs/ml-judge.md).
+
 ## The Core Idea
 
 The demo does not aim for architectural completeness. Instead, it optimizes for illustrating three key relationships:

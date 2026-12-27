@@ -1,0 +1,5 @@
+(dim T 8) (dim D 16) (dim H 12)
+(input x [T D])
+(input w [D H])
+(tensor y [t T] [h H] (sum [k D] (* (x t k) (w k h))))
+(output y)
