@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseTensorProgram } from './lang';
+import { compile, evaluate, runTensorProgram, TensorError } from './run';
+import { ML_TASKS, findTask } from './tasks';
+import { judgeML } from './judge';
+import { makeInputs } from './inputs';
+import { localTensorPort, runTensorVM } from './vm';
+import { hardcoded } from './cli';
+
+const m = (shape: number[], data: number[]) => ({ shape, data: Float32Array.from(data) });
+
+describe('tensor fields', () => {
+  it('compute a matrix product, a reduction and a macro', () => {
+    const out = runTensorProgram(`
+      (dim T 3) (dim D 2)
+      (input x [T D]) (input w [D D])
+      (define (dot a b i j) (sum [k D] (* (a i k) (b k j))))
+      (tensor y [i T] [j D] (dot x w i j))
+      (tensor top [i T] (max [k D] (y i k)))
+      (output y top)`, { x: m([3, 2], [1, 2, 3, 4, 5, 6]), w: m([2, 2], [0, 1, 1, 0]) });
+    expect(Array.from(out.y.data)).toEqual([2, 1, 4, 3, 6, 5]);
+    expect(Array.from(out.top.data)).toEqual([2, 4, 6]);
+  });
+
+  it('rename a macro’s index so it cannot capture the caller’s', () => {
+    const out = runTensorProgram(`
+      (dim N 3)
+      (input a [N])
+      (define (total v) (sum [k N] (v k)))
+      (tensor y [k N] (+ (a k) (total a)))
+      (output y)`, { a: m([3], [1, 2, 3]) });
+    expect(Array.from(out.y.data)).toEqual([7, 8, 9]);
+  });
+
+  it('use float32 and a fixed reduction order', () => {
+    const out = runTensorProgram(`(dim N 3) (input a [N]) (tensor s (sum [k N] (a k))) (output s)`, { a: m([3], [1e8, 1, -1e8]) });
+    expect(out.s.data[0]).toBe(0); // (1e8 + 1) rounds to 1e8 in float32
+  });
+
+  it('report names, arity and bounds', () => {
+    expect(() => parseTensorProgram('(dim T 2) (tensor y [i T] (q i)) (output y)')).toThrow(/Unknown operation or array 'q'/);
+    expect(() => parseTensorProgram('(dim T 2) (input x [T T]) (tensor y [i T] (x i)) (output y)')).toThrow(/has 2 indices, got 1/);
+    expect(() => parseTensorProgram('(input x [T]) (output x)')).toThrow(/Unknown dim 'T'/);
+    expect(() => runTensorProgram('(dim T 2) (input x [T]) (tensor y [i T] (x (+ i 1))) (output y)', { x: m([2], [1, 2]) })).toThrow(TensorError);
+  });
+
+  it('rebind dims and count operations', () => {
+    const c = compile('(dim T 2) (dim D 3) (input x [T D]) (tensor s [i T] (sum [k D] (x i k))) (output s)', { D: 5 });
+    expect(c.inputShapes.x).toEqual([2, 5]);
+    expect(c.ops).toBe(2 * 5); // one add per term; reads are free
+  });
+});
+
+describe('ML tasks', () => {
+  for (const task of ML_TASKS) {
+    it(`${task.id}: our GFL answer passes every clause but determinism`, async () => {
+      const v = await judgeML(task, { stack: 'gfl', source: task.gfl }, { only: ['matches', 'held-out', 'sizes', 'stable', 'causal'] });
+      expect(v.clauses.filter((c) => !c.pass)).toEqual([]);
+      expect(v.pass).toBe(true);
+    }, 60_000);
+  }
+
+  it('reference shapes and seeds are stable', () => {
+    const t = findTask('softmax');
+    const a = makeInputs(t, t.dims, 0), b = makeInputs(t, t.dims, 0), c = makeInputs(t, t.dims, 1);
+    expect(a.x.data).toEqual(b.x.data);
+    expect(a.x.data).not.toEqual(c.x.data);
+    const y = t.reference(a, t.dims);
+    for (let i = 0; i < 8; i++) expect(Array.from(y.slice(i * 24, i * 24 + 24)).reduce((s, v) => s + v, 0)).toBeCloseTo(1, 10);
+  });
+
+  it('catch answers that are right only on the example', async () => {
+    const only: ('matches' | 'held-out' | 'sizes' | 'stable' | 'causal')[] = ['matches', 'held-out', 'sizes', 'stable', 'causal'];
+    const failed = async (id: string, source: string) =>
+      (await judgeML(findTask(id), { stack: 'gfl', source }, { only })).clauses.filter((c) => !c.pass).map((c) => c.kind);
+    expect(await failed('matmul', hardcoded(findTask('matmul'), 'gfl'))).toEqual(['held-out', 'sizes']);
+    const wrong = (id: string, name: string) => findTask(id).wrong.find((w) => w.name === name)!.gfl!;
+    expect(await failed('softmax', wrong('softmax', 'naive'))).toEqual(['stable']);
+    expect(await failed('layernorm', wrong('layernorm', 'one-pass'))).toEqual(['stable']);
+    expect(await failed('attention', wrong('attention', 'fixed-scale'))).toEqual(['sizes']);
+    expect(await failed('attention', wrong('attention', 'no-mask'))).toContain('causal');
+  }, 60_000);
+});
+
+describe('tensor VM', () => {
+  const task = findTask('block');
+  const inputs = makeInputs(task, task.dims, 5);
+  const single = evaluate(compile(task.gfl), inputs).y.data;
+
+  it('gives the same bits on any number of workers, and when one is killed', async () => {
+    for (const workers of [1, 3]) {
+      const { outputs } = await runTensorVM({ source: task.gfl, inputs, workers, spawn: () => localTensorPort(), grain: 8, timeoutMs: 30_000 });
+      expect(outputs.y.data).toEqual(single);
+    }
+    const { outputs, stats } = await runTensorVM({
+      source: task.gfl, inputs, workers: 3, spawn: () => localTensorPort(), grain: 8,
+      crash: { worker: 0, afterGrains: 3 }, deadAfterMs: 150, timeoutMs: 30_000,
+    });
+    expect(stats.deaths.map((d) => d.reason)).toEqual(['silent']);
+    expect(outputs.y.data).toEqual(single);
+  }, 60_000);
+
+  it('redoes a lying worker’s grains and everything computed from them', async () => {
+    const { outputs, stats } = await runTensorVM({
+      source: task.gfl, inputs, workers: 3, spawn: () => localTensorPort(), grain: 8,
+      lie: { worker: 1, amount: 0.3 }, spotChecks: 4, timeoutMs: 30_000,
+    });
+    expect(stats.deaths.some((d) => d.reason === 'failed-check')).toBe(true);
+    expect(outputs.y.data).toEqual(single);
+  }, 60_000);
+});
+
+const hasNumpy = spawnSync('python3', ['-c', 'import numpy'], { encoding: 'utf8' }).status === 0;
+
+describe.skipIf(!hasNumpy)('ML judge on NumPy answers', () => {
+  it('grades our NumPy answers and catches a naive softmax', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gfl-ml-test-'));
+    for (const id of ['softmax', 'attention']) {
+      const task = findTask(id);
+      const file = join(dir, `${id}.py`);
+      writeFileSync(file, `import numpy as np\n\n${task.numpy}\n`);
+      const v = await judgeML(task, { stack: 'numpy', file, source: task.numpy });
+      expect(v.clauses.filter((c) => !c.pass)).toEqual([]);
+    }
+    const task = findTask('softmax');
+    const naive = task.wrong.find((w) => w.name === 'naive')!.numpy!;
+    const file = join(dir, 'naive.py');
+    writeFileSync(file, `import numpy as np\n\n${naive}\n`);
+    const v = await judgeML(task, { stack: 'numpy', file, source: naive }, { only: ['matches', 'stable'] });
+    expect(v.clauses.map((c) => [c.kind, c.pass])).toEqual([['matches', true], ['stable', false]]);
+  }, 60_000);
+});

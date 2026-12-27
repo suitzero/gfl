@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 
-// The bundle is one file, so `gfl gen` and `gfl vm` start this same file as their workers.
+// The bundle is one file, so `gfl gen`, `gfl vm` and `gfl ml` start this same file as their workers.
 // Imports are dynamic so a worker loads only what it runs.
 if (isMainThread) {
   const { run } = await import('./run');
@@ -10,6 +10,13 @@ if (isMainThread) {
   const { serveWorker } = await import('../vm/ports');
   const stop = serveWorker(
     (msg, transfer) => parentPort!.postMessage(msg, transfer ?? []),
+    (handler) => parentPort!.on('message', handler),
+  );
+  parentPort!.on('close', stop);
+} else if (workerData?.role === 'tensor') {
+  const { serveTensorWorker } = await import('../tensor/vm');
+  const stop = serveTensorWorker(
+    (msg) => parentPort!.postMessage(msg),
     (handler) => parentPort!.on('message', handler),
   );
   parentPort!.on('close', stop);
