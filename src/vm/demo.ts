@@ -99,12 +99,14 @@ function start(): void {
   overlay.clearRect(0, 0, size, size);
   const image = new ImageData(size, size);
   const levelDone: number[] = [];
-  const levelCount = new Array(current.levels).fill(0);
+  // Distinct grains per level: a caught liar's grains are redone, and must not count twice.
+  const levelGrains = Array.from({ length: current.levels }, () => new Set<string>());
   let dirty = true;
 
   const levelsBox = $('levels');
   const drawLevels = () => {
-    levelsBox.innerHTML = levelCount.map((n, l) => {
+    levelsBox.innerHTML = levelGrains.map((done, l) => {
+      const n = done.size;
       const total = 4 ** l;
       const pct = Math.round((100 * n) / total);
       const label = `${tile * 2 ** l} px`;
@@ -144,7 +146,7 @@ function start(): void {
     switch (e.kind) {
       case 'grain': {
         picture.paint(e.path, e.result);
-        levelCount[e.path.length]++;
+        levelGrains[e.path.length].add(e.path);
         const r = finalRect(e.path, size);
         overlay.clearRect(r.x, r.y, r.size, r.size);
         overlay.strokeStyle = workerColor(e.worker);
