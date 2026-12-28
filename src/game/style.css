@@ -11,3 +11,19 @@
 .src textarea { width: 100%; min-height: 300px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-family: var(--mono); font-size: 12px; line-height: 1.45; }
 .src .row { margin: 6px 0; }
 .err { color: var(--err); font-family: var(--mono); font-size: 12px; }
+.inv { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+.inv-head { margin-bottom: 6px; }
+.inv-body { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.inv .pair { display: flex; gap: 10px; }
+.inv figure { margin: 0; }
+.inv canvas { width: 192px; height: 192px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; display: block; }
+.inv figcaption { font-size: 12px; color: var(--dim); font-family: var(--mono); }
+.inv .budgets button { font-size: 12px; padding: 3px 8px; }
+.inv pre.code { white-space: pre-wrap; word-break: break-all; font-size: 11px; max-height: 120px; overflow: auto; }
+svg.mini { width: 320px; height: auto; }
+svg.mini .grid { stroke: var(--line); }
+svg.mini .tick { fill: var(--dim); font-size: 10px; font-family: var(--sans); }
+svg.mini .line { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg.mini .dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+svg.mini .dot.sel { fill: var(--accent2); }
+svg.mini .known { stroke: var(--accent2); stroke-dasharray: 3 3; }
