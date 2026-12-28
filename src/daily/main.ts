@@ -9,6 +9,9 @@ import { CATEGORY_NAMES } from './problems';
 import { problemOfDay, dayNumber, dateOf, today, SLOTS, type DailyProblem } from './schedule';
 import { grade, chars, gameRuns } from './grade';
 import { loadTokenizer } from './tokens';
+import { cheatSheetHTML } from './reference';
+import { complete, type CompletionResult } from './complete';
+import { hint } from './hints';
 import { addNote, loadAttempt, loadNotes, notesMarkdown, removeNote, saveAttempt, streak, type Attempt, type Note } from './notes';
 
 const store = localStorage;
@@ -57,6 +60,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button id="submit" class="primary">채점하기</button>
       </div>
       <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="GFL 코드"></textarea>
+      <div class="assist">
+        <div class="context" id="context"></div>
+        <div class="chips" id="chips"></div>
+      </div>
       <div class="status" id="status"></div>
       <div id="result"></div>
       <div class="notes">
@@ -85,6 +92,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <label class="check" title="화살표와 Z(또는 스페이스)로 내 카트를 직접 움직입니다"><input type="checkbox" id="live-play" /> 직접 해보기</label>
       </div>
       <p class="dim small" id="view-note"></p>
+      <details class="cheat" open>
+        <summary>문법 요약: 쓸 수 있는 이름 전부</summary>
+        <div id="cheat"></div>
+      </details>
     </section>
   </main>`;
 
@@ -104,6 +115,10 @@ function setStatus(text: string, kind: 'ok' | 'err' | '' = '') {
   const el = $('status');
   el.textContent = text;
   el.className = `status ${kind}`;
+  if (kind === 'err') {
+    const lines = hint(text);
+    if (lines.length) el.insertAdjacentHTML('beforeend', `<div class="hint">${lines.map((l) => `<div>${escapeHTML(l).replace(/`([^`]+)`/g, '<code>$1</code>')}</div>`).join('')}</div>`);
+  }
 }
 
 const sizeOf = (code: string) => {
@@ -279,7 +294,9 @@ function render() {
     ? `<p>판정기의 생성기가 낸 문제예요. 지시문은 영어 그대로입니다.</p><blockquote>${escapeHTML(problem.text)}</blockquote><p class="dim small">말한 것 말고는 그대로 두어야 통과해요(크기, 방향, 다른 물체, 카메라).</p>`
     : textHTML(problem.text);
   $<HTMLTextAreaElement>('code').value = attempt.code;
+  $('cheat').innerHTML = cheatSheetHTML(problem.kind === 'game');
   $('live-count').textContent = '';
+  updateAssist();
   $<HTMLInputElement>('live-play').checked = false;
   live = null;
   setupViews();
@@ -305,13 +322,50 @@ $<HTMLTextAreaElement>('code').addEventListener('input', () => {
 $<HTMLTextAreaElement>('code').addEventListener('keydown', (e) => {
   if (e.key === 'Tab') {
     e.preventDefault();
+    if (assist?.items.length && !e.shiftKey) { accept(0); return; }
     const ta = e.target as HTMLTextAreaElement;
     ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end');
     ta.dispatchEvent(new Event('input'));
+  } else if (e.key === 'Escape') {
+    assist = null;
+    $('chips').innerHTML = '';
   } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
     e.preventDefault();
     $('submit').click();
   }
+});
+
+// ---------- autocomplete ----------
+
+let assist: CompletionResult | null = null;
+
+function updateAssist() {
+  const ta = $<HTMLTextAreaElement>('code');
+  if (ta.selectionStart !== ta.selectionEnd) return;
+  assist = complete(ta.value, ta.selectionStart, problem.kind === 'game');
+  $('context').textContent = assist.context;
+  $('chips').innerHTML = assist.items.map((c, i) =>
+    `<button class="chip" data-i="${i}" title="${escapeHTML(c.doc)}">${escapeHTML(c.label)}</button>`).join('')
+    + (assist.items.length ? '<span class="dim small">Tab으로 첫 번째 넣기</span>' : '');
+}
+
+function accept(i: number) {
+  if (!assist) return;
+  const c = assist.items[i];
+  const ta = $<HTMLTextAreaElement>('code');
+  ta.setRangeText(c.insert + (c.insert.startsWith(':') ? ' ' : ''), assist.from, ta.selectionStart, 'end');
+  ta.focus();
+  ta.dispatchEvent(new Event('input'));
+}
+
+$('chips').addEventListener('mousedown', (e) => e.preventDefault());
+$('chips').addEventListener('click', (e) => {
+  const i = (e.target as HTMLElement).dataset.i;
+  if (i !== undefined) accept(Number(i));
+});
+for (const ev of ['keyup', 'click']) $('code').addEventListener(ev, (e) => {
+  if (ev === 'keyup' && ['Tab', 'Escape'].includes((e as KeyboardEvent).key)) return;
+  updateAssist();
 });
 
 $('submit').addEventListener('click', () => {
@@ -331,6 +385,8 @@ $('submit').addEventListener('click', () => {
       setStatus('아직이에요', 'err');
     }
     $('status').insertAdjacentHTML('beforeend', `<ul class="grade">${lines}</ul>`);
+    const hints = g.pass ? [] : g.lines.flatMap(hint);
+    if (hints.length) $('status').insertAdjacentHTML('beforeend', `<div class="hint">${hints.map((l) => `<div>${escapeHTML(l).replace(/`([^`]+)`/g, '<code>$1</code>')}</div>`).join('')}</div>`);
     void showResult();
     const s = streak(store, todayN);
     $('streak').textContent = s ? `연속 ${s}일` : '';
