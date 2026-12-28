@@ -398,7 +398,79 @@ export function bounceLevels(obs: Observed): { s0: number; u0: number; hi: numbe
 
 export interface Partner { ax: number; axRule: Rule; px: number; pxRule: Rule }
 
+/**
+ * Fits every rule kind that applies to one coordinate. A long run is fitted in growing windows: rules whose
+ * timing adds up (a wall hit, a wrap, a speed-up) drift out of step over a long run from tiny errors in
+ * their numbers, and a search over the whole run then sees nothing but noise away from the answer. So the
+ * rules are found on the first 480 frames, and their numbers are carried forward to twice that, then to all.
+ */
 export function fitCoordinate(obs: Observed, wrappers: { index: number; rule: Rule }[] = [], partners: Partner[] = []): Fit[] {
+  const len = Math.max(...obs.values.map((v) => v.length));
+  if (len <= 600) return fitWindow(obs, wrappers, partners);
+  const cut = (n: number): Observed => ({ inputs: obs.inputs.map((r) => r.slice(0, n)), values: obs.values.map((v) => v.slice(0, n)) });
+  const depsOf = (r: Rule): Rule | Rule[] | undefined => {
+    if (r.kind === 'respawn') return wrappers.find((w) => w.index === r.src)?.rule;
+    if (r.kind === 'catch') {
+      const pt = partners.find((q) => q.ax === r.ax && q.px === r.px);
+      return pt ? [pt.axRule, pt.pxRule] : undefined;
+    }
+    return undefined;
+  };
+  let fits = fitWindow(cut(481), wrappers, partners);
+  for (const n of [961, len]) {
+    const part = n >= len ? obs : cut(n);
+    fits = fits.map((f) => {
+      const keys = Object.keys(f.rule).filter((k) => typeof (f.rule as unknown as Record<string, unknown>)[k] === 'number' && !['src', 'ax', 'px'].includes(k));
+      if (!keys.length || f.rule.kind === 'const' || f.rule.kind === 'linear' || f.rule.kind === 'wave') return { rule: f.rule, error: ruleError(f.rule, part, depsOf(f.rule)) };
+      const make = (p: number[]): Rule => {
+        const r = { ...f.rule } as unknown as Record<string, number>;
+        keys.forEach((k, i) => { r[k] = p[i]; });
+        return r as unknown as Rule;
+      };
+      const start = keys.map((k) => (f.rule as unknown as Record<string, number>)[k]);
+      const r = refine(start, start.map((v) => Math.max(Math.abs(v) * 0.02, 0.001)), (p) => ruleError(make(p), part, depsOf(f.rule)), 3);
+      return { rule: make(r.params), error: r.loss };
+    });
+  }
+  // Some numbers only show late (a top speed reached after twenty passes), so a fit on the whole run is
+  // made too, and for each kind of rule the better of the two is kept.
+  const direct = fitWindow(obs, wrappers, partners);
+  const byKind = new Map<string, Fit>();
+  for (const f of [...fits.filter((q) => q.rule.kind !== 'const' && q.rule.kind !== 'linear' && q.rule.kind !== 'wave'), ...direct]) {
+    const key = f.rule.kind === 'respawn' ? `respawn${f.rule.src}` : f.rule.kind === 'catch' ? `catch${f.rule.px}` : f.rule.kind;
+    const had = byKind.get(key);
+    if (!had || f.error < had.error) byKind.set(key, f);
+  }
+  fits = [...byKind.values()];
+  // Short numbers: a speed of .02026 and one of .02 explain the first passes equally, but only the true one
+  // keeps every wrap on its frame for the whole run. So speeds are tried rounded to one or two significant
+  // digits, with the wrap lines searched again around where they were.
+  const sig = (x: number, d: number) => (x === 0 ? 0 : Number(x.toPrecision(d)));
+  fits = fits.map((f) => {
+    if (f.rule.kind !== 'speedup' && f.rule.kind !== 'scroll') return f;
+    const r0 = f.rule;
+    const tries: Rule[] = r0.kind === 'speedup'
+      ? [2, 1].map((d) => ({ ...r0, v0: sig(r0.v0, 2), dv: sig(r0.dv, 1), vmax: sig(r0.vmax, d) }))
+      : [{ ...r0, v: sig(r0.v, 2) }];
+    let best = f;
+    for (const t of tries) {
+      const tt = t as Rule & { lo: number; hi: number };
+      let bl = tt.lo, bh = tt.hi, be = Infinity;
+      for (let i = -15; i <= 15; i++) for (let j = -15; j <= 15; j++) {
+        const lo = tt.lo + i * 0.02, hi = tt.hi + j * 0.02;
+        const e = ruleError({ ...t, lo, hi } as Rule, obs);
+        if (e < be) { be = e; bl = lo; bh = hi; }
+      }
+      const r = refine([bl, bh], [0.005, 0.005], ([lo, hi]) => ruleError({ ...t, lo, hi } as Rule, obs), 3);
+      if (r.loss < best.error - 1e-6) best = { rule: { ...t, lo: r.params[0], hi: r.params[1] } as Rule, error: r.loss };
+    }
+    return best;
+  });
+  const rank = (r: Rule) => RULE_KINDS.indexOf(r.kind);
+  return fits.filter((f) => Number.isFinite(f.error)).sort((a, b) => (Math.abs(a.error - b.error) < 1e-4 ? rank(a.rule) - rank(b.rule) : a.error - b.error));
+}
+
+function fitWindow(obs: Observed, wrappers: { index: number; rule: Rule }[] = [], partners: Partner[] = []): Fit[] {
   const st = stats(obs);
   if (st.all.length < 3) return [];
   const fits: Fit[] = [];
@@ -486,8 +558,19 @@ export function fitCoordinate(obs: Observed, wrappers: { index: number; rule: Ru
         }
       }
       const r = refine([start, v, lo, hi], [0.02, 0.001, 0.02, 0.02], ([s0, vv, l, h]) => ruleError({ kind: 'scroll', s0, v: vv, lo: l, hi: h }, obs));
-      const [s0, vv, l, h] = r.params;
-      fits.push({ rule: { kind: 'scroll', s0, v: vv, lo: l, hi: h }, error: r.loss });
+      let [s0, vv, l, h] = r.params;
+      // The wrap period is a whole number of frames, and one frame off per wrap adds up over a long run.
+      // Moving the far end by half a step at a time tries the periods next to the fitted one.
+      let bestE = r.loss;
+      for (let k = -4; k <= 4; k++) {
+        if (!k) continue;
+        const hk = h + (k * Math.abs(vv)) / 2, lk = l - (k * Math.abs(vv)) / 2;
+        for (const [a, b] of [[l, hk], [lk, h]]) {
+          const e = ruleError({ kind: 'scroll', s0, v: vv, lo: a, hi: b }, obs);
+          if (e < bestE - 1e-6) { bestE = e; l = a; h = b; }
+        }
+      }
+      fits.push({ rule: { kind: 'scroll', s0, v: vv, lo: l, hi: h }, error: bestE });
       // Speed per pass between wraps, from a line fitted to each pass, in the first run.
       const slopes: number[] = [];
       {
@@ -509,7 +592,8 @@ export function fitCoordinate(obs: Observed, wrappers: { index: number; rule: Ru
         }
         close();
       }
-      const fast = Math.max(...small.map(Math.abs), ...slopes.map(Math.abs));
+      // Top speed: the fastest pass, measured as a line (single steps are pixel-rounded and run high).
+      const fast = slopes.length >= 2 ? Math.max(...slopes.map(Math.abs)) : Math.max(...small.map(Math.abs), ...slopes.map(Math.abs));
       const steps = slopes.slice(1).map((x, i) => Math.abs(x) - Math.abs(slopes[i])).filter((d) => d > 0);
       const dvGuess = steps.length ? median(steps) : 0.001;
       const v00 = slopes.length ? slopes[0] : vv;
@@ -586,19 +670,68 @@ export function fitCoordinate(obs: Observed, wrappers: { index: number; rule: Ru
     if (events.length < 3) continue;
     const vals = events.map((e) => e.value);
     const spread = Math.max(...vals) - Math.min(...vals);
-    // Search the multiplier and the modulus on grids; the offset that fits best for each pair is the mean leftover.
-    let bestA = 0, b0 = spread + 0.02, c0 = Math.min(...vals), bestE = Infinity;
-    for (let b = spread + 0.02; b <= Math.max(1.5, spread + 0.1); b += 0.02) {
-      for (let a = 0.0005; a < 2; a += 0.0005) {
-        let mean = 0;
-        for (const ev of events) mean += ev.value - (ev.f * a - b * Math.floor((ev.f * a) / b));
-        mean /= events.length;
-        let e = 0;
-        for (const ev of events) e += (ev.f * a - b * Math.floor((ev.f * a) / b) + mean - ev.value) ** 2;
-        if (e < bestE) { bestE = e; bestA = a; b0 = b; c0 = mean; }
+    // value = b * frac(f * a / b) + c: the phases depend only on the ratio a / b. So the ratio is searched
+    // finely on its own (later events need finer steps to land in phase), and for each ratio the modulus
+    // and the offset that fit best are a straight-line fit of the values against the phases.
+    const lastF = Math.max(...events.map((e) => e.f), 1);
+    const dr = 1 / (lastF * 60);
+    const n = events.length;
+    // A few events fit many ratios about as well, so the best few distinct ratios go on to the next steps.
+    const top: { ratio: number; e: number }[] = [];
+    for (let ratio = dr; ratio < 2 / Math.max(spread, 0.05); ratio += dr) {
+      let sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (const ev of events) {
+        const ph = ev.f * ratio - Math.floor(ev.f * ratio);
+        sx += ph; sy += ev.value; sxx += ph * ph; sxy += ph * ev.value;
       }
+      const d = n * sxx - sx * sx;
+      if (d <= 1e-9) continue;
+      const b = (n * sxy - sx * sy) / d;
+      if (b < spread * 0.9) continue;
+      const c = (sy - b * sx) / n;
+      let e = 0;
+      for (const ev of events) {
+        const ph = ev.f * ratio - Math.floor(ev.f * ratio);
+        e += (b * ph + c - ev.value) ** 2;
+      }
+      const near = top.findIndex((t) => Math.abs(t.ratio - ratio) < 20 * dr);
+      if (near >= 0) { if (e < top[near].e) top[near] = { ratio, e }; }
+      else if (top.length < 5 || e < top[top.length - 1].e) top.push({ ratio, e });
+      top.sort((p, q) => p.e - q.e);
+      if (top.length > 5) top.pop();
     }
-    const r = refine([st.s0, bestA, b0, c0], [0.02, 0.0002, 0.01, 0.01], ([s0, a, b, c]) =>
+    // The cart prints the modulus to three decimals and the multiplier to four, and over a long run the
+    // rounding alone would put late events out of phase. So each pair is searched again on the printed grid
+    // around its ratio: every printable modulus nearby, every printable multiplier near its ratio.
+    const onGrid = (ratio: number) => {
+      let sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (const ev of events) { const ph = ev.f * ratio - Math.floor(ev.f * ratio); sx += ph; sy += ev.value; sxx += ph * ph; sxy += ph * ev.value; }
+      const bFit = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+      let pick = { a: ratio * bFit, b: bFit, c: Math.min(...vals), e: Infinity };
+      for (let bi = Math.round(bFit * 1000) - 30; bi <= Math.round(bFit * 1000) + 30; bi++) {
+        const b = bi / 1000;
+        if (b <= 0) continue;
+        const ac = Math.round(ratio * b * 10000);
+        for (let ai = ac - 40; ai <= ac + 40; ai++) {
+          const a = ai / 10000;
+          let mean = 0;
+          for (const ev of events) mean += ev.value - (ev.f * a - b * Math.floor((ev.f * a) / b));
+          mean /= n;
+          let e = 0;
+          for (const ev of events) e += (ev.f * a - b * Math.floor((ev.f * a) / b) + mean - ev.value) ** 2;
+          if (e < pick.e) pick = { a, b, c: mean, e };
+        }
+      }
+      return pick;
+    };
+    let bestA = 0, b0 = spread + 0.02, c0 = Math.min(...vals), bestPlay = Infinity;
+    for (const t of top) {
+      const p = onGrid(t.ratio);
+      const e = ruleError({ kind: 'respawn', s0: st.s0, src: w.index, a: p.a, b: Math.max(p.b, 0.05), c: p.c }, obs, w.rule);
+      if (e < bestPlay) { bestPlay = e; bestA = p.a; b0 = p.b; c0 = p.c; }
+    }
+    const da = 0.0001;
+    const r = refine([st.s0, bestA, b0, c0], [0.02, da / 2, 0.01, 0.01], ([s0, a, b, c]) =>
       ruleError({ kind: 'respawn', s0, src: w.index, a, b: Math.max(b, 0.05), c }, obs, w.rule));
     const [s0, a, b, c] = r.params;
     fits.push({ rule: { kind: 'respawn', s0, src: w.index, a, b: Math.max(b, 0.05), c }, error: r.loss });
