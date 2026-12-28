@@ -1,0 +1,122 @@
+[
+ {
+  "task": "p-t3-02",
+  "tier": "t3",
+  "pass": true,
+  "calls": 23,
+  "score": 1,
+  "startScore": 0.9716666666666666
+ },
+ {
+  "task": "p-t3-05",
+  "tier": "t3",
+  "pass": true,
+  "calls": 60,
+  "score": 1,
+  "startScore": 0.88
+ },
+ {
+  "task": "p-t3-07",
+  "tier": "t3",
+  "pass": true,
+  "calls": 43,
+  "score": 1,
+  "startScore": 0.9398305084745763
+ },
+ {
+  "task": "p-t3-09",
+  "tier": "t3",
+  "pass": true,
+  "calls": 84,
+  "score": 1,
+  "startScore": 0.9333333333333332
+ },
+ {
+  "task": "p-t3-13",
+  "tier": "t3",
+  "pass": true,
+  "calls": 140,
+  "score": 1,
+  "startScore": 0.83
+ },
+ {
+  "task": "p-t3-14",
+  "tier": "t3",
+  "pass": true,
+  "calls": 99,
+  "score": 1,
+  "startScore": 0.8638888888888889
+ },
+ {
+  "task": "p-t4-02",
+  "tier": "t4",
+  "pass": false,
+  "calls": 215,
+  "score": 1,
+  "startScore": 0.8428571428571429
+ },
+ {
+  "task": "p-t4-03",
+  "tier": "t4",
+  "pass": true,
+  "calls": 80,
+  "score": 1,
+  "startScore": 1
+ },
+ {
+  "task": "p-t4-04",
+  "tier": "t4",
+  "pass": true,
+  "calls": 81,
+  "score": 1,
+  "startScore": 0.9099999999999999
+ },
+ {
+  "task": "p-t4-06",
+  "tier": "t4",
+  "pass": true,
+  "calls": 129,
+  "score": 1,
+  "startScore": 0.9458333333333333
+ },
+ {
+  "task": "p-t4-08",
+  "tier": "t4",
+  "pass": true,
+  "calls": 128,
+  "score": 1,
+  "startScore": 0.8374999999999999
+ },
+ {
+  "task": "p-t4-10",
+  "tier": "t4",
+  "pass": true,
+  "calls": 146,
+  "score": 1,
+  "startScore": 0.9381818181818182
+ },
+ {
+  "task": "p-t4-11",
+  "tier": "t4",
+  "pass": false,
+  "calls": 215,
+  "score": 0.9868421052631577,
+  "startScore": 0.875
+ },
+ {
+  "task": "p-t4-12",
+  "tier": "t4",
+  "pass": false,
+  "calls": 168,
+  "score": 0.9866666666666667,
+  "startScore": 0.9199999999999999
+ },
+ {
+  "task": "p-t4-14",
+  "tier": "t4",
+  "pass": true,
+  "calls": 40,
+  "score": 1,
+  "startScore": 1
+ }
+]
