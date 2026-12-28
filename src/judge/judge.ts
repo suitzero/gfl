@@ -105,6 +105,8 @@ export interface JudgeContext {
   /** The hidden target, for looks-like. */
   target?: ASTNode;
   size?: number;
+  /** Seconds that `time` reads in every render (default 0), for scenes that move. */
+  time?: number;
   /** Skip picture clauses while any geometric clause fails (they then count as failed). */
   cascade?: boolean;
   /** Renders that stay the same between calls (the target's), kept here by whoever calls the judge many times. */
@@ -181,10 +183,10 @@ class Measure {
 
   mask(key: string, ast: ASTNode): Int8Array {
     const store = key === 'target' && this.ctx.cache ? this.ctx.cache : this.masks;
-    const k = `${key}@${this.size}`;
+    const k = `${key}@${this.size}${this.ctx.time ? `@t${this.ctx.time}` : ''}`;
     let m = store.get(k);
     if (!m) {
-      m = renderFrame(ast, { width: this.size }).material;
+      m = renderFrame(ast, { width: this.size, time: this.ctx.time }).material;
       this.renders++;
       store.set(k, m);
     }
