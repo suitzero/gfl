@@ -1,0 +1,138 @@
+[
+ {
+  "task": "h-t1-06",
+  "tier": "t1",
+  "pass": true,
+  "calls": 2,
+  "score": 1,
+  "startScore": 0.9917712889970876
+ },
+ {
+  "task": "h-t1-13",
+  "tier": "t1",
+  "pass": true,
+  "calls": 8,
+  "score": 1,
+  "startScore": 0.9844943308877079
+ },
+ {
+  "task": "h-t3-02",
+  "tier": "t3",
+  "pass": true,
+  "calls": 94,
+  "score": 1,
+  "startScore": 1
+ },
+ {
+  "task": "h-t3-03",
+  "tier": "t3",
+  "pass": true,
+  "calls": 4,
+  "score": 1,
+  "startScore": 0.8194444444444444
+ },
+ {
+  "task": "h-t3-04",
+  "tier": "t3",
+  "pass": true,
+  "calls": 99,
+  "score": 1,
+  "startScore": 1
+ },
+ {
+  "task": "h-t3-05",
+  "tier": "t3",
+  "pass": true,
+  "calls": 12,
+  "score": 1,
+  "startScore": 0.9533333333333333
+ },
+ {
+  "task": "h-t3-13",
+  "tier": "t3",
+  "pass": false,
+  "calls": 211,
+  "score": 1,
+  "startScore": 0.8
+ },
+ {
+  "task": "h-t4-01",
+  "tier": "t4",
+  "pass": true,
+  "calls": 1,
+  "score": 1,
+  "startScore": 1
+ },
+ {
+  "task": "h-t4-03",
+  "tier": "t4",
+  "pass": true,
+  "calls": 19,
+  "score": 1,
+  "startScore": 0.9679687499999998
+ },
+ {
+  "task": "h-t4-04",
+  "tier": "t4",
+  "pass": true,
+  "calls": 128,
+  "score": 1,
+  "startScore": 0.9
+ },
+ {
+  "task": "h-t4-07",
+  "tier": "t4",
+  "pass": true,
+  "calls": 51,
+  "score": 1,
+  "startScore": 0.9961904761904762
+ },
+ {
+  "task": "h-t4-08",
+  "tier": "t4",
+  "pass": false,
+  "calls": 261,
+  "score": 1,
+  "startScore": 0.8509090909090908
+ },
+ {
+  "task": "h-t4-09",
+  "tier": "t4",
+  "pass": true,
+  "calls": 77,
+  "score": 1,
+  "startScore": 1
+ },
+ {
+  "task": "h-t4-12",
+  "tier": "t4",
+  "pass": true,
+  "calls": 9,
+  "score": 1,
+  "startScore": 0.9455555555555555
+ },
+ {
+  "task": "h-t4-13",
+  "tier": "t4",
+  "pass": true,
+  "calls": 99,
+  "score": 1,
+  "startScore": 0.9206896551724137
+ },
+ {
+  "task": "h-t4-14",
+  "tier": "t4",
+  "pass": false,
+  "calls": 223,
+  "score": 1,
+  "startScore": 0.9488888888888889
+ },
+ {
+  "task": "h-t4-15",
+  "tier": "t4",
+  "pass": true,
+  "calls": 62,
+  "score": 1,
+  "startScore": 0.9326086956521739
+ }
+]
