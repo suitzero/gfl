@@ -4,6 +4,15 @@ December 2026. Code: `src/vm/`, command `gfl vm`, demo page `vm.html`
 ([live](https://suitzero.github.io/gfl/vm.html)). Raw data:
 `bench/vm-2026-12-23/`.
 
+**Update, December 28:** the supervisor and the tree addressing now live in
+StreetVM, the anytime VM this runtime belongs to
+([suitzero/StreetVM](https://github.com/suitzero/StreetVM),
+`src/runtime/distributed/`, design note `docs/distributed-runtime.md`). GFL
+depends on it as `@suitzero/anytime-vm` and keeps only the picture side:
+the grain kernel (render a tile), the spot-check health clause, the picture
+and the demo. The behaviour and the numbers below are unchanged; the
+crash, liar, restart and straggler guarantees are now tests in StreetVM.
+
 ## Summary
 
 GFL needs a body to run on: a runtime that spreads work over whatever
@@ -83,7 +92,7 @@ grains ran on their owner.
 
 ## 3. Supervision
 
-The supervisor (`src/vm/vm.ts`) follows OTP's "let it crash":
+The supervisor (StreetVM's `Supervisor`, used by `src/vm/vm.ts`) follows OTP's "let it crash":
 
 | failure | how it is noticed | what happens |
 |---|---|---|
@@ -261,7 +270,7 @@ level first".
 
 | piece | status |
 |---|---|
-| quadtree grain addresses, rendezvous placement with stealing | built (`address.ts`, `vm.ts`) |
+| quadtree grain addresses, rendezvous placement with stealing | built (StreetVM `src/runtime/distributed/`; pixel geometry in `address.ts`) |
 | anytime levels with literal depth, exact last level | built (`grain.ts`) |
 | heartbeat failure detector, fencing, one_for_one restart | built |
 | spot-check health clause, redo of a liar's earlier grains | built |
@@ -274,6 +283,7 @@ level first".
 | refinement that reuses the parent tile | planned |
 | GPU tiles, octree grains for 3D fields | planned |
 | model inference grains (speculative decoding first) | planned |
+| supervisor moved into StreetVM, GFL as a kernel on it | built (December 28) |
 
 ## 9. Running it
 
