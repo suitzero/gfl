@@ -9,6 +9,8 @@ import { CARTS } from './carts';
 import { BUTTONS, CartError, FPS, parseCart, stepCart, type Button, type Cart, type Input } from './cart';
 import { drawCartFrame, randomInputs } from './play';
 import type { InverseResults, GameResult } from './inverseRun';
+import type { VideoResults, VideoResult } from './videoRun';
+import { VIDEOS } from './videos';
 import { gflChars } from '../inverse/charCount';
 
 const SIZE = 160;
@@ -45,6 +47,9 @@ app.innerHTML = `
     <h2>Recovered from play</h2>
     <p class="dim">An agent watched each cart played on 3 runs of random buttons (16 seconds each), never reading its source, and wrote the shortest cart it could under each character budget. Below, the hidden cart and the recovered one play side by side on a run of buttons the agent never saw. The error is the mean root mean square pixel error over every frame of 2 such runs, drawn by the reference renderer.</p>
     <div id="inverse" class="dim">Loading…</div>
+    <h2>Recovered from video</h2>
+    <p class="dim">The same agent watched the first 8 seconds of each video, with no buttons, and wrote the shortest cart it could under each budget. Then both play on: after 8 seconds the agent never saw the video, so the recovered cart is predicting it. The errors are for the 8 seconds it watched and the 8 seconds after, against just holding up the last frame it saw.</p>
+    <div id="videos" class="dim">Loading…</div>
     <h2>How a cart works</h2>
     <ul class="plain">
       <li><code>(state x 0 v .03)</code>: names and starting values.</li>
@@ -219,3 +224,92 @@ fetch('./games/inverse.json')
   .then((r) => (r.ok ? (r.json() as Promise<InverseResults>) : Promise.reject(new Error(String(r.status)))))
   .then(showInverse)
   .catch(() => (document.querySelector('#inverse')!.textContent = 'No recovered carts published yet.'));
+
+
+// ---------------------------------------------------------------- recovered from video
+
+const VSIZE = 64;
+
+function videoChart(v: VideoResult, selected: number): string {
+  const W = 300, H = 150, L = 34, R = 8, T = 8, B = 24;
+  const maxX = 800;
+  const maxY = Math.max(v.freezeError, ...v.entries.map((e) => Math.max(e.seenError, e.futureError))) * 1.15;
+  const x = (c: number) => L + (c / maxX) * (W - L - R), y = (e: number) => T + (1 - e / maxY) * (H - T - B);
+  const pts = v.entries.filter((e) => !e.carried);
+  const line = (pick: 'seenError' | 'futureError', cls: string) => `<path class="${cls}" d="${pts.map((e, i) => `${i ? 'L' : 'M'}${x(e.chars).toFixed(1)},${y(e[pick]).toFixed(1)}`).join('')}"/>`;
+  const dots = pts.map((e) => `<circle class="dot${e.budget === selected ? ' sel' : ''}" cx="${x(e.chars)}" cy="${y(e.futureError)}" r="${e.budget === selected ? 5 : 3.5}"><title>${e.chars} characters: watched ${pct(e.seenError)}, after ${pct(e.futureError)}</title></circle>`).join('');
+  const xt = [0, 200, 400, 600, 800].map((c) => `<text class="tick" x="${x(c)}" y="${H - 8}" text-anchor="middle">${c}</text>`).join('');
+  const yt = [0, maxY / 2].map((e) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(e)}" y2="${y(e)}"/><text class="tick" x="${L - 4}" y="${y(e) + 4}" text-anchor="end">${(e * 100).toFixed(0)}%</text>`).join('');
+  const known = v.sourceChars ? `<line class="known" x1="${x(v.sourceChars)}" x2="${x(v.sourceChars)}" y1="${T}" y2="${H - B}"/><text class="tick" x="${x(v.sourceChars) + 3}" y="${T + 10}">source ${v.sourceChars}</text>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" class="mini" role="img" aria-label="Error against characters, watched and after">${yt}${xt}
+    <line class="freeze" x1="${L}" x2="${W - R}" y1="${y(v.freezeError)}" y2="${y(v.freezeError)}"><title>holding up the last frame: ${pct(v.freezeError)} after</title></line>
+    ${known}${line('seenError', 'line seen')}${line('futureError', 'line')}${dots}</svg>
+    <div class="legend"><span class="sw seen"></span>watched <span class="sw after"></span>after <span class="sw freeze"></span>last frame held</div>`;
+}
+
+function showVideos(data: VideoResults): void {
+  const box = document.querySelector<HTMLDivElement>('#videos')!;
+  box.classList.remove('dim');
+  const total = data.settings.watched + data.settings.future;
+  box.innerHTML = data.videos.map((v) => `<div class="inv" data-vid="${v.id}">
+      <div class="inv-head"><b>${esc(v.name)}</b> <span class="dim">${v.sourceChars ? `made by ${v.sourceChars} characters · ` : 'painted, not made by GFL · '}${v.objects} objects seen · last frame held: ${pct(v.freezeError)} after</span></div>
+      <div class="inv-body">
+        <div class="pair"><figure><canvas class="hid" width="${VSIZE}" height="${VSIZE}"></canvas><figcaption class="when">video</figcaption></figure>
+          <figure><canvas class="rec" width="${VSIZE}" height="${VSIZE}"></canvas><figcaption class="cap">recovered</figcaption></figure></div>
+        <div class="chart"></div>
+      </div>
+      <div class="picker budgets">${v.entries.map((e) => `<button data-b="${e.budget}">≤ ${e.budget}</button>`).join('')}</div>
+      <pre class="wrap code"></pre>
+    </div>`).join('');
+  type P = { video: (typeof VIDEOS)[number]; hiddenCart: Cart | null; hs: number[]; rec: Cart | null; rs: number[]; frame: number; el: HTMLElement };
+  const players: P[] = [];
+  data.videos.forEach((v) => {
+    const el = box.querySelector<HTMLElement>(`.inv[data-vid="${v.id}"]`)!;
+    const video = VIDEOS.find((x) => x.id === v.id)!;
+    const hiddenCart = video.kind === 'cart' && video.source ? parseCart(video.source) : null;
+    const p: P = { video, hiddenCart, hs: hiddenCart ? hiddenCart.start.slice() : [], rec: null, rs: [], frame: 0, el };
+    const select = (budget: number) => {
+      const e = v.entries.find((x) => x.budget === budget)!;
+      p.rec = parseCart(e.source);
+      p.rs = p.rec.start.slice();
+      p.hs = hiddenCart ? hiddenCart.start.slice() : [];
+      p.frame = 0;
+      el.querySelector('.chart')!.innerHTML = videoChart(v, budget);
+      el.querySelector('.cap')!.textContent = `recovered: ${e.chars} ch, ${pct(e.seenError)} / ${pct(e.futureError)}`;
+      el.querySelector('.code')!.textContent = e.source;
+      el.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => b.classList.toggle('on', Number(b.dataset.b) === budget));
+    };
+    el.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => b.addEventListener('click', () => select(Number(b.dataset.b))));
+    select(v.entries[v.entries.length - 1].budget);
+    players.push(p);
+  });
+  const put = (canvas: HTMLCanvasElement, rgb: Uint8ClampedArray) => {
+    const c = canvas.getContext('2d')!;
+    const image = c.createImageData(VSIZE, VSIZE);
+    for (let i = 0; i < VSIZE * VSIZE; i++) { image.data[i * 4] = rgb[i * 3]; image.data[i * 4 + 1] = rgb[i * 3 + 1]; image.data[i * 4 + 2] = rgb[i * 3 + 2]; image.data[i * 4 + 3] = 255; }
+    c.putImageData(image, 0, 0);
+  };
+  let lastTick = 0;
+  const loop = (now: number) => {
+    requestAnimationFrame(loop);
+    if (now - lastTick < 1000 / FPS - 2) return;
+    lastTick = now;
+    for (const p of players) {
+      if (!p.rec) continue;
+      if (p.frame >= total) { p.frame = 0; p.rs = p.rec.start.slice(); if (p.hiddenCart) p.hs = p.hiddenCart.start.slice(); }
+      const frame = p.hiddenCart ? drawCartFrame(p.hiddenCart, p.hs, p.frame, VSIZE, 'fast') : p.video.frameAt!(VSIZE, p.frame);
+      put(p.el.querySelector<HTMLCanvasElement>('.hid')!, frame);
+      put(p.el.querySelector<HTMLCanvasElement>('.rec')!, drawCartFrame(p.rec, p.rs, p.frame, VSIZE, 'fast'));
+      p.el.querySelector('.when')!.textContent = p.frame < data.settings.watched ? `video · watched` : `video · never seen`;
+      if (p.hiddenCart) p.hs = stepCart(p.hiddenCart, p.hs, {}, p.frame);
+      p.rs = stepCart(p.rec, p.rs, {}, p.frame);
+      p.frame++;
+    }
+  };
+  requestAnimationFrame(loop);
+}
+
+fetch('./games/video.json')
+  .then((r) => (r.ok ? (r.json() as Promise<VideoResults>) : Promise.reject(new Error(String(r.status)))))
+  .then(showVideos)
+  .catch(() => (document.querySelector('#videos')!.textContent = 'No recovered videos published yet.'));

@@ -69,6 +69,25 @@ What the misses say:
 
 The recovered carts are on the games page, playing next to the hidden ones on a run of buttons the agent never saw, with their source.
 
+## Recovered from video
+
+A video is a game nobody plays. The agent watches the first 240 frames (8 seconds) of each video at 48 × 48, writes carts under the same budgets, and each cart then plays on. It is scored on the 240 frames it watched and on the 240 frames after, which it never saw, so a cart that found the motion is *predicting* the video. The baseline is holding up the last frame it saw. Code: `src/game/videos.ts`, `src/game/videoRun.ts`; run with `gfl games video`; results in `public/games/video.json`.
+
+Two rules join the library for this, both closed forms in the frame number that need no state: a steady drift `(+ a (* v f))` and a sine wave `(+ c (* A (sin (+ (* w f) p))))`, the wave found by a frequency sweep with least squares at each frequency. A wave must beat a straight line by 30% to be kept: over 8 seconds, part of a slow wave can fit a straight drift a hair better and then turn back in frames it never saw (the sunset did exactly that before this rule).
+
+| video | made by | last frame held, after | recovered | watched / after | what it got |
+|---|---|---|---|---|---|
+| Pendulum | GFL, 286 ch | 7.3% | 285 ch | 2.7% / 2.7% | the swing at 2.2 radians a second (.0733 a frame) and the bob rising and falling at twice that, as two waves |
+| Sun, planet, moon | GFL, 354 ch | 6.2% | 259 ch | 4.3% / 4.3% | the sun, and the planet's ellipse (.65 by .4 at 1.1 radians a second); not the moon |
+| Two cars on a wheel | painted | 9.5% | 560 ch | 3.7% / 3.7% | both cars going round at .05 radians a frame, radius .6, half a turn apart, and the post |
+| Sun going down | painted | 5.0% | 234 ch | 7.5% / 6.5% | the sun sinking .004 a frame, and the sea in front of it |
+| Bounce | the cart, 411 ch | 9.5% | 417 ch | 3.5% / 4.4% | all four bounces |
+
+- **A program does not get worse in the part it never saw.** Every recovered cart scores about the same after as during; holding up the last frame starts perfect and drifts away. That is the point of writing the video as a program rather than storing it.
+- **Sums are out of reach.** The moon circles a planet that circles the sun: each of its coordinates is a sum of two waves, and every rule here is one wave. Same limit as Paddle's ball: no rule combines two motions.
+- **GFL has no flat paint.** Its one light shades every ball, so a flat painted disc is matched better by a square facing the camera, which the light colors evenly. The agent tries both shapes for each object; for the painted sun and the painted cars it picked squares. The sunset's floor (7.5% even on the frames it watched) is that shading, which is why holding up the last frame beats it over 8 seconds there, though not over longer ones.
+- **Pixels at edges are noise.** Painted edges blend two colors into a third, which the agent sees as small extra objects; on the wheel it spent characters on one of them for no gain.
+
 ## Next
 
-Interaction rules (a coordinate that changes when two objects meet), counters, and an agent that chooses its own buttons instead of pressing at random. And video: Bounce, with no buttons, is already the video case; the same pipeline works on any frame sequence that a few moving shapes over a flat backdrop explain.
+Interaction rules (a coordinate that changes when two objects meet), counters, sums of motions (the moon), and an agent that chooses its own buttons instead of pressing at random. Real video needs a backdrop that is not one flat color, which the seeing step does not handle yet.

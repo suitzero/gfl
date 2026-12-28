@@ -27,3 +27,9 @@ svg.mini .line { fill: none; stroke: var(--accent); stroke-width: 2; }
 svg.mini .dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
 svg.mini .dot.sel { fill: var(--accent2); }
 svg.mini .known { stroke: var(--accent2); stroke-dasharray: 3 3; }
+svg.mini .line.seen { stroke: var(--dim); stroke-dasharray: 4 3; }
+svg.mini .freeze { stroke: var(--err); stroke-dasharray: 2 3; }
+.legend { font-size: 11px; color: var(--dim); display: flex; gap: 6px; align-items: center; }
+.legend .sw { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--accent); margin-left: 6px; }
+.legend .sw.seen { border-top: 2px dashed var(--dim); }
+.legend .sw.freeze { border-top: 2px dotted var(--err); }
