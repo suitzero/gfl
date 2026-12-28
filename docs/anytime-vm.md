@@ -12,6 +12,9 @@ depends on it as `@suitzero/anytime-vm` and keeps only the picture side:
 the grain kernel (render a tile), the spot-check health clause, the picture
 and the demo. The behaviour and the numbers below are unchanged; the
 crash, liar, restart and straggler guarantees are now tests in StreetVM.
+Since the same day, StreetVM's scheduler is itself a Value (`SchedulerValue`):
+each scheduling decision is one synchronous `refine()`, and the event loop
+only decides when to call it. `AnytimeVM` keeps its API on top.
 
 ## Summary
 
