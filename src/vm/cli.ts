@@ -82,7 +82,7 @@ export function runVM(spec: RunSpec, workerFile: string, options: Partial<VMOpti
     if (e.kind === 'level') snapshots.push({ level: e.level, at: e.at, data: picture.data.slice() });
     if (e.kind === 'ready' && spec.fault && e.worker === spec.fault.worker) vm.setFault(e.worker, spec.fault.mode, spec.fault.amount);
     if (e.kind !== 'grain') return;
-    picture.paint(e.path, e.pixels);
+    picture.paint(e.path, e.result);
     timeline.push([e.at, e.path.length]);
     workMs += e.ms;
     done++;

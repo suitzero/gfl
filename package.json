@@ -24,5 +24,8 @@
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
     "vitest": "^5.0.3"
+  },
+  "dependencies": {
+    "@suitzero/anytime-vm": "github:suitzero/StreetVM#abff984783f86597e87a966960ef1851cb753503"
   }
 }

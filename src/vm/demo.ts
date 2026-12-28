@@ -143,7 +143,7 @@ function start(): void {
   current.on((e: VMEvent) => {
     switch (e.kind) {
       case 'grain': {
-        picture.paint(e.path, e.pixels);
+        picture.paint(e.path, e.result);
         levelCount[e.path.length]++;
         const r = finalRect(e.path, size);
         overlay.clearRect(r.x, r.y, r.size, r.size);

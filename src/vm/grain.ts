@@ -1,28 +1,29 @@
 /**
  * What a worker does: render one grain, a TILE x TILE square of the picture
- * at the resolution its path names. Pure code with no threads, so the same
- * executor runs in a Node worker thread, a browser Web Worker, the
- * supervisor's own spot checks and the tests.
+ * at the resolution its path names. This is GFL's kernel for StreetVM's
+ * distributed runtime (`@suitzero/anytime-vm`): StreetVM moves grains
+ * between workers and never looks inside them; this file says what a grain
+ * is, how to check one, and how a lying worker lies in experiments.
  */
+import type { FromWorker as StreetFromWorker, GrainKernel, ToWorker as StreetToWorker } from '@suitzero/anytime-vm';
 import { parseGFL } from '../gfl/parser';
 import { interpret, addScaled, type CompiledScene } from '../gfl/interpreter';
 import { cameraBasis, pixelRay, march, shadeHit, type CameraBasis } from '../gfl/cpuRender';
 import { literalDepth } from '../gfl/compact';
 import { tileRect, type Path } from './address';
 
-/** Messages from the supervisor to a worker. */
-export type ToWorker =
-  | { type: 'program'; source: string; time: number; tile: number; levels: number; heartbeatMs: number }
-  | { type: 'grain'; id: number; path: Path }
-  /** Fault injection for experiments: lie about a share of pixels, or do the work `amount` times. */
-  | { type: 'fault'; mode: 'none' | 'lie' | 'slow'; amount: number };
+/** The program every worker receives. */
+export interface GrainSpec {
+  source: string;
+  time: number;
+  tile: number;
+  levels: number;
+}
 
+/** Messages from the supervisor to a worker. */
+export type ToWorker = StreetToWorker<GrainSpec>;
 /** Messages from a worker to the supervisor. */
-export type FromWorker =
-  | { type: 'ready'; ms: number }
-  | { type: 'beat' }
-  | { type: 'done'; id: number; path: Path; pixels: Uint8ClampedArray; ms: number }
-  | { type: 'error'; id: number; message: string };
+export type FromWorker = StreetFromWorker<Uint8ClampedArray>;
 
 /** A program compiled at every literal depth it needs, compiled lazily. */
 export class SceneCache {
@@ -87,48 +88,44 @@ export function renderGrain(cache: SceneCache, path: Path, tile: number, levels:
   return out;
 }
 
-/** The worker's message handler. Returns the reply, if any. */
-export function createExecutor(now: () => number = () => performance.now()): (msg: ToWorker) => FromWorker | null {
-  let cache: SceneCache | null = null;
-  let tile = 16;
-  let levels = 1;
-  let fault: { mode: 'none' | 'lie' | 'slow'; amount: number } = { mode: 'none', amount: 0 };
-  let lies = 0;
+/** GFL's grains for StreetVM's workers. */
+export const gflKernel: GrainKernel<GrainSpec, Uint8ClampedArray> = {
+  load(spec) {
+    const cache = new SceneCache(spec.source, spec.time);
+    return (path) => renderGrain(cache, path, spec.tile, spec.levels);
+  },
+  /** A faulty machine: change a share of the pixels to a wrong color. */
+  corrupt(pixels, share, random) {
+    for (let p = 0; p < pixels.length / 4; p++) {
+      if (random() < share) {
+        pixels[p * 4] ^= 0xff;
+        pixels[p * 4 + 1] = (pixels[p * 4 + 1] + 97) & 0xff;
+      }
+    }
+    return pixels;
+  },
+  transfer: (pixels) => [pixels.buffer as ArrayBuffer],
+};
 
-  return (msg) => {
-    if (msg.type === 'program') {
-      const start = now();
-      cache = new SceneCache(msg.source, msg.time);
-      tile = msg.tile;
-      levels = msg.levels;
-      return { type: 'ready', ms: now() - start };
+/**
+ * The health clause `(agrees :samples k)`: k random pixels of the tile,
+ * redrawn here, must match exactly. The renderer is deterministic, so any
+ * difference means the worker is wrong. `onSample` counts pixels checked.
+ */
+export function spotCheck(spec: GrainSpec, samples: number, onSample: () => void = () => {}) {
+  const checker = new SceneCache(spec.source, spec.time);
+  const mine = new Uint8ClampedArray(4);
+  return (path: Path, pixels: Uint8ClampedArray, random: () => number): boolean => {
+    if (pixels.length !== spec.tile * spec.tile * 4) return false;
+    const rect = tileRect(path, spec.tile);
+    for (let k = 0; k < samples; k++) {
+      const i = Math.floor(random() * spec.tile);
+      const j = Math.floor(random() * spec.tile);
+      renderPixel(checker, literalLevels(path, spec.levels), rect.resolution, rect.x + i, rect.y + j, mine, 0);
+      onSample();
+      const at = (j * spec.tile + i) * 4;
+      for (let c = 0; c < 4; c++) if (pixels[at + c] !== mine[c]) return false;
     }
-    if (msg.type === 'fault') {
-      fault = { mode: msg.mode, amount: msg.amount };
-      return null;
-    }
-    if (!cache) return { type: 'error', id: msg.id, message: 'No program yet' };
-    const start = now();
-    try {
-      let pixels = renderGrain(cache, msg.path, tile, levels);
-      if (fault.mode === 'slow') {
-        // A slow machine: redo the same work, so the delay is real CPU time.
-        for (let k = 1; k < fault.amount; k++) pixels = renderGrain(cache, msg.path, tile, levels);
-      }
-      if (fault.mode === 'lie') {
-        // A faulty machine: change a share of the pixels to a wrong color.
-        const count = tile * tile;
-        for (let p = 0; p < count; p++) {
-          lies = (Math.imul(lies, 1103515245) + 12345) >>> 0;
-          if ((lies >>> 8) / 0x1000000 < fault.amount) {
-            pixels[p * 4] ^= 0xff;
-            pixels[p * 4 + 1] = (pixels[p * 4 + 1] + 97) & 0xff;
-          }
-        }
-      }
-      return { type: 'done', id: msg.id, path: msg.path, pixels, ms: now() - start };
-    } catch (e) {
-      return { type: 'error', id: msg.id, message: e instanceof Error ? e.message : String(e) };
-    }
+    return true;
   };
 }

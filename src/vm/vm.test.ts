@@ -4,6 +4,8 @@ import { SceneCache, renderGrain } from './grain';
 import { AnytimeVM, type VMEvent } from './vm';
 import { localPort } from './ports';
 import { Picture } from './picture';
+import { run } from '@suitzero/anytime-vm';
+import { gflKernel } from './grain';
 import { parseGFL } from '../gfl/parser';
 import { renderFrame } from '../gfl/cpuRender';
 
@@ -67,7 +69,7 @@ function runVM(extra: Partial<ConstructorParameters<typeof AnytimeVM>[0]> = {}, 
   const events: VMEvent[] = [];
   vm.on((e) => {
     events.push(e);
-    if (e.kind === 'grain') picture.paint(e.path, e.pixels);
+    if (e.kind === 'grain') picture.paint(e.path, e.result);
     onEvent?.(e, vm);
   });
   return { vm, picture, events, done: vm.run() };
@@ -108,6 +110,22 @@ describe('the anytime VM', () => {
     expect(stats.rejected).toBeGreaterThan(0);
     expect(stats.deaths.some((d) => d.worker === 1 && d.reason === 'failed-check')).toBe(true);
     expect(events.some((e) => e.kind === 'spawn' && e.worker === 3)).toBe(true);
+    expect([...picture.data]).toEqual([...renderFrame(parseGFL(SCENE), { width: 64 }).color]);
+  });
+
+  it('can stop halfway and finish the same picture on one machine (StreetVM snapshot)', async () => {
+    const spec = { source: SCENE, time: 0, tile: 16, levels: 3 };
+    let half: ReturnType<AnytimeVM['snapshot']> | null = null;
+    const { done } = runVM({}, (e, vm) => {
+      if (e.kind === 'level' && e.level === 1 && !half) {
+        half = vm.snapshot(gflKernel.load(spec));
+        vm.stop();
+      }
+    });
+    await Promise.race([done, new Promise((r) => setTimeout(r, 300))]);
+    const rest = run(half!, Infinity).current();
+    const picture = new Picture(64, 16);
+    for (const [path, pixels] of [...rest].sort(([a], [b]) => a.length - b.length)) picture.paint(path, pixels);
     expect([...picture.data]).toEqual([...renderFrame(parseGFL(SCENE), { width: 64 }).color]);
   });
 });
