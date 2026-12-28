@@ -85,3 +85,23 @@ describe('published recovered carts', () => {
     expect(checkInverse(results)).toBe(results.carts.reduce((s: number, c: { entries: unknown[] }) => s + c.entries.length, 0));
   });
 });
+
+describe('videos', () => {
+  it('finds the pendulum swing as a wave at the right frequency', { timeout: 120000 }, async () => {
+    const { VIDEOS } = await import('./videos');
+    const v = VIDEOS.find((x) => x.id === 'pendulum')!;
+    const frames = v.frames(32, 120);
+    const seen = see({ inputs: [Array.from({ length: 119 }, () => ({}))], frames: [frames], size: 32 });
+    const bob = seen.tracks.find((t) => t.track.color === 10)!;
+    const rule = fitCoordinate(bob.x)[0].rule;
+    expect(rule.kind).toBe('wave');
+    if (rule.kind === 'wave') expect(rule.w).toBeCloseTo(2.2 / 30, 3);
+  });
+
+  it('every published video entry parses as a cart and fits its budget', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { checkVideos } = await import('./videoRun');
+    const results = JSON.parse(readFileSync('public/games/video.json', 'utf8'));
+    expect(checkVideos(results)).toBe(results.videos.reduce((s: number, v: { entries: unknown[] }) => s + v.entries.length, 0));
+  });
+});

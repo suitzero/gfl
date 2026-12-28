@@ -37,9 +37,18 @@ export type Rule =
   | { kind: 'scroll'; s0: number; v: number; lo: number; hi: number }
   | { kind: 'speedup'; s0: number; v0: number; dv: number; vmax: number; lo: number; hi: number }
   | { kind: 'flap'; s0: number; jump: number; g: number; vmin: number; lo: number; hi: number }
-  | { kind: 'respawn'; s0: number; src: number; a: number; b: number; c: number };
+  | { kind: 'respawn'; s0: number; src: number; a: number; b: number; c: number }
+  | { kind: 'linear'; s0: number; v: number }
+  | { kind: 'wave'; c: number; amp: number; w: number; phase: number };
 
-export const RULE_KINDS = ['const', 'drive', 'bounce', 'scroll', 'speedup', 'flap', 'respawn'] as const;
+export const RULE_KINDS = ['const', 'linear', 'wave', 'drive', 'bounce', 'scroll', 'speedup', 'flap', 'respawn'] as const;
+
+/** Rules that need no state: the picture computes them from the frame number. */
+function closedForm(rule: Rule, k: number): number | null {
+  if (rule.kind === 'linear') return rule.s0 + rule.v * k;
+  if (rule.kind === 'wave') return rule.c + rule.amp * Math.sin(rule.w * k + rule.phase);
+  return null;
+}
 
 const num = (x: number, d = 3) => shortNumber(x, d);
 
@@ -85,6 +94,8 @@ function ruleCode(rule: Rule, names: string[], srcName?: string, srcRule?: Rule)
         step: [[m, `(if (and A (not ${k}))${num(rule.jump)}(max ${num(rule.vmin)}(- ${m} ${num(rule.g)})))`], [k, 'A'], [n, `(max ${num(rule.lo)}(min ${num(rule.hi)}(+ ${n} ${m})))`]],
         ref: n,
       };
+    case 'linear': return { state: [], step: [], ref: `(+ ${num(rule.s0)}(* ${num(rule.v, 5)} f))` };
+    case 'wave': return { state: [], step: [], ref: `(+ ${num(rule.c)}(* ${num(rule.amp)}(sin (+ (* ${num(rule.w, 5)} f)${num(rule.phase)}))))` };
     case 'respawn': {
       const test = srcRule && srcName ? wrapTest(srcRule, srcName) : null;
       if (!test) return { state: [], step: [], ref: num(rule.s0) };
@@ -93,7 +104,7 @@ function ruleCode(rule: Rule, names: string[], srcName?: string, srcRule?: Rule)
   }
 }
 
-const variablesOf = (rule: Rule) => ({ const: 0, drive: 1, bounce: 2, scroll: 1, speedup: 2, flap: 3, respawn: 1 })[rule.kind];
+const variablesOf = (rule: Rule) => ({ const: 0, linear: 0, wave: 0, drive: 1, bounce: 2, scroll: 1, speedup: 2, flap: 3, respawn: 1 })[rule.kind];
 
 // ---------------------------------------------------------------- objects and carts
 
@@ -160,6 +171,7 @@ export interface Observed {
 
 /** Values of one coordinate under a rule, by running it as a small cart. `src` is the rule it follows, for respawn. */
 function simulate(rule: Rule, inputs: readonly Input[][], src?: Rule): number[][] {
+  if (closedForm(rule, 0) !== null) return inputs.map((run) => Array.from({ length: run.length + 1 }, (_, k) => closedForm(rule, k)!));
   const objects: ObjectModel[] = [];
   const dot = (x: Rule): ObjectModel => ({ color: 7, kind: 'sphere', hw: 0.05, hh: 0.05, x, y: { kind: 'const', c: 0 } });
   if (rule.kind === 'respawn' && src) {
@@ -271,6 +283,42 @@ export function fitCoordinate(obs: Observed, wrappers: { index: number; rule: Ru
   const span = Math.max(st.hi - st.lo, 0.05);
 
   add({ kind: 'const', c: median(st.all) });
+
+  // Closed forms in the frame number: a steady drift, and a sine wave (for swings and orbits).
+  {
+    const ks: number[] = [], vs: number[] = [];
+    obs.values.forEach((v) => v.forEach((x, k) => { if (!Number.isNaN(x)) { ks.push(k); vs.push(x); } }));
+    const n = ks.length, mk = ks.reduce((a, b) => a + b, 0) / n, mv = vs.reduce((a, b) => a + b, 0) / n;
+    const sxy = ks.reduce((a, k, i) => a + (k - mk) * (vs[i] - mv), 0), sxx = ks.reduce((a, k) => a + (k - mk) ** 2, 0);
+    if (sxx > 0 && Math.abs(sxy / sxx) > 1e-4) add({ kind: 'linear', s0: mv - (sxy / sxx) * mk, v: sxy / sxx });
+    // For each trial frequency, the best c + a sin + b cos is a 3 by 3 least squares problem.
+    let best: { e: number; c: number; amp: number; w: number; phase: number } | null = null;
+    for (let w = 0.004; w <= 0.6; w *= 1.01) {
+      let s1 = 0, ss = 0, cc = 0, sc = 0, sn = 0, cs = 0, y = 0, ys = 0, yc = 0;
+      for (let i = 0; i < n; i++) {
+        const sw = Math.sin(w * ks[i]), cw = Math.cos(w * ks[i]);
+        s1 += 1; sn += sw; cs += cw; ss += sw * sw; cc += cw * cw; sc += sw * cw; y += vs[i]; ys += vs[i] * sw; yc += vs[i] * cw;
+      }
+      const m = [[s1, sn, cs], [sn, ss, sc], [cs, sc, cc]], r = [y, ys, yc];
+      const det = (a: number[][]) => a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+      const d = det(m);
+      if (Math.abs(d) < 1e-9) continue;
+      const solve = (col: number) => det(m.map((row, i) => row.map((x, j) => (j === col ? r[i] : x)))) / d;
+      const c = solve(0), a = solve(1), b = solve(2);
+      let e = 0;
+      for (let i = 0; i < n; i++) e += (c + a * Math.sin(w * ks[i]) + b * Math.cos(w * ks[i]) - vs[i]) ** 2;
+      if (!best || e < best.e) best = { e, c, amp: Math.hypot(a, b), w, phase: Math.atan2(b, a) };
+    }
+    // A wave has to beat a straight line clearly: over a short look, part of a slow wave fits a line's data
+    // a hair better and then turns back in frames it never saw.
+    const line = fits.find((f) => f.rule.kind === 'linear');
+    const lineE = line ? line.error : Infinity;
+    if (best && best.amp > 0.02 && Math.sqrt(best.e / n) < 0.7 * lineE) {
+      const r = refine([best.c, best.amp, best.w, best.phase], [0.01, 0.01, best.w * 0.01, 0.05], ([c, amp, w, phase]) => ruleError({ kind: 'wave', c, amp, w, phase }, obs));
+      const [c, amp, w, phase] = r.params;
+      fits.push({ rule: { kind: 'wave', c, amp, w, phase }, error: r.loss });
+    }
+  }
 
   for (const [plus, minus] of [['R', 'L'], ['U', 'D']] as const) {
     let num_ = 0, den = 0;
@@ -590,15 +638,20 @@ export function infer(play: Play, maxChars = 2000, stride = 3): Inferred {
   }
 
   const constOf = (i: number): Rule => fits[i].find((f) => f.rule.kind === 'const')?.rule ?? { kind: 'const', c: 0 };
-  const objectWith = (t: number, x: Rule, y: Rule): ObjectModel => {
+  const objectWith = (t: number, x: Rule, y: Rule, kind?: 'sphere' | 'box'): ObjectModel => {
     const tr = seen.tracks[t];
-    return { color: tr.track.color, kind: tr.kind, hw: tr.hw, hh: tr.hh, x, y };
+    const k = kind ?? tr.kind;
+    if (k === tr.kind) return { color: tr.track.color, kind: k, hw: tr.hw, hh: tr.hh, x, y };
+    // The other shape: a square of the ball's size (GFL lights a face toward the camera evenly, a ball never), or a ball in the box.
+    return k === 'box'
+      ? { color: tr.track.color, kind: k, hw: tr.hw * 0.9, hh: tr.hh * 0.9, x, y }
+      : { color: tr.track.color, kind: k, hw: Math.max(tr.hw, tr.hh), hh: Math.max(tr.hw, tr.hh), x, y };
   };
   /** Current choice: for each track, null (left out) or its x and y rules. */
-  let choice: ({ x: Rule; y: Rule } | null)[] = seen.tracks.map(() => null);
+  let choice: ({ x: Rule; y: Rule; kind?: 'sphere' | 'box' } | null)[] = seen.tracks.map(() => null);
   const build = (ch: typeof choice): Model => ({
     backdrop: seen.backdrop,
-    objects: ch.flatMap((c, t) => (c ? [objectWith(t, c.x, c.y)] : [])),
+    objects: ch.flatMap((c, t) => (c ? [objectWith(t, c.x, c.y, c.kind)] : [])),
   });
   // Respawn rules point at a coordinate index; once objects are left out, indexes shift, so rewrite them for the model.
   const modelOf = (ch: typeof choice): Model | null => {
@@ -639,6 +692,9 @@ export function infer(play: Play, maxChars = 2000, stride = 3): Inferred {
           const add = choice.slice();
           add[t] = { x, y };
           options.push(add);
+          const other = choice.slice();
+          other[t] = { x, y, kind: seen.tracks[t].kind === 'sphere' ? 'box' : 'sphere' };
+          options.push(other);
         }
         return;
       }

@@ -1,0 +1,577 @@
+{
+ "version": 1,
+ "settings": {
+  "watched": 240,
+  "future": 240,
+  "size": 48,
+  "budgets": [
+   100,
+   150,
+   200,
+   300,
+   400,
+   500,
+   600,
+   800
+  ]
+ },
+ "videos": [
+  {
+   "id": "pendulum",
+   "name": "Pendulum (GFL)",
+   "kind": "gfl",
+   "sourceChars": 286,
+   "objects": 2,
+   "entries": [
+    {
+     "budget": 100,
+     "chars": 63,
+     "source": "(state)(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))",
+     "seenError": 0.05806497958134823,
+     "futureError": 0.05808951355173923,
+     "rules": [],
+     "carried": false
+    },
+    {
+     "budget": 150,
+     "chars": 63,
+     "source": "(state)(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))",
+     "seenError": 0.05806497958134823,
+     "futureError": 0.05808951355173923,
+     "rules": [],
+     "carried": true
+    },
+    {
+     "budget": 200,
+     "chars": 63,
+     "source": "(state)(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))",
+     "seenError": 0.05806497958134823,
+     "futureError": 0.05808951355173923,
+     "rules": [],
+     "carried": true
+    },
+    {
+     "budget": 300,
+     "chars": 285,
+     "source": "(state)(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[.5 1 1](translate :offset[0 .863 0](box :size[.04 .08 .04])))(material :color[1 1 0](sphere :radius .15 :center[(+ .001(* .894(sin(+(* .0733 f).006))))(+ -.038(* .211(sin(+(* .14669 f)-1.572))))0])))",
+     "seenError": 0.026860452983453124,
+     "futureError": 0.027102673939896595,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 400,
+     "chars": 285,
+     "source": "(state)(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[.5 1 1](translate :offset[0 .863 0](box :size[.04 .08 .04])))(material :color[1 1 0](sphere :radius .15 :center[(+ .001(* .894(sin(+(* .0733 f).006))))(+ -.038(* .211(sin(+(* .14669 f)-1.572))))0])))",
+     "seenError": 0.026860452983453124,
+     "futureError": 0.027102673939896595,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 500,
+     "chars": 285,
+     "source": "(state)(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[.5 1 1](translate :offset[0 .863 0](box :size[.04 .08 .04])))(material :color[1 1 0](sphere :radius .15 :center[(+ .001(* .894(sin(+(* .0733 f).006))))(+ -.038(* .211(sin(+(* .14669 f)-1.572))))0])))",
+     "seenError": 0.026860452983453124,
+     "futureError": 0.027102673939896595,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 600,
+     "chars": 285,
+     "source": "(state)(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[.5 1 1](translate :offset[0 .863 0](box :size[.04 .08 .04])))(material :color[1 1 0](sphere :radius .15 :center[(+ .001(* .894(sin(+(* .0733 f).006))))(+ -.038(* .211(sin(+(* .14669 f)-1.572))))0])))",
+     "seenError": 0.026860452983453124,
+     "futureError": 0.027102673939896595,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 800,
+     "chars": 285,
+     "source": "(state)(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[.5 1 1](translate :offset[0 .863 0](box :size[.04 .08 .04])))(material :color[1 1 0](sphere :radius .15 :center[(+ .001(* .894(sin(+(* .0733 f).006))))(+ -.038(* .211(sin(+(* .14669 f)-1.572))))0])))",
+     "seenError": 0.026860452983453124,
+     "futureError": 0.027102673939896595,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": true
+    }
+   ],
+   "freezeError": 0.07261864967259131
+  },
+  {
+   "id": "orbit",
+   "name": "Sun, planet, moon (GFL)",
+   "kind": "gfl",
+   "sourceChars": 354,
+   "objects": 3,
+   "entries": [
+    {
+     "budget": 100,
+     "chars": 62,
+     "source": "(state)(material :color\"black\"(plane :normal[0 0 1]:offset 3))",
+     "seenError": 0.08755792657473507,
+     "futureError": 0.08847114498265045,
+     "rules": [],
+     "carried": false
+    },
+    {
+     "budget": 150,
+     "chars": 129,
+     "source": "(state)(union(material :color\"black\"(plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .22 :center[0 0 0])))",
+     "seenError": 0.05441883155883201,
+     "futureError": 0.05589055293068445,
+     "rules": [
+      "const",
+      "const"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 200,
+     "chars": 129,
+     "source": "(state)(union(material :color\"black\"(plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .22 :center[0 0 0])))",
+     "seenError": 0.05441883155883201,
+     "futureError": 0.05589055293068445,
+     "rules": [
+      "const",
+      "const"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 300,
+     "chars": 259,
+     "source": "(state)(union(material :color\"black\"(plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .22 :center[0 0 0]))(material :color\"blue\"(sphere :radius .11 :center[(+ 0(* .651(sin(+(* .03666 f)1.571))))(+ 0(* .401(sin(+(* .03667 f)-.002))))0])))",
+     "seenError": 0.04271084696195212,
+     "futureError": 0.04307003387907507,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 400,
+     "chars": 259,
+     "source": "(state)(union(material :color\"black\"(plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .22 :center[0 0 0]))(material :color\"blue\"(sphere :radius .11 :center[(+ 0(* .651(sin(+(* .03666 f)1.571))))(+ 0(* .401(sin(+(* .03667 f)-.002))))0])))",
+     "seenError": 0.04271084696195212,
+     "futureError": 0.04307003387907507,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 500,
+     "chars": 259,
+     "source": "(state)(union(material :color\"black\"(plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .22 :center[0 0 0]))(material :color\"blue\"(sphere :radius .11 :center[(+ 0(* .651(sin(+(* .03666 f)1.571))))(+ 0(* .401(sin(+(* .03667 f)-.002))))0])))",
+     "seenError": 0.04271084696195212,
+     "futureError": 0.04307003387907507,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 600,
+     "chars": 259,
+     "source": "(state)(union(material :color\"black\"(plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .22 :center[0 0 0]))(material :color\"blue\"(sphere :radius .11 :center[(+ 0(* .651(sin(+(* .03666 f)1.571))))(+ 0(* .401(sin(+(* .03667 f)-.002))))0])))",
+     "seenError": 0.04271084696195212,
+     "futureError": 0.04307003387907507,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 800,
+     "chars": 259,
+     "source": "(state)(union(material :color\"black\"(plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .22 :center[0 0 0]))(material :color\"blue\"(sphere :radius .11 :center[(+ 0(* .651(sin(+(* .03666 f)1.571))))(+ 0(* .401(sin(+(* .03667 f)-.002))))0])))",
+     "seenError": 0.04271084696195212,
+     "futureError": 0.04307003387907507,
+     "rules": [
+      "const",
+      "const",
+      "wave",
+      "wave"
+     ],
+     "carried": true
+    }
+   ],
+   "freezeError": 0.06241416487182099
+  },
+  {
+   "id": "sunset",
+   "name": "Sun going down (painted)",
+   "kind": "painted",
+   "objects": 5,
+   "entries": [
+    {
+     "budget": 100,
+     "chars": 61,
+     "source": "(state)(material :color\"pink\"(plane :normal[0 0 1]:offset 3))",
+     "seenError": 0.2086349914581516,
+     "futureError": 0.2015455551617863,
+     "rules": [],
+     "carried": false
+    },
+    {
+     "budget": 150,
+     "chars": 142,
+     "source": "(state)(union(material :color\"pink\"(plane :normal[0 0 1]:offset 3))(material :color[0 0 .3](translate :offset[0 -1.345 0](box :size[1 1 1]))))",
+     "seenError": 0.08614221910306694,
+     "futureError": 0.06792701003792506,
+     "rules": [
+      "const",
+      "const"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 200,
+     "chars": 142,
+     "source": "(state)(union(material :color\"pink\"(plane :normal[0 0 1]:offset 3))(material :color[0 0 .3](translate :offset[0 -1.345 0](box :size[1 1 1]))))",
+     "seenError": 0.08614221910306694,
+     "futureError": 0.06792701003792506,
+     "rules": [
+      "const",
+      "const"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 300,
+     "chars": 234,
+     "source": "(state)(union(material :color\"pink\"(plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[.099(+ .75(* -.004 f))0](box :size[.16 .16 .16])))(material :color[0 0 .3](translate :offset[0 -1.345 0](box :size[1 1 1]))))",
+     "seenError": 0.07534357728109706,
+     "futureError": 0.06494796347330216,
+     "rules": [
+      "const",
+      "linear",
+      "const",
+      "const"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 400,
+     "chars": 234,
+     "source": "(state)(union(material :color\"pink\"(plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[.099(+ .75(* -.004 f))0](box :size[.16 .16 .16])))(material :color[0 0 .3](translate :offset[0 -1.345 0](box :size[1 1 1]))))",
+     "seenError": 0.07534357728109706,
+     "futureError": 0.06494796347330216,
+     "rules": [
+      "const",
+      "linear",
+      "const",
+      "const"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 500,
+     "chars": 234,
+     "source": "(state)(union(material :color\"pink\"(plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[.099(+ .75(* -.004 f))0](box :size[.16 .16 .16])))(material :color[0 0 .3](translate :offset[0 -1.345 0](box :size[1 1 1]))))",
+     "seenError": 0.07534357728109706,
+     "futureError": 0.06494796347330216,
+     "rules": [
+      "const",
+      "linear",
+      "const",
+      "const"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 600,
+     "chars": 234,
+     "source": "(state)(union(material :color\"pink\"(plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[.099(+ .75(* -.004 f))0](box :size[.16 .16 .16])))(material :color[0 0 .3](translate :offset[0 -1.345 0](box :size[1 1 1]))))",
+     "seenError": 0.07534357728109706,
+     "futureError": 0.06494796347330216,
+     "rules": [
+      "const",
+      "linear",
+      "const",
+      "const"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 800,
+     "chars": 234,
+     "source": "(state)(union(material :color\"pink\"(plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[.099(+ .75(* -.004 f))0](box :size[.16 .16 .16])))(material :color[0 0 .3](translate :offset[0 -1.345 0](box :size[1 1 1]))))",
+     "seenError": 0.07534357728109706,
+     "futureError": 0.06494796347330216,
+     "rules": [
+      "const",
+      "linear",
+      "const",
+      "const"
+     ],
+     "carried": true
+    }
+   ],
+   "freezeError": 0.050403538286323456
+  },
+  {
+   "id": "ferris",
+   "name": "Two cars on a wheel (painted)",
+   "kind": "painted",
+   "objects": 8,
+   "entries": [
+    {
+     "budget": 100,
+     "chars": 61,
+     "source": "(state)(material :color\"blue\"(plane :normal[0 0 1]:offset 3))",
+     "seenError": 0.07972644341865938,
+     "futureError": 0.07972626173279972,
+     "rules": [],
+     "carried": false
+    },
+    {
+     "budget": 150,
+     "chars": 143,
+     "source": "(state)(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color[.2 .3 0](translate :offset[0 -1 0](box :size[.04 1 .04]))))",
+     "seenError": 0.06884119005485442,
+     "futureError": 0.06884020444203705,
+     "rules": [
+      "const",
+      "const"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 200,
+     "chars": 143,
+     "source": "(state)(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color[.2 .3 0](translate :offset[0 -1 0](box :size[.04 1 .04]))))",
+     "seenError": 0.06884119005485442,
+     "futureError": 0.06884020444203705,
+     "rules": [
+      "const",
+      "const"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 300,
+     "chars": 282,
+     "source": "(state)(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color\"red\"(translate :offset[(+ 0(* .599(sin(+(* .05002 f)1.568))))(+ 0(* .6(sin(+(* .05001 f)-.001))))0](box :size[.1 .1 .1])))(material :color[.2 .3 0](translate :offset[0 -1 0](box :size[.04 1 .04]))))",
+     "seenError": 0.04612118973783552,
+     "futureError": 0.04623706619982518,
+     "rules": [
+      "wave",
+      "wave",
+      "const",
+      "const"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 400,
+     "chars": 282,
+     "source": "(state)(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color\"red\"(translate :offset[(+ 0(* .599(sin(+(* .05002 f)1.568))))(+ 0(* .6(sin(+(* .05001 f)-.001))))0](box :size[.1 .1 .1])))(material :color[.2 .3 0](translate :offset[0 -1 0](box :size[.04 1 .04]))))",
+     "seenError": 0.04612118973783552,
+     "futureError": 0.04623706619982518,
+     "rules": [
+      "wave",
+      "wave",
+      "const",
+      "const"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 500,
+     "chars": 423,
+     "source": "(state)(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color\"green\"(translate :offset[(+ 0(* .599(sin(+(* .05002 f)-1.573))))(+ 0(* .6(sin(+(* .05001 f)3.14))))0](box :size[.1 .1 .1])))(material :color\"red\"(translate :offset[(+ 0(* .599(sin(+(* .05002 f)1.568))))(+ 0(* .6(sin(+(* .05001 f)-.001))))0](box :size[.1 .1 .1])))(material :color[.2 .3 0](translate :offset[0 -1 0](box :size[.04 1 .04]))))",
+     "seenError": 0.03726798918110112,
+     "futureError": 0.03731894717989657,
+     "rules": [
+      "wave",
+      "wave",
+      "wave",
+      "wave",
+      "const",
+      "const"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 600,
+     "chars": 560,
+     "source": "(state)(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color\"green\"(translate :offset[(+ 0(* .599(sin(+(* .05002 f)-1.573))))(+ 0(* .6(sin(+(* .05001 f)3.14))))0](box :size[.1 .1 .1])))(material :color\"red\"(translate :offset[(+ 0(* .599(sin(+(* .05002 f)1.568))))(+ 0(* .6(sin(+(* .05001 f)-.001))))0](box :size[.1 .1 .1])))(material :color[.4 0 0](sphere :radius .06 :center[(+ .019(* .646(sin(+(* .0502 f)1.502))))(+ -.001(* .597(sin(+(* .04993 f).012))))0]))(material :color[.2 .3 0](translate :offset[0 -1 0](box :size[.04 1 .04]))))",
+     "seenError": 0.037227371280454086,
+     "futureError": 0.037317816915138476,
+     "rules": [
+      "wave",
+      "wave",
+      "wave",
+      "wave",
+      "wave",
+      "wave",
+      "const",
+      "const"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 800,
+     "chars": 560,
+     "source": "(state)(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color\"green\"(translate :offset[(+ 0(* .599(sin(+(* .05002 f)-1.573))))(+ 0(* .6(sin(+(* .05001 f)3.14))))0](box :size[.1 .1 .1])))(material :color\"red\"(translate :offset[(+ 0(* .599(sin(+(* .05002 f)1.568))))(+ 0(* .6(sin(+(* .05001 f)-.001))))0](box :size[.1 .1 .1])))(material :color[.4 0 0](sphere :radius .06 :center[(+ .019(* .646(sin(+(* .0502 f)1.502))))(+ -.001(* .597(sin(+(* .04993 f).012))))0]))(material :color[.2 .3 0](translate :offset[0 -1 0](box :size[.04 1 .04]))))",
+     "seenError": 0.037227371280454086,
+     "futureError": 0.037317816915138476,
+     "rules": [
+      "wave",
+      "wave",
+      "wave",
+      "wave",
+      "wave",
+      "wave",
+      "const",
+      "const"
+     ],
+     "carried": true
+    }
+   ],
+   "freezeError": 0.09543916620805644
+  },
+  {
+   "id": "bounce",
+   "name": "Bounce (cart)",
+   "kind": "cart",
+   "sourceChars": 411,
+   "objects": 2,
+   "entries": [
+    {
+     "budget": 100,
+     "chars": 63,
+     "source": "(state)(material :color[0 .4 0](plane :normal[0 0 1]:offset 3))",
+     "seenError": 0.06546997920141553,
+     "futureError": 0.0652983366632109,
+     "rules": [],
+     "carried": false
+    },
+    {
+     "budget": 150,
+     "chars": 63,
+     "source": "(state)(material :color[0 .4 0](plane :normal[0 0 1]:offset 3))",
+     "seenError": 0.06546997920141553,
+     "futureError": 0.0652983366632109,
+     "rules": [],
+     "carried": true
+    },
+    {
+     "budget": 200,
+     "chars": 63,
+     "source": "(state)(material :color[0 .4 0](plane :normal[0 0 1]:offset 3))",
+     "seenError": 0.06546997920141553,
+     "futureError": 0.0652983366632109,
+     "rules": [],
+     "carried": true
+    },
+    {
+     "budget": 300,
+     "chars": 236,
+     "source": "(state a -.399 b .023 c .3 d .017)(step a(+ a b)b(if(>(abs(+ a b)).9)(- b)b)c(+ c d)d(if(>(abs(+ c d)).905)(- d)d))(union(material :color[0 .4 0](plane :normal[0 0 1]:offset 3))(material :color\"pink\"(sphere :radius .13 :center[a c 0])))",
+     "seenError": 0.05335166196090551,
+     "futureError": 0.05330120560863141,
+     "rules": [
+      "bounce",
+      "bounce"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 400,
+     "chars": 236,
+     "source": "(state a -.399 b .023 c .3 d .017)(step a(+ a b)b(if(>(abs(+ a b)).9)(- b)b)c(+ c d)d(if(>(abs(+ c d)).905)(- d)d))(union(material :color[0 .4 0](plane :normal[0 0 1]:offset 3))(material :color\"pink\"(sphere :radius .13 :center[a c 0])))",
+     "seenError": 0.05335166196090551,
+     "futureError": 0.05330120560863141,
+     "rules": [
+      "bounce",
+      "bounce"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 500,
+     "chars": 417,
+     "source": "(state a -.399 b .023 c .3 d .017 e .512 g -.019 h -.219 i .027)(step a(+ a b)b(if(>(abs(+ a b)).9)(- b)b)c(+ c d)d(if(>(abs(+ c d)).905)(- d)d)e(+ e g)g(if(>(abs(+ e g)).842)(- g)g)h(+ h i)i(if(>(abs(+ h i)).841)(- i)i))(union(material :color[0 .4 0](plane :normal[0 0 1]:offset 3))(material :color\"pink\"(sphere :radius .13 :center[a c 0]))(material :color\"orange\"(translate :offset[e h 0](box :size[.12 .14 .12]))))",
+     "seenError": 0.035263854534482456,
+     "futureError": 0.04430493653136823,
+     "rules": [
+      "bounce",
+      "bounce",
+      "bounce",
+      "bounce"
+     ],
+     "carried": false
+    },
+    {
+     "budget": 600,
+     "chars": 417,
+     "source": "(state a -.399 b .023 c .3 d .017 e .512 g -.019 h -.219 i .027)(step a(+ a b)b(if(>(abs(+ a b)).9)(- b)b)c(+ c d)d(if(>(abs(+ c d)).905)(- d)d)e(+ e g)g(if(>(abs(+ e g)).842)(- g)g)h(+ h i)i(if(>(abs(+ h i)).841)(- i)i))(union(material :color[0 .4 0](plane :normal[0 0 1]:offset 3))(material :color\"pink\"(sphere :radius .13 :center[a c 0]))(material :color\"orange\"(translate :offset[e h 0](box :size[.12 .14 .12]))))",
+     "seenError": 0.035263854534482456,
+     "futureError": 0.04430493653136823,
+     "rules": [
+      "bounce",
+      "bounce",
+      "bounce",
+      "bounce"
+     ],
+     "carried": true
+    },
+    {
+     "budget": 800,
+     "chars": 417,
+     "source": "(state a -.399 b .023 c .3 d .017 e .512 g -.019 h -.219 i .027)(step a(+ a b)b(if(>(abs(+ a b)).9)(- b)b)c(+ c d)d(if(>(abs(+ c d)).905)(- d)d)e(+ e g)g(if(>(abs(+ e g)).842)(- g)g)h(+ h i)i(if(>(abs(+ h i)).841)(- i)i))(union(material :color[0 .4 0](plane :normal[0 0 1]:offset 3))(material :color\"pink\"(sphere :radius .13 :center[a c 0]))(material :color\"orange\"(translate :offset[e h 0](box :size[.12 .14 .12]))))",
+     "seenError": 0.035263854534482456,
+     "futureError": 0.04430493653136823,
+     "rules": [
+      "bounce",
+      "bounce",
+      "bounce",
+      "bounce"
+     ],
+     "carried": true
+    }
+   ],
+   "freezeError": 0.09456343801959151
+  }
+ ]
+}
