@@ -1,0 +1,13 @@
+.picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.picker button, .pad button, .src button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; font: inherit; font-size: 14px; cursor: pointer; touch-action: manipulation; user-select: none; }
+.picker button.on, .picker button:hover, .pad button:hover, .src button:hover { border-color: var(--accent2); color: var(--accent2); }
+.play { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
+@media (max-width: 720px) { .play { grid-template-columns: 1fr; } }
+#screen { width: 320px; height: 320px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; display: block; outline: none; }
+#screen:focus { border-color: var(--accent2); }
+.pad { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; max-width: 320px; }
+.pad button[data-btn] { min-width: 44px; min-height: 40px; }
+#info { font-family: var(--mono); font-size: 12px; max-width: 320px; }
+.src textarea { width: 100%; min-height: 300px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-family: var(--mono); font-size: 12px; line-height: 1.45; }
+.src .row { margin: 6px 0; }
+.err { color: var(--err); font-family: var(--mono); font-size: 12px; }
