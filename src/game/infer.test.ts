@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { parseCart, runCart } from './cart';
 import { CARTS } from './carts';
 import { randomInputs, compareCarts } from './play';
-import { bestUnder, fitCoordinate, infer, modelSource, watch, see } from './infer';
+import { bestUnder, bounceLevels, fitCoordinate, infer, modelSource, watch, see, type Rule } from './infer';
 import { viewFrame, trackBlobs, shadeLabel } from './perceive';
 import { gflChars } from '../inverse/charCount';
 import { PALETTE } from '../gfl/palette';
@@ -22,6 +22,40 @@ describe('seeing', () => {
     const tracks = trackBlobs(play.frames[0].map((f) => viewFrame(f, 48)));
     expect(tracks.map((t) => t.color).sort((a, b) => a - b)).toEqual([9, 14]);
     expect(tracks.every((t) => t.seen.filter(Boolean).length > 55)).toBe(true);
+  });
+});
+
+describe('interaction', () => {
+  // Paddle's state, read straight from the hidden cart: p x y u v s. Off-screen frames are hidden as the agent would see them.
+  const truth = () => {
+    const inputs = [1, 2].map((s) => randomInputs(480, s));
+    const states = inputs.map((run) => runCart(cartOf('paddle'), run));
+    const obs = (i: number) => ({ inputs, values: states.map((st) => Float64Array.from(st.map((s) => (Math.abs(s[i]) > 1 ? NaN : s[i])))) });
+    return { ballX: obs(1), ballY: obs(2), paddle: obs(0) };
+  };
+
+  it('reads the turning levels and speed of a back-and-forth motion', () => {
+    const lv = bounceLevels(truth().ballY)!;
+    expect(Math.abs(lv.u0 + 0.023)).toBeLessThan(1e-3);
+    expect(Math.abs(lv.s0 - 0.5)).toBeLessThan(0.01);
+    // A cart turns the frame after the next value passes the level, so any level within one step fits.
+    expect(Math.abs(lv.lo + 0.8)).toBeLessThan(0.023);
+  });
+
+  it('explains Paddle\'s ball bouncing off the paddle only when the paddle is under it', { timeout: 120000 }, () => {
+    const t = truth();
+    const axRule = fitCoordinate(t.ballX)[0].rule;
+    const pxRule = fitCoordinate(t.paddle)[0].rule;
+    expect(pxRule.kind).toBe('drive');
+    const fits = fitCoordinate(t.ballY, [], [{ ax: 0, axRule, px: 2, pxRule }]);
+    const c = fits.find((f) => f.rule.kind === 'catch')!;
+    expect(c.error).toBeLessThan(0.005);
+    expect(fits[0].rule.kind).toBe('catch');
+    // As a cart it reads the other two objects' variables.
+    const dot = (x: Rule) => ({ color: 7, kind: 'sphere' as const, hw: 0.05, hh: 0.05, x, y: { kind: 'const', c: 0 } as Rule });
+    const src = modelSource({ backdrop: { color: 0, tilt: 0 }, objects: [dot(axRule), dot(pxRule), dot(c.rule)] });
+    expect(src).toMatch(/\(abs\(- a c\)\)/);
+    expect(gflChars(src)).toBe(src.length);
   });
 });
 

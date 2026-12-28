@@ -48,7 +48,7 @@ The inverse task: an agent watches a hidden cart being played, never reads its s
 **How it works.**
 
 1. *See.* Each pixel is labeled with the palette color it is a shade of; the most common color is the backdrop; touching pixels of one label form an object. Objects are followed across frames, pairing closest first and telling same-colored objects apart by their usual size, so a block that touches the score bar and parts again keeps its identity. Positions are pixel means, finer than a pixel. Objects that nearly always run off an edge (Flap's pipes) are measured by their inner edge and drawn long.
-2. *Explain.* Each object's x and y over time are fitted with a small library of motion rules, each written as cart code: stays put; moved by two buttons; bounces between two walls; scrolls and wraps around, optionally faster after each wrap; falls and flaps on a press; jumps to a new place, from the frame number, whenever another coordinate wraps. A rule's numbers are fitted by running it *as a cart* and matching the track, with coarse grids first because the walls and wrap points are often off screen.
+2. *Explain.* Each object's x and y over time are fitted with a small library of motion rules, each written as cart code: stays put; moved by two buttons; bounces between two walls; scrolls and wraps around, optionally faster after each wrap; falls and flaps on a press; jumps to a new place, from the frame number, whenever another coordinate wraps; bounces off a line only while another object is under it (the catch rule, below). A rule's numbers are fitted by running it *as a cart* and matching the track, with coarse grids first because the walls and wrap points are often off screen.
 3. *Assemble.* Starting from the backdrop alone, the agent keeps adding the object or rule upgrade that removes the most frame error per added character, measured by playing the candidate cart on its own runs. Every cart on the way is the answer for the budgets it fits.
 
 **Results** (held-out mean frame error; the backdrop alone gives the scale):
@@ -56,15 +56,27 @@ The inverse task: an agent watches a hidden cart being played, never reads its s
 | cart | hidden cart | backdrop alone | recovered | what it got |
 |---|---|---|---|---|
 | Bounce | 411 ch | 6.6% | 3.0% at 417 ch | all four motions as bounces; speeds .023 .017 .019 .027 and walls .9 .9 .86 .85, against the hidden .023 .017 .019 .027 and .9 .9 .85 .85 |
-| Flap | 495 ch | 8.3% | 2.3% at 559 ch | the bird's physics exactly: flap speed .05, gravity .004, top fall speed .06, floor and ceiling at ±1; both pipes as scroll-and-wrap; the gap height as a jump at each wrap |
-| Dodge | 545 ch | 5.1% | 3.6% at 484 ch | the player moved by left and right at .07 per frame; the block falling and getting faster by .002 after each pass; the block's new place at each pass |
-| Paddle | 569 ch | 6.7% | 3.7% at 286 ch | the paddle moved by left and right at .06 per frame, and the score bar; not the ball |
+| Flap | 495 ch | 8.3% | 1.2% at 544 ch | the bird's physics exactly: flap speed .05, gravity .004, top fall speed .06, floor and ceiling at ±1; both pipes as scroll-and-wrap; each pipe's height as a jump at each wrap |
+| Dodge | 545 ch | 5.1% | 2.8% at 471 ch | the player moved by left and right at .07 per frame; the block falling and getting faster by .002 after each pass; the block's new place at each pass |
+| Paddle | 569 ch | 6.7% | 3.2% at 489 ch | the paddle moved by left and right at .06 per frame; the ball bouncing off the walls, the top, and the paddle only when the paddle is under it, and coming back at .6 after a miss; the score bar, fixed |
+
+(Flap and Dodge moved from 2.3% and 3.6% when the results were re-run with the box-or-ball choice added for the videos below; that choice drew Dodge's player and Flap's bird closer.)
+
+**The catch rule.** Paddle's ball needed a rule that reads two other objects:
+
+```
+c (if (< c -1.2) .599 (+ c d))
+d (if (or (> (+ c d) .956) (and (< (+ c d) -.793) (> c -.793) (< (abs (- a e)) .23))) (- d) d)
+```
+
+`c` is the ball's height and `d` its speed; `a` is the ball's x (a plain bounce) and `e` the paddle's x (moved by the buttons). The ball turns at the top, and at the floor line only if it is within `.23` of the paddle; otherwise it falls on and comes back at `.599`. The hidden cart says `.95`, `-.8`, `.27` and `.6`. The agent tries the rule for every height that turns round only sometimes, with its own x and every other object that the buttons move as partners.
+
+Fitting it by searching every number at once fails: one wrong number makes one catch a miss, and from there the whole run of 16 seconds is out of step, so the error is flat everywhere except at the answer. So the levels are read off first. Between turns the ball moves by exactly its speed each frame, so a line with that slope fits each straight stretch, and two neighboring lines meet at the peak the ball reached, also across the frames where the top of the swing is cut off by the screen's edge. A cart turns the frame after the next value would pass the level, so the level lies within one step of each peak; the middle of what every peak allows is the estimate. With speed, start and levels in hand, only the catch width and the reset line are left to grids, and the error on the agent's runs is .0066, the same as the hidden rule's own (both come from the pixel grid). The width is the least pinned down: catches near the paddle's end are rare in random play, so any width from about .15 to .3 explains the runs equally, and the agent takes the middle.
 
 What the misses say:
 
-- **Interaction is outside the library.** Paddle's ball bounces off the paddle only when the paddle is under it: a rule that reads two objects. Every rule here reads one coordinate (respawn reads the timing of another, nothing more), so the ball is left out, and the agent's random play misses most balls anyway, so the ball mostly falls and resets.
 - **The shortest explanation that fits is not always the true one.** Flap's gap height in the hidden cart is `(mod (* f .37) 1)`. The agent found `(mod (* f .4422) .958)` plus an offset: it agrees at every wrap the agent saw, and because wraps in Flap happen on fixed frames whatever the buttons, it also agrees on the held-out runs. It would part from the truth on a longer game. More runs would not help; only longer ones would. An agent that chooses its own play should spend it on time, not variety.
-- **Counters are not recovered.** Paddle's and Dodge's score bars grow on hits; the agent draws them fixed. That is part of why Dodge's recovered cart is 61 characters shorter than the hidden one.
+- **Counters are not recovered.** Paddle's and Dodge's score bars grow on hits; the agent draws them fixed. That is part of why Dodge's recovered cart is 74 characters shorter than the hidden one.
 - **The error measure is coarse.** Frame RMS at 48 × 48 is dominated by the backdrop and big shapes: a backdrop alone already scores 5 to 8%, and a ball in the wrong place costs about a point. The table's "what it got" column, from reading the recovered carts, says more than the percentages.
 
 The recovered carts are on the games page, playing next to the hidden ones on a run of buttons the agent never saw, with their source.
@@ -84,10 +96,10 @@ Two rules join the library for this, both closed forms in the frame number that 
 | Bounce | the cart, 411 ch | 9.5% | 417 ch | 3.5% / 4.4% | all four bounces |
 
 - **A program does not get worse in the part it never saw.** Every recovered cart scores about the same after as during; holding up the last frame starts perfect and drifts away. That is the point of writing the video as a program rather than storing it.
-- **Sums are out of reach.** The moon circles a planet that circles the sun: each of its coordinates is a sum of two waves, and every rule here is one wave. Same limit as Paddle's ball: no rule combines two motions.
+- **Sums are out of reach.** The moon circles a planet that circles the sun: each of its coordinates is a sum of two waves, and every rule here is one wave. No rule adds two motions together yet.
 - **GFL has no flat paint.** Its one light shades every ball, so a flat painted disc is matched better by a square facing the camera, which the light colors evenly. The agent tries both shapes for each object; for the painted sun and the painted cars it picked squares. The sunset's floor (7.5% even on the frames it watched) is that shading, which is why holding up the last frame beats it over 8 seconds there, though not over longer ones.
 - **Pixels at edges are noise.** Painted edges blend two colors into a third, which the agent sees as small extra objects; on the wheel it spent characters on one of them for no gain.
 
 ## Next
 
-Interaction rules (a coordinate that changes when two objects meet), counters, sums of motions (the moon), and an agent that chooses its own buttons instead of pressing at random. Real video needs a backdrop that is not one flat color, which the seeing step does not handle yet.
+Counters (a bar that grows when two objects meet), sums of motions (the moon), and an agent that chooses its own buttons instead of pressing at random. Real video needs a backdrop that is not one flat color, which the seeing step does not handle yet.

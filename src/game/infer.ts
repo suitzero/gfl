@@ -39,9 +39,15 @@ export type Rule =
   | { kind: 'flap'; s0: number; jump: number; g: number; vmin: number; lo: number; hi: number }
   | { kind: 'respawn'; s0: number; src: number; a: number; b: number; c: number }
   | { kind: 'linear'; s0: number; v: number }
-  | { kind: 'wave'; c: number; amp: number; w: number; phase: number };
+  | { kind: 'wave'; c: number; amp: number; w: number; phase: number }
+  /**
+   * Bounces off the top, and off a line at the bottom only while another object (a paddle) is under it;
+   * when it misses, it falls on and comes back at `to` once below `reset`. `ax` and `px` are the coordinate
+   * indexes of its own x and of the paddle's x.
+   */
+  | { kind: 'catch'; s0: number; u0: number; hi: number; lo: number; w: number; reset: number; to: number; ax: number; px: number };
 
-export const RULE_KINDS = ['const', 'linear', 'wave', 'drive', 'bounce', 'scroll', 'speedup', 'flap', 'respawn'] as const;
+export const RULE_KINDS = ['const', 'linear', 'wave', 'drive', 'bounce', 'scroll', 'speedup', 'flap', 'respawn', 'catch'] as const;
 
 /** Rules that need no state: the picture computes them from the frame number. */
 function closedForm(rule: Rule, k: number): number | null {
@@ -63,7 +69,7 @@ function wrapTest(rule: Rule, v: string, speed?: string): string | null {
   return null;
 }
 
-function ruleCode(rule: Rule, names: string[], srcName?: string, srcRule?: Rule): Code {
+function ruleCode(rule: Rule, names: string[], srcName?: string, srcRule?: Rule, xRef?: string, pRef?: string): Code {
   const [n, m, k] = names;
   switch (rule.kind) {
     case 'const': return { state: [], step: [], ref: num(rule.c) };
@@ -94,6 +100,14 @@ function ruleCode(rule: Rule, names: string[], srcName?: string, srcRule?: Rule)
         step: [[m, `(if (and A (not ${k}))${num(rule.jump)}(max ${num(rule.vmin)}(- ${m} ${num(rule.g)})))`], [k, 'A'], [n, `(max ${num(rule.lo)}(min ${num(rule.hi)}(+ ${n} ${m})))`]],
         ref: n,
       };
+    case 'catch': {
+      const hit = `(and (< (+ ${n} ${m})${num(rule.lo)})(> ${n} ${num(rule.lo)})(< (abs (- ${xRef ?? 0} ${pRef ?? 0}))${num(rule.w)}))`;
+      return {
+        state: [[n, num(rule.s0)], [m, num(rule.u0)]],
+        step: [[n, `(if (< ${n} ${num(rule.reset)})${num(rule.to)}(+ ${n} ${m}))`], [m, `(if (or (> (+ ${n} ${m})${num(rule.hi)})${hit})(- ${m})${m})`]],
+        ref: n,
+      };
+    }
     case 'linear': return { state: [], step: [], ref: `(+ ${num(rule.s0)}(* ${num(rule.v, 5)} f))` };
     case 'wave': return { state: [], step: [], ref: `(+ ${num(rule.c)}(* ${num(rule.amp)}(sin (+ (* ${num(rule.w, 5)} f)${num(rule.phase)}))))` };
     case 'respawn': {
@@ -104,7 +118,7 @@ function ruleCode(rule: Rule, names: string[], srcName?: string, srcRule?: Rule)
   }
 }
 
-const variablesOf = (rule: Rule) => ({ const: 0, linear: 0, wave: 0, drive: 1, bounce: 2, scroll: 1, speedup: 2, flap: 3, respawn: 1 })[rule.kind];
+const variablesOf = (rule: Rule) => ({ const: 0, linear: 0, wave: 0, drive: 1, bounce: 2, scroll: 1, speedup: 2, flap: 3, respawn: 1, catch: 2 })[rule.kind];
 
 // ---------------------------------------------------------------- objects and carts
 
@@ -138,13 +152,19 @@ export function modelSource(model: Model): string {
   // Names first, so respawn rules can point at the variable of the rule they follow.
   const coordRules: Rule[] = model.objects.flatMap((o) => [o.x, o.y]);
   const coordNames = coordRules.map((r) => fresh(variablesOf(r)));
-  const refs = coordRules.map((rule, i) => {
+  // Rules that read other coordinates (catch) are written second, once every other coordinate's reference is known.
+  const refs: string[] = [];
+  const write = (rule: Rule, i: number) => {
     const src = rule.kind === 'respawn' ? rule.src : -1;
-    const code = ruleCode(rule, coordNames[i], src >= 0 ? coordNames[src]?.[0] : undefined, src >= 0 ? coordRules[src] : undefined);
+    const code = rule.kind === 'catch'
+      ? ruleCode(rule, coordNames[i], undefined, undefined, refs[rule.ax], refs[rule.px])
+      : ruleCode(rule, coordNames[i], src >= 0 ? coordNames[src]?.[0] : undefined, src >= 0 ? coordRules[src] : undefined);
     state.push(...code.state);
     step.push(...code.step);
-    return code.ref;
-  });
+    refs[i] = code.ref;
+  };
+  coordRules.forEach((rule, i) => { if (rule.kind !== 'catch') write(rule, i); });
+  coordRules.forEach((rule, i) => { if (rule.kind === 'catch') write(rule, i); });
   const b = model.backdrop;
   const paint = (color: number, g: string) => (color === 7 ? g : `(material :color${SHORT_COLORS[color]}${g})`);
   pictures.push(paint(b.color, `(plane :normal[${BACKDROP_NORMALS[b.tilt].join(' ')}]:offset ${num(3 * normalize([...BACKDROP_NORMALS[b.tilt]] as Vec3)[2], 1)})`));
@@ -170,23 +190,28 @@ export interface Observed {
 }
 
 /** Values of one coordinate under a rule, by running it as a small cart. `src` is the rule it follows, for respawn. */
-function simulate(rule: Rule, inputs: readonly Input[][], src?: Rule): number[][] {
+function simulate(rule: Rule, inputs: readonly Input[][], dep?: Rule | Rule[]): number[][] {
   if (closedForm(rule, 0) !== null) return inputs.map((run) => Array.from({ length: run.length + 1 }, (_, k) => closedForm(rule, k)!));
+  const deps = dep === undefined ? [] : Array.isArray(dep) ? dep : [dep];
   const objects: ObjectModel[] = [];
   const dot = (x: Rule): ObjectModel => ({ color: 7, kind: 'sphere', hw: 0.05, hh: 0.05, x, y: { kind: 'const', c: 0 } });
-  if (rule.kind === 'respawn' && src) {
-    objects.push(dot(src), dot({ ...rule, src: 0 }));
+  let target = 0;
+  if (rule.kind === 'respawn' && deps[0]) {
+    objects.push(dot(deps[0]), dot({ ...rule, src: 0 }));
+    target = 1;
+  } else if (rule.kind === 'catch' && deps.length === 2) {
+    objects.push(dot(deps[0]), dot(deps[1]), dot({ ...rule, ax: 0, px: 2 }));
+    target = 2;
   } else {
     objects.push(dot(rule));
   }
   const cart = parseCart(modelSource({ backdrop: { color: 0, tilt: 0 }, objects }));
-  const target = rule.kind === 'respawn' && src ? 1 : 0;
   // The variable the picture reads for the target coordinate is the first of its names.
   const before = objects.slice(0, target).reduce((s, o) => s + variablesOf(o.x) + variablesOf(o.y), 0);
   return inputs.map((run) => runCart(cart, run).map((s) => (variablesOf(rule) ? s[before] : (rule as { c?: number; s0?: number }).c ?? (rule as { s0: number }).s0)));
 }
 
-function ruleError(rule: Rule, obs: Observed, src?: Rule): number {
+export function ruleError(rule: Rule, obs: Observed, src?: Rule | Rule[]): number {
   let sum = 0, n = 0;
   let sims: number[][];
   try {
@@ -275,7 +300,66 @@ function stats(obs: Observed) {
 export interface Fit { rule: Rule; error: number }
 
 /** Fits every rule kind that applies to one coordinate. `wrappers` are fitted coordinates that wrap, for respawn rules. */
-export function fitCoordinate(obs: Observed, wrappers: { index: number; rule: Rule }[] = []): Fit[] {
+/**
+ * Speed, start and turning levels of something that goes back and forth at a steady speed, read from its
+ * straight stretches. Between turns the value moves by exactly the speed each frame, so a line with that slope
+ * fits each stretch, and two neighbouring lines meet at the peak the object reached. A cart reverses the
+ * frame after the next value would pass the level, so the level lies within one step below each top peak
+ * (above each bottom one); the middle of what every peak allows is the estimate.
+ */
+export function bounceLevels(obs: Observed): { s0: number; u0: number; hi: number; lo: number } | null {
+  type Seg = { run: number; ks: number[]; vs: number[] };
+  const segs: Seg[] = [];
+  obs.values.forEach((v, run) => {
+    let cur: Seg | null = null;
+    const close = () => { if (cur && cur.ks.length >= 4) segs.push(cur); cur = null; };
+    for (let k = 0; k < v.length; k++) {
+      if (Number.isNaN(v[k])) { close(); continue; }
+      // A turn: the value two frames on and two frames back are on the same side.
+      const a = v[k - 2], b = v[k + 2];
+      const turn = !Number.isNaN(a) && !Number.isNaN(b) && a !== undefined && b !== undefined && (v[k] - a) * (b - v[k]) < 0 && Math.abs(v[k] - a) > 0.02 && Math.abs(b - v[k]) > 0.02;
+      if (turn && cur && cur.ks.length) {
+        const turnAt = (v[k] - a) > 0 ? (v[k + 1] > v[k] ? k + 1 : (v[k - 1] > v[k] ? k - 1 : k)) : (v[k + 1] < v[k] ? k + 1 : (v[k - 1] < v[k] ? k - 1 : k));
+        if (turnAt !== cur.ks[cur.ks.length - 1]) { close(); }
+      }
+      if (!cur) cur = { run, ks: [], vs: [] };
+      cur.ks.push(k); cur.vs.push(v[k]);
+    }
+    close();
+  });
+  // Trim the ends of each stretch, where the turn may sit, and fit slopes.
+  const lines = segs.map((sg) => {
+    const ks = sg.ks.slice(1, -1), vs = sg.vs.slice(1, -1);
+    const n = ks.length, mk = ks.reduce((p, q) => p + q, 0) / n, mv = vs.reduce((p, q) => p + q, 0) / n;
+    const sxx = ks.reduce((p, k) => p + (k - mk) ** 2, 0);
+    const slope = sxx > 0 ? ks.reduce((p, k, i) => p + (k - mk) * (vs[i] - mv), 0) / sxx : 0;
+    return { run: sg.run, first: sg.ks[0], last: sg.ks[sg.ks.length - 1], n, mk, mv, slope };
+  }).filter((l) => l.n >= 3 && Math.abs(l.slope) > 0.002);
+  if (lines.length < 3) return null;
+  const total = lines.reduce((p, l) => p + l.n, 0);
+  const speed = lines.reduce((p, l) => p + Math.abs(l.slope) * l.n, 0) / total;
+  const at = (l: (typeof lines)[number], k: number) => l.mv + Math.sign(l.slope) * speed * (k - l.mk);
+  const tops: number[] = [], bottoms: number[] = [];
+  for (let i = 0; i + 1 < lines.length; i++) {
+    const a = lines[i], b = lines[i + 1];
+    // Lines may meet across a short gap, as when the top of the swing is cut off by the edge of the screen.
+    if (a.run !== b.run || b.first - a.last > 20 || Math.sign(a.slope) === Math.sign(b.slope)) continue;
+    // Where the two lines meet.
+    const k = (b.mv - a.mv + Math.sign(a.slope) * speed * a.mk - Math.sign(b.slope) * speed * b.mk) / ((Math.sign(a.slope) - Math.sign(b.slope)) * speed);
+    (a.slope > 0 ? tops : bottoms).push(at(a, k));
+  }
+  if (!tops.length || !bottoms.length) return null;
+  const hi = tops.length > 1 ? (Math.max(...tops) - speed + Math.min(...tops)) / 2 : tops[0] - speed / 2;
+  const lo = bottoms.length > 1 ? (Math.min(...bottoms) + speed + Math.max(...bottoms)) / 2 : bottoms[0] + speed / 2;
+  const firsts = lines.filter((l) => l.first <= 1);
+  const s0 = firsts.length ? median(firsts.map((l) => at(l, 0))) : median(obs.values.map((v) => v[0]).filter((x) => !Number.isNaN(x)));
+  const dir = firsts.length ? Math.sign(median(firsts.map((l) => l.slope))) : -1;
+  return { s0, u0: dir * speed, hi, lo };
+}
+
+export interface Partner { ax: number; axRule: Rule; px: number; pxRule: Rule }
+
+export function fitCoordinate(obs: Observed, wrappers: { index: number; rule: Rule }[] = [], partners: Partner[] = []): Fit[] {
   const st = stats(obs);
   if (st.all.length < 3) return [];
   const fits: Fit[] = [];
@@ -480,6 +564,41 @@ export function fitCoordinate(obs: Observed, wrappers: { index: number; rule: Ru
     const [s0, a, b, c] = r.params;
     fits.push({ rule: { kind: 'respawn', s0, src: w.index, a, b: Math.max(b, 0.05), c }, error: r.loss });
   }
+  // Bounces that only happen when another object is underneath: a ball kept up by a paddle.
+  // The top and the floor line come from where the value turns round; the rest is searched by playing.
+  if (partners.length) {
+    const est = bounceLevels(obs);
+    for (const pt of partners) {
+      if (!est) break;
+      const comebacks: number[] = [];
+      // After the ball is lost below the screen it comes back somewhere higher up.
+      for (const v of obs.values) {
+        for (let k = 1; k < v.length; k++) {
+          if (Number.isNaN(v[k]) || !Number.isNaN(v[k - 1])) continue;
+          let j = k - 1;
+          while (j >= 0 && Number.isNaN(v[j])) j--;
+          if (j >= 0 && v[j] < est.lo && v[k] - v[j] > 0.5) comebacks.push(v[k]);
+        }
+      }
+      const to = comebacks.length ? median(comebacks) : est.s0;
+      const make = (p: number[]): Rule => ({ kind: 'catch', s0: p[0], u0: p[1], hi: p[2], lo: p[3], w: Math.max(p[4], 0.01), reset: p[5], to: p[6], ax: pt.ax, px: pt.px });
+      const loss = (p: number[]) => ruleError(make(p), obs, [pt.axRule, pt.pxRule]);
+      // The catch width and the reset line are searched on grids. Plays rarely pin them down exactly,
+      // so of the values that fit equally well, take the middle of the range.
+      const tried: { w: number; reset: number; e: number }[] = [];
+      for (let w = 0.1; w <= 0.5; w += 0.02) {
+        for (let reset = -1.05; reset >= -1.5; reset -= 0.05) tried.push({ w, reset, e: loss([est.s0, est.u0, est.hi, est.lo, w, reset, to]) });
+      }
+      const bestE = Math.min(...tried.map((t) => t.e));
+      const good = tried.filter((t) => t.e <= bestE + 1e-4);
+      const mid = (xs: number[]) => (Math.min(...xs) + Math.max(...xs)) / 2;
+      const w = mid(good.map((t) => t.w));
+      const reset = mid(good.filter((t) => Math.abs(t.w - good[0].w) < 1e-9).map((t) => t.reset));
+      const best = [est.s0, est.u0, est.hi, est.lo, w, reset, to];
+      const r = refine(best, [0.004, 0.0002, 0.004, 0.004, 0.01, 0.02, 0.01], loss, 5);
+      fits.push({ rule: make(r.params), error: r.loss });
+    }
+  }
   // On a tie (within a hundredth of a pixel's worth), the simpler rule comes first.
   const rank = (r: Rule) => RULE_KINDS.indexOf(r.kind);
   return fits.filter((f) => Number.isFinite(f.error)).sort((a, b) => (Math.abs(a.error - b.error) < 1e-4 ? rank(a.rule) - rank(b.rule) : a.error - b.error));
@@ -637,6 +756,22 @@ export function infer(play: Play, maxChars = 2000, stride = 3): Inferred {
     });
   }
 
+  // A coordinate that turns round only sometimes may be bounced by another object that the buttons move:
+  // try its own track's x against every other track's x that follows the buttons.
+  coords.forEach((obs, i) => {
+    if (i % 2 === 0) return;
+    const ax = i - 1, axRule = fits[ax][0]?.rule;
+    if (!axRule || fits[i][0]?.error < 0.02) return;
+    const partners = coords.flatMap((_, px) => {
+      const f = fits[px][0];
+      return px % 2 === 0 && px !== ax && f && f.rule.kind === 'drive' && f.error < 0.05 ? [{ ax, axRule, px, pxRule: f.rule }] : [];
+    });
+    if (!partners.length) return;
+    const extra = fitCoordinate(obs, [], partners).filter((f) => f.rule.kind === 'catch');
+    const rank = (r: Rule) => RULE_KINDS.indexOf(r.kind);
+    fits[i] = [...fits[i], ...extra].sort((a, b) => (Math.abs(a.error - b.error) < 1e-4 ? rank(a.rule) - rank(b.rule) : a.error - b.error));
+  });
+
   const constOf = (i: number): Rule => fits[i].find((f) => f.rule.kind === 'const')?.rule ?? { kind: 'const', c: 0 };
   const objectWith = (t: number, x: Rule, y: Rule, kind?: 'sphere' | 'box'): ObjectModel => {
     const tr = seen.tracks[t];
@@ -657,6 +792,11 @@ export function infer(play: Play, maxChars = 2000, stride = 3): Inferred {
   const modelOf = (ch: typeof choice): Model | null => {
     const kept = ch.map((c, t) => (c ? t : -1)).filter((t) => t >= 0);
     const remap = (r: Rule): Rule | null => {
+      if (r.kind === 'catch') {
+        const at = (c: number) => { const k = kept.indexOf(Math.floor(c / 2)); return k < 0 ? -1 : k * 2 + (c % 2); };
+        const ax = at(r.ax), px = at(r.px);
+        return ax < 0 || px < 0 ? null : { ...r, ax, px };
+      }
       if (r.kind !== 'respawn') return r;
       const srcTrack = Math.floor(r.src / 2);
       const at = kept.indexOf(srcTrack);

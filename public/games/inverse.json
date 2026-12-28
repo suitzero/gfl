@@ -62,14 +62,12 @@
     },
     {
      "budget": 300,
-     "chars": 286,
-     "source": "(state a -.001)(step a(max -.806(min .803(+ a(* .06(- R L))))))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.906 .949 0](box :size[.04 .04 .04])))(material :color\"orange\"(translate :offset[a -.885 0](box :size[.27 .06 .06]))))",
-     "trainError": 0.0382514042819405,
-     "heldError": 0.03669386548723194,
+     "chars": 205,
+     "source": "(state a -.001)(step a(max -.806(min .803(+ a(* .06(- R L))))))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color\"orange\"(translate :offset[a -.885 0](box :size[.27 .06 .06]))))",
+     "trainError": 0.042019942200757304,
+     "heldError": 0.03629428456399979,
      "heldMax": 0.04720360768728174,
      "rules": [
-      "const",
-      "const",
       "drive",
       "const"
      ],
@@ -77,14 +75,12 @@
     },
     {
      "budget": 400,
-     "chars": 286,
-     "source": "(state a -.001)(step a(max -.806(min .803(+ a(* .06(- R L))))))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.906 .949 0](box :size[.04 .04 .04])))(material :color\"orange\"(translate :offset[a -.885 0](box :size[.27 .06 .06]))))",
-     "trainError": 0.0382514042819405,
-     "heldError": 0.03669386548723194,
+     "chars": 205,
+     "source": "(state a -.001)(step a(max -.806(min .803(+ a(* .06(- R L))))))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color\"orange\"(translate :offset[a -.885 0](box :size[.27 .06 .06]))))",
+     "trainError": 0.042019942200757304,
+     "heldError": 0.03629428456399979,
      "heldMax": 0.04720360768728174,
      "rules": [
-      "const",
-      "const",
       "drive",
       "const"
      ],
@@ -92,29 +88,33 @@
     },
     {
      "budget": 500,
-     "chars": 286,
-     "source": "(state a -.001)(step a(max -.806(min .803(+ a(* .06(- R L))))))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.906 .949 0](box :size[.04 .04 .04])))(material :color\"orange\"(translate :offset[a -.885 0](box :size[.27 .06 .06]))))",
-     "trainError": 0.0382514042819405,
-     "heldError": 0.03669386548723194,
-     "heldMax": 0.04720360768728174,
+     "chars": 489,
+     "source": "(state a 0 b .031 e -.001 c .499 d -.023)(step a(+ a b)b(if(>(abs(+ a b)).933)(- b)b)e(max -.806(min .803(+ e(* .06(- R L)))))c(if(< c -1.2).599(+ c d))d(if(or(>(+ c d).956)(and(<(+ c d)-.793)(> c -.793)(<(abs(- a e)).23)))(- d)d))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.906 .949 0](box :size[.04 .04 .04])))(sphere :radius .06 :center[a c 0])(material :color\"orange\"(translate :offset[e -.885 0](box :size[.27 .06 .06]))))",
+     "trainError": 0.027455233198615283,
+     "heldError": 0.03214092478556784,
+     "heldMax": 0.05389531941798672,
      "rules": [
       "const",
       "const",
+      "bounce",
+      "catch",
       "drive",
       "const"
      ],
-     "carried": true
+     "carried": false
     },
     {
      "budget": 600,
-     "chars": 286,
-     "source": "(state a -.001)(step a(max -.806(min .803(+ a(* .06(- R L))))))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.906 .949 0](box :size[.04 .04 .04])))(material :color\"orange\"(translate :offset[a -.885 0](box :size[.27 .06 .06]))))",
-     "trainError": 0.0382514042819405,
-     "heldError": 0.03669386548723194,
-     "heldMax": 0.04720360768728174,
+     "chars": 489,
+     "source": "(state a 0 b .031 e -.001 c .499 d -.023)(step a(+ a b)b(if(>(abs(+ a b)).933)(- b)b)e(max -.806(min .803(+ e(* .06(- R L)))))c(if(< c -1.2).599(+ c d))d(if(or(>(+ c d).956)(and(<(+ c d)-.793)(> c -.793)(<(abs(- a e)).23)))(- d)d))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.906 .949 0](box :size[.04 .04 .04])))(sphere :radius .06 :center[a c 0])(material :color\"orange\"(translate :offset[e -.885 0](box :size[.27 .06 .06]))))",
+     "trainError": 0.027455233198615283,
+     "heldError": 0.03214092478556784,
+     "heldMax": 0.05389531941798672,
      "rules": [
       "const",
       "const",
+      "bounce",
+      "catch",
       "drive",
       "const"
      ],
@@ -122,14 +122,16 @@
     },
     {
      "budget": 800,
-     "chars": 286,
-     "source": "(state a -.001)(step a(max -.806(min .803(+ a(* .06(- R L))))))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.906 .949 0](box :size[.04 .04 .04])))(material :color\"orange\"(translate :offset[a -.885 0](box :size[.27 .06 .06]))))",
-     "trainError": 0.0382514042819405,
-     "heldError": 0.03669386548723194,
-     "heldMax": 0.04720360768728174,
+     "chars": 489,
+     "source": "(state a 0 b .031 e -.001 c .499 d -.023)(step a(+ a b)b(if(>(abs(+ a b)).933)(- b)b)e(max -.806(min .803(+ e(* .06(- R L)))))c(if(< c -1.2).599(+ c d))d(if(or(>(+ c d).956)(and(<(+ c d)-.793)(> c -.793)(<(abs(- a e)).23)))(- d)d))(union(material :color[0 0 .3](plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.906 .949 0](box :size[.04 .04 .04])))(sphere :radius .06 :center[a c 0])(material :color\"orange\"(translate :offset[e -.885 0](box :size[.27 .06 .06]))))",
+     "trainError": 0.027455233198615283,
+     "heldError": 0.03214092478556784,
+     "heldMax": 0.05389531941798672,
      "rules": [
       "const",
       "const",
+      "bounce",
+      "catch",
       "drive",
       "const"
      ],
@@ -166,21 +168,11 @@
     },
     {
      "budget": 200,
-     "chars": 65,
-     "source": "(state)(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))",
-     "trainError": 0.050877863881464404,
-     "heldError": 0.05095534056520884,
-     "heldMax": 0.056017181339378566,
-     "rules": [],
-     "carried": true
-    },
-    {
-     "budget": 300,
-     "chars": 204,
-     "source": "(state a -.001)(step a(max -.846(min .847(+ a(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"green\"(translate :offset[a -.841 0](box :size[.12 .1 .1]))))",
-     "trainError": 0.04080081271458685,
-     "heldError": 0.04044814295279239,
-     "heldMax": 0.0728739088185756,
+     "chars": 191,
+     "source": "(state a -.001)(step a(max -.846(min .847(+ a(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"green\"(sphere :radius .12 :center[a -.841 0])))",
+     "trainError": 0.03452799193834967,
+     "heldError": 0.03404610382696795,
+     "heldMax": 0.06254201031611308,
      "rules": [
       "drive",
       "const"
@@ -188,12 +180,12 @@
      "carried": false
     },
     {
-     "budget": 400,
-     "chars": 204,
-     "source": "(state a -.001)(step a(max -.846(min .847(+ a(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"green\"(translate :offset[a -.841 0](box :size[.12 .1 .1]))))",
-     "trainError": 0.04080081271458685,
-     "heldError": 0.04044814295279239,
-     "heldMax": 0.0728739088185756,
+     "budget": 300,
+     "chars": 191,
+     "source": "(state a -.001)(step a(max -.846(min .847(+ a(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"green\"(sphere :radius .12 :center[a -.841 0])))",
+     "trainError": 0.03452799193834967,
+     "heldError": 0.03404610382696795,
+     "heldMax": 0.06254201031611308,
      "rules": [
       "drive",
       "const"
@@ -201,12 +193,27 @@
      "carried": true
     },
     {
+     "budget": 400,
+     "chars": 393,
+     "source": "(state a .301 b 1.1 c -.02 d -.001)(step a(if(< b -1.312)(+(mod(* f 1.7352)1)-.13)a)b(if(< b -1.312).864(+ b c))c(if(< b -1.312)(max -.043(- c .002))c)d(max -.846(min .847(+ d(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(translate :offset[a b 0](box :size[.12 .12 .12])))(material :color\"green\"(sphere :radius .12 :center[d -.841 0])))",
+     "trainError": 0.0280326609761012,
+     "heldError": 0.027954926418982173,
+     "heldMax": 0.041522696505852316,
+     "rules": [
+      "respawn",
+      "speedup",
+      "drive",
+      "const"
+     ],
+     "carried": false
+    },
+    {
      "budget": 500,
-     "chars": 484,
-     "source": "(state a .301 b 1.1 c -.02 d -.001)(step a(if(< b -1.312)(+(mod(* f 1.7352)1)-.13)a)b(if(< b -1.312).864(+ b c))c(if(< b -1.312)(max -.043(- c .002))c)d(max -.846(min .847(+ d(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(translate :offset[a b 0](box :size[.12 .12 .12])))(material :color\"red\"(translate :offset[.906 .949 0](box :size[.04 .04 .04])))(material :color\"green\"(translate :offset[d -.841 0](box :size[.12 .1 .1]))))",
-     "trainError": 0.03439958840642636,
-     "heldError": 0.03557688838338185,
-     "heldMax": 0.049591009749422384,
+     "chars": 471,
+     "source": "(state a .301 b 1.1 c -.02 d -.001)(step a(if(< b -1.312)(+(mod(* f 1.7352)1)-.13)a)b(if(< b -1.312).864(+ b c))c(if(< b -1.312)(max -.043(- c .002))c)d(max -.846(min .847(+ d(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(translate :offset[a b 0](box :size[.12 .12 .12])))(material :color\"red\"(translate :offset[.906 .949 0](box :size[.04 .04 .04])))(material :color\"green\"(sphere :radius .12 :center[d -.841 0])))",
+     "trainError": 0.027460223988643676,
+     "heldError": 0.02840282622665476,
+     "heldMax": 0.04156976964182148,
      "rules": [
       "respawn",
       "speedup",
@@ -219,11 +226,11 @@
     },
     {
      "budget": 600,
-     "chars": 484,
-     "source": "(state a .301 b 1.1 c -.02 d -.001)(step a(if(< b -1.312)(+(mod(* f 1.7352)1)-.13)a)b(if(< b -1.312).864(+ b c))c(if(< b -1.312)(max -.043(- c .002))c)d(max -.846(min .847(+ d(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(translate :offset[a b 0](box :size[.12 .12 .12])))(material :color\"red\"(translate :offset[.906 .949 0](box :size[.04 .04 .04])))(material :color\"green\"(translate :offset[d -.841 0](box :size[.12 .1 .1]))))",
-     "trainError": 0.03439958840642636,
-     "heldError": 0.03557688838338185,
-     "heldMax": 0.049591009749422384,
+     "chars": 471,
+     "source": "(state a .301 b 1.1 c -.02 d -.001)(step a(if(< b -1.312)(+(mod(* f 1.7352)1)-.13)a)b(if(< b -1.312).864(+ b c))c(if(< b -1.312)(max -.043(- c .002))c)d(max -.846(min .847(+ d(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(translate :offset[a b 0](box :size[.12 .12 .12])))(material :color\"red\"(translate :offset[.906 .949 0](box :size[.04 .04 .04])))(material :color\"green\"(sphere :radius .12 :center[d -.841 0])))",
+     "trainError": 0.027460223988643676,
+     "heldError": 0.02840282622665476,
+     "heldMax": 0.04156976964182148,
      "rules": [
       "respawn",
       "speedup",
@@ -236,11 +243,11 @@
     },
     {
      "budget": 800,
-     "chars": 484,
-     "source": "(state a .301 b 1.1 c -.02 d -.001)(step a(if(< b -1.312)(+(mod(* f 1.7352)1)-.13)a)b(if(< b -1.312).864(+ b c))c(if(< b -1.312)(max -.043(- c .002))c)d(max -.846(min .847(+ d(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(translate :offset[a b 0](box :size[.12 .12 .12])))(material :color\"red\"(translate :offset[.906 .949 0](box :size[.04 .04 .04])))(material :color\"green\"(translate :offset[d -.841 0](box :size[.12 .1 .1]))))",
-     "trainError": 0.03439958840642636,
-     "heldError": 0.03557688838338185,
-     "heldMax": 0.049591009749422384,
+     "chars": 471,
+     "source": "(state a .301 b 1.1 c -.02 d -.001)(step a(if(< b -1.312)(+(mod(* f 1.7352)1)-.13)a)b(if(< b -1.312).864(+ b c))c(if(< b -1.312)(max -.043(- c .002))c)d(max -.846(min .847(+ d(* .07(- R L))))))(union(material :color[.4 0 0](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(translate :offset[a b 0](box :size[.12 .12 .12])))(material :color\"red\"(translate :offset[.906 .949 0](box :size[.04 .04 .04])))(material :color\"green\"(sphere :radius .12 :center[d -.841 0])))",
+     "trainError": 0.027460223988643676,
+     "heldError": 0.02840282622665476,
+     "heldMax": 0.04156976964182148,
      "rules": [
       "respawn",
       "speedup",
@@ -282,16 +289,13 @@
     },
     {
      "budget": 200,
-     "chars": 185,
-     "source": "(state a 1.3)(step a(if(< a -1.393)1.2(+ a -.02)))(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color\"green\"(translate :offset[a 1.302 0](box :size[.1 1 .1]))))",
-     "trainError": 0.06431502540707708,
-     "heldError": 0.06464394897084436,
-     "heldMax": 0.08725808929904245,
-     "rules": [
-      "scroll",
-      "const"
-     ],
-     "carried": false
+     "chars": 61,
+     "source": "(state)(material :color\"blue\"(plane :normal[0 0 1]:offset 3))",
+     "trainError": 0.08199644418164681,
+     "heldError": 0.08252598558889308,
+     "heldMax": 0.1094090507149409,
+     "rules": [],
+     "carried": true
     },
     {
      "budget": 300,
@@ -338,11 +342,11 @@
     },
     {
      "budget": 600,
-     "chars": 559,
-     "source": "(state a 0 b 0 c 0 d 1.3 e 1.302 g 1.3 h -1.302)(step b(if(and A(not c)).05(max -.06(- b .004)))c A a(max -.999(min 1.001(+ a b)))d(if(< d -1.393)1.2(+ d -.02))e(if(< d -1.393)(+(mod(* f .4422).958).6)e)g(if(< g -1.393)1.2(+ g -.02))h(if(< d -1.393)(+(mod(* f .255).998)-2.179)h))(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.496 a 0](box :size[.06 .08 .06])))(material :color\"green\"(translate :offset[d e 0](box :size[.1 1 .1])))(material :color\"green\"(translate :offset[g h 0](box :size[.1 1 .1]))))",
-     "trainError": 0.02498042458408075,
-     "heldError": 0.022889320791330357,
-     "heldMax": 0.037046517353245614,
+     "chars": 544,
+     "source": "(state a 0 b 0 c 0 d 1.3 e 1.302 g 1.3 h -1.302)(step b(if(and A(not c)).05(max -.06(- b .004)))c A a(max -.999(min 1.001(+ a b)))d(if(< d -1.393)1.2(+ d -.02))e(if(< d -1.393)(+(mod(* f .4422).958).6)e)g(if(< g -1.393)1.2(+ g -.02))h(if(< d -1.393)(+(mod(* f .255).998)-2.179)h))(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color[1 1 0](sphere :radius .08 :center[-.496 a 0]))(material :color\"green\"(translate :offset[d e 0](box :size[.1 1 .1])))(material :color\"green\"(translate :offset[g h 0](box :size[.1 1 .1]))))",
+     "trainError": 0.010011978293894861,
+     "heldError": 0.01186025805887471,
+     "heldMax": 0.02434919235117868,
      "rules": [
       "const",
       "flap",
@@ -355,11 +359,11 @@
     },
     {
      "budget": 800,
-     "chars": 559,
-     "source": "(state a 0 b 0 c 0 d 1.3 e 1.302 g 1.3 h -1.302)(step b(if(and A(not c)).05(max -.06(- b .004)))c A a(max -.999(min 1.001(+ a b)))d(if(< d -1.393)1.2(+ d -.02))e(if(< d -1.393)(+(mod(* f .4422).958).6)e)g(if(< g -1.393)1.2(+ g -.02))h(if(< d -1.393)(+(mod(* f .255).998)-2.179)h))(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.496 a 0](box :size[.06 .08 .06])))(material :color\"green\"(translate :offset[d e 0](box :size[.1 1 .1])))(material :color\"green\"(translate :offset[g h 0](box :size[.1 1 .1]))))",
-     "trainError": 0.02498042458408075,
-     "heldError": 0.022889320791330357,
-     "heldMax": 0.037046517353245614,
+     "chars": 544,
+     "source": "(state a 0 b 0 c 0 d 1.3 e 1.302 g 1.3 h -1.302)(step b(if(and A(not c)).05(max -.06(- b .004)))c A a(max -.999(min 1.001(+ a b)))d(if(< d -1.393)1.2(+ d -.02))e(if(< d -1.393)(+(mod(* f .4422).958).6)e)g(if(< g -1.393)1.2(+ g -.02))h(if(< d -1.393)(+(mod(* f .255).998)-2.179)h))(union(material :color\"blue\"(plane :normal[0 0 1]:offset 3))(material :color[1 1 0](sphere :radius .08 :center[-.496 a 0]))(material :color\"green\"(translate :offset[d e 0](box :size[.1 1 .1])))(material :color\"green\"(translate :offset[g h 0](box :size[.1 1 .1]))))",
+     "trainError": 0.010011978293894861,
+     "heldError": 0.01186025805887471,
+     "heldMax": 0.02434919235117868,
      "rules": [
       "const",
       "flap",
