@@ -93,6 +93,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header class="top">
     <div class="brand"><strong>GFL</strong> Playground <span class="dim">· learn the Geometric Function Language by editing it</span></div>
     <nav>
+      <a href="./daily.html">오늘의 문제</a>
       <a href="./index.html">Photo → program</a>
       <a href="https://github.com/suitzero/gfl">GitHub</a>
     </nav>
