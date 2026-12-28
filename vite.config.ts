@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 
-// Four pages: the research demo (index.html), the example playground, the anytime VM demo and the GFL-Spatial benchmark.
+// Pages: the photo search (index.html), the example playground, the anytime VM demo, the GFL-Spatial benchmark
+// and the character-budget results.
 // Relative asset paths, so the build works under the /gfl/ GitHub Pages subpath.
 export default defineConfig({
   base: './',
@@ -11,6 +12,7 @@ export default defineConfig({
         playground: 'playground.html',
         vm: 'vm.html',
         bench: 'bench.html',
+        budget: 'budget.html',
       },
     },
   },

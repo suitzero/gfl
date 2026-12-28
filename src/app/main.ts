@@ -30,6 +30,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <div class="brand"><strong>GFL</strong> Photo → program</div>
     <nav>
       <a href="./playground.html">Playground</a>
+      <a href="./budget.html">Character budgets</a>
       <a href="https://github.com/suitzero/gfl">GitHub</a>
     </nav>
   </header>

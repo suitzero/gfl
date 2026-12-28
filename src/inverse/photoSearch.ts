@@ -53,10 +53,12 @@ const CAMERA = { position: [0, 0, 2.5] as Vec3, fov: 45 };
 const LIGHT_DIR = normalize([1, 2, 1]);
 const AMBIENT = 0.2;
 
-const round2 = (n: number) => {
-  const r = Math.round(n * 100) / 100;
+const roundTo = (n: number, digits: number) => {
+  const f = 10 ** digits;
+  const r = Math.round(n * f) / f;
   return Object.is(r, -0) ? 0 : r;
 };
+const round2 = (n: number) => roundTo(n, 2);
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi);
 
 /** Number of shapes, counting the backdrop. This is what the length penalty counts. */
@@ -66,11 +68,16 @@ function backdropOffset(tilt: number): number {
   return round2(BACKDROP_DEPTH * normalize([...BACKDROP_NORMALS[tilt]] as Vec3)[2]);
 }
 
-/** Keeps a shape inside the ranges the search uses and rounds it the way it is printed. */
-export function tidyShape(s: Shape): Shape {
-  const center: Vec3 = [round2(clamp(s.center[0], -3, 3)), round2(clamp(s.center[1], -3, 3)), round2(clamp(s.center[2], -1.5, 1.5))];
+/**
+ * Keeps a shape inside the ranges the search uses and rounds it the way it is
+ * printed: to 2 decimals by default, or to `digits` (1 gives shorter programs).
+ */
+export function tidyShape(s: Shape, digits = 2): Shape {
+  const q = (n: number) => roundTo(n, digits);
+  const least = digits >= 2 ? 0.03 : 0.1;
+  const center: Vec3 = [q(clamp(s.center[0], -3, 3)), q(clamp(s.center[1], -3, 3)), q(clamp(s.center[2], -1.5, 1.5))];
   if (s.kind === 'sphere') {
-    const r = round2(clamp(s.size[0], 0.03, 2));
+    const r = q(clamp(s.size[0], least, 2));
     return { kind: 'sphere', center, size: [r, r, r], angle: 0, color: s.color };
   }
   let angle = s.angle;
@@ -79,8 +86,8 @@ export function tidyShape(s: Shape): Shape {
   return {
     kind: 'box',
     center,
-    size: [round2(clamp(s.size[0], 0.03, 2)), round2(clamp(s.size[1], 0.03, 2)), round2(clamp(s.size[2], 0.03, 1))],
-    angle: round2(angle),
+    size: [q(clamp(s.size[0], least, 2)), q(clamp(s.size[1], least, 2)), q(clamp(s.size[2], least, 1))],
+    angle: q(angle),
     color: s.color,
   };
 }
@@ -354,6 +361,14 @@ export interface SearchOptions {
   seed?: number;
   /** Scene to start from instead of an empty one, for example a model's guess. */
   start?: SearchScene;
+  /**
+   * Hard cap on program length. Needs `measure`, which says how long a scene's
+   * program is; scenes over the cap are never accepted. See budget.ts.
+   */
+  maxChars?: number;
+  measure?: (scene: SearchScene) => number;
+  /** Decimals the scene is rounded to, as it will be printed. Default 2. */
+  digits?: number;
 }
 
 export const SEARCH_DEFAULTS = { maxShapes: 12, lambda: 0.0004, seed: 1 };
@@ -395,6 +410,9 @@ export class PhotoSearch {
   readonly target: Float32Array;
   readonly maxShapes: number;
   readonly lambda: number;
+  readonly maxChars: number;
+  readonly digits: number;
+  private measure: ((scene: SearchScene) => number) | null;
   private rng: Rng;
   private rays: Rays;
 
@@ -422,12 +440,31 @@ export class PhotoSearch {
     this.lambda = options.lambda ?? SEARCH_DEFAULTS.lambda;
     this.rng = makeRng(options.seed ?? SEARCH_DEFAULTS.seed);
     this.rays = raysFor(size);
+    this.maxChars = options.maxChars ?? Infinity;
+    this.digits = options.digits ?? 2;
+    this.measure = options.measure ?? null;
+    if (Number.isFinite(this.maxChars) && !this.measure) throw new Error('maxChars needs a measure');
     this.scene = options.start
-      ? { backdrop: options.start.backdrop && { ...options.start.backdrop }, shapes: options.start.shapes.map(tidyShape) }
+      ? { backdrop: options.start.backdrop && { ...options.start.backdrop }, shapes: options.start.shapes.map((s) => tidyShape(s, this.digits)) }
       : { backdrop: null, shapes: [] };
+    if (!this.fits(this.scene)) this.scene = { backdrop: null, shapes: [] };
+  }
+
+  /** Whether a scene's program is within the character cap. */
+  fits(scene: SearchScene): boolean {
+    return !this.measure || !Number.isFinite(this.maxChars) || this.measure(scene) <= this.maxChars;
+  }
+
+  /** The scene with shape `slot` replaced by `shape`, or `shape` added when slot is -1. */
+  private withShape(slot: number, shape: Shape): SearchScene {
+    const shapes = [...this.scene.shapes];
+    if (slot < 0) shapes.push(shape);
+    else shapes[slot] = shape;
+    return { ...this.scene, shapes };
   }
 
   private costOf(error: number, scene: SearchScene) {
+    if (!this.fits(scene)) return Infinity;
     return error + this.lambda * shapeCount(scene);
   }
 
@@ -491,11 +528,13 @@ export class PhotoSearch {
   }
 
   /** Tries every color for a shape and keeps the best one. */
-  private bestColor(base: Base, s: Shape): { shape: Shape; error: number } {
-    let best = { shape: s, error: this.errorWith(base, s) };
+  private bestColor(base: Base, s: Shape, slot = -1): { shape: Shape; error: number } {
+    const capped = Number.isFinite(this.maxChars);
+    let best = { shape: s, error: !capped || this.fits(this.withShape(slot, s)) ? this.errorWith(base, s) : Infinity };
     for (let c = 0; c < PALETTE.length; c++) {
       if (c === s.color) continue;
       const shape = { ...s, color: c };
+      if (capped && !this.fits(this.withShape(slot, shape))) continue;
       const error = this.errorWith(base, shape);
       if (error < best.error) best = { shape, error };
     }
@@ -535,15 +574,17 @@ export class PhotoSearch {
       const r0 = (m.size[0] + m.size[1]) / 2;
       m.size = [r0, r0, r0];
     }
-    return tidyShape(m);
+    return tidyShape(m, this.digits);
   }
 
   /** Improves one shape inside a fixed base by random local moves. */
-  private climb(base: Base, start: Shape, error: number, steps: number): { shape: Shape; error: number } {
+  private climb(base: Base, start: Shape, error: number, steps: number, slot = -1): { shape: Shape; error: number } {
     let shape = start;
+    const capped = Number.isFinite(this.maxChars);
     for (let k = 0; k < steps; k++) {
       const scale = 1 - (0.85 * k) / steps;
       const next = this.mutate(shape, scale);
+      if (capped && !this.fits(this.withShape(slot, next))) continue;
       const e = this.errorWith(base, next);
       if (e < error) {
         shape = next;
@@ -608,7 +649,7 @@ export class PhotoSearch {
       size: kind === 'sphere' ? [radius, radius, radius] : [radius, radius * Math.exp(gauss(this.rng) * 0.5), radius * 0.5],
       angle: kind === 'box' ? gauss(this.rng) * 0.3 : 0,
       color,
-    });
+    }, this.digits);
   }
 
   /** Picks the backdrop (or none) that fits the target best. */
@@ -659,13 +700,13 @@ export class PhotoSearch {
       this.accept(without, withoutError);
       return true;
     }
-    let { shape, error } = this.climb(base, shapes[index], current, 80);
+    let { shape, error } = this.climb(base, shapes[index], current, 80, index);
     // Sometimes start over in the same slot: the shape may be stuck.
     if (this.rng() < 0.3) {
-      const fresh = this.climb(base, this.propose(base), Infinity, 120);
-      if (fresh.error < error) ({ shape, error } = fresh);
+      const fresh = this.climb(base, this.propose(base), Infinity, 120, index);
+      if (fresh.error < error && this.fits(this.withShape(index, fresh.shape))) ({ shape, error } = fresh);
     }
-    if (error < this.error - 1e-12) {
+    if (error < this.error - 1e-12 && this.fits(this.withShape(index, shape))) {
       const next = [...shapes];
       next[index] = shape;
       this.accept({ ...this.scene, shapes: next }, error);

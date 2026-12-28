@@ -1,0 +1,773 @@
+{
+ "version": 1,
+ "budgets": [
+  60,
+  100,
+  150,
+  200,
+  300,
+  400,
+  600,
+  800
+ ],
+ "rounds": 1500,
+ "seeds": [
+  1,
+  2
+ ],
+ "digits": [
+  1,
+  2
+ ],
+ "verifySize": 96,
+ "targets": [
+  {
+   "id": "red-disc",
+   "name": "Red disc on white",
+   "kind": "painted",
+   "entries": [
+    {
+     "budget": 60,
+     "source": "(union(plane :normal[1 2 3]:offset 2.4)(sphere :radius .5))",
+     "chars": 59,
+     "rms": 0.20979203429146343,
+     "shapes": 2,
+     "digits": 1,
+     "carried": false,
+     "runs": 4
+    },
+    {
+     "budget": 100,
+     "source": "(union(plane :normal[1 2 3]:offset 2.4)(material :color\"red\"(sphere :radius .4 :center[0 0 .53])))",
+     "chars": 98,
+     "rms": 0.11137769531738466,
+     "shapes": 2,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 150,
+     "source": "(union(plane :normal[1 2 3]:offset 2.4)(material :color\"red\"(sphere :radius .5))(material :color\"red\"(sphere :radius .2 :center[-.1 -.2 .5])))",
+     "chars": 142,
+     "rms": 0.10371674818276505,
+     "shapes": 3,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 200,
+     "source": "(union(plane :normal[1 2 3]:offset 2.4)(material :color\"red\"(sphere :radius .54 :center[0 0 -.16]))(material :color\"red\"(translate :offset[-.02 -.06 .26](box :size[.29 .3 .18]))))",
+     "chars": 179,
+     "rms": 0.08821630463945995,
+     "shapes": 3,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 300,
+     "source": "(union(plane :normal[1 2 3]:offset 2.4)(material :color\"red\"(sphere :radius .54 :center[0 0 -.16]))(material :color\"red\"(translate :offset[.03 -.16 .49](box :size[.21 .2 .12])))(material :color\"red\"(translate :offset[-.25 -.08 .61](rotate :axis[0 0 1]:angle .31(box :size[.11 .16 .05])))))",
+     "chars": 289,
+     "rms": 0.08253828364486687,
+     "shapes": 4,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 400,
+     "source": "(union(plane :normal[1 2 3]:offset 2.4)(material :color\"red\"(sphere :radius .54 :center[0 0 -.16]))(material :color\"red\"(translate :offset[0 -.16 .49](box :size[.21 .19 .12])))(material :color\"red\"(translate :offset[-.21 -.04 .18](rotate :axis[0 0 1]:angle .2(box :size[.22 .2 .15]))))(material :color\"red\"(translate :offset[.13 -.1 .75](rotate :axis[0 0 1]:angle -.78(box :size[.17 .1 .09])))))",
+     "chars": 395,
+     "rms": 0.080370569008847,
+     "shapes": 5,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 600,
+     "source": "(union(plane :normal[1 2 3]:offset 2.4)(material :color\"red\"(sphere :radius .54 :center[0 0 -.16]))(material :color\"red\"(translate :offset[0 -.16 .49](box :size[.21 .19 .12])))(material :color\"red\"(translate :offset[-.21 -.04 .18](rotate :axis[0 0 1]:angle .2(box :size[.22 .2 .15]))))(material :color\"red\"(translate :offset[.13 -.1 .75](rotate :axis[0 0 1]:angle -.78(box :size[.17 .1 .09]))))(material :color\"pink\"(translate :offset[0 -.34 .23](box :size[.14 .12 .07])))(material :color\"red\"(translate :offset[-.21 -.24 .36](rotate :axis[0 0 1]:angle .48(box :size[.1 .08 .05])))))",
+     "chars": 583,
+     "rms": 0.07788227725592295,
+     "shapes": 7,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 800,
+     "source": "(union(plane :normal[1 2 3]:offset 2.4)(material :color\"red\"(sphere :radius .55 :center[0 0 -.21]))(material :color\"red\"(sphere :radius .34 :center[-.07 -.14 .06]))(material :color\"red\"(translate :offset[-.29 -.14 .45](rotate :axis[0 0 1]:angle .4(box :size[.08 .18 .04]))))(material :color\"red\"(translate :offset[-.03 -.28 .54](rotate :axis[0 0 1]:angle -.27(box :size[.18 .11 .05]))))(sphere :radius .59 :center[-.56 -.8 .62])(sphere :radius 1.23 :center[.23 -1.44 -.02])(material :color\"red\"(translate :offset[.17 -.2 .8](rotate :axis[0 0 1]:angle -.88(box :size[.07 .13 .04]))))(material :color\"red\"(translate :offset[-.26 -.05 .31](rotate :axis[0 0 1]:angle -.9(box :size[.22 .08 .1]))))(translate :offset[-.15 -.25 .1](rotate :axis[0 0 1]:angle .22(box :size[.27 .23 .15]))))",
+     "chars": 781,
+     "rms": 0.07422699202135495,
+     "shapes": 10,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    }
+   ],
+   "free": {
+    "source": "(union(plane :normal[1 2 3]:offset 2.4)(material :color\"red\"(sphere :radius .55 :center[0 0 -.21]))(material :color\"red\"(translate :offset[-.03 -.13 .58](rotate :axis[0 0 1]:angle -.16(box :size[.23 .16 .15]))))(material :color\"red\"(translate :offset[-.02 -.29 .54](rotate :axis[0 0 1]:angle -.14(box :size[.17 .1 .05]))))(material :color\"red\"(translate :offset[-.31 -.02 .32](rotate :axis[0 0 1]:angle .11(box :size[.12 .19 .06]))))(material :color\"red\"(translate :offset[.23 -.22 .53](rotate :axis[0 0 1]:angle .79(box :size[.15 .07 .05])))))",
+    "chars": 544,
+    "rms": 0.07871779513039036,
+    "shapes": 6
+   }
+  },
+  {
+   "id": "apple",
+   "name": "Apple",
+   "kind": "painted",
+   "entries": [
+    {
+     "budget": 60,
+     "source": "(material :color[.5 1 1](plane :normal[0 1 2]:offset 2.7))",
+     "chars": 58,
+     "rms": 0.2575179436581815,
+     "shapes": 1,
+     "digits": 1,
+     "carried": false,
+     "runs": 4
+    },
+    {
+     "budget": 100,
+     "source": "(union(material :color[.5 1 1](plane :normal[1 2 3]:offset 2.4))(sphere :center[.2 .02 -1.06]))",
+     "chars": 95,
+     "rms": 0.21713636128559918,
+     "shapes": 2,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 150,
+     "source": "(union(material :color[.5 1 1](plane :normal[1 2 3]:offset 2.4))(material :color\"red\"(sphere :radius .66 :center[0 -.13 -.52])))",
+     "chars": 128,
+     "rms": 0.1397533601476683,
+     "shapes": 2,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 200,
+     "source": "(union(material :color[.5 1 1](plane :normal[1 2 3]:offset 2.4))(material :color\"red\"(sphere :radius .77 :center[0 -.14 -1.04]))(material :color\"red\"(sphere :radius .31 :center[-.17 -.19 .25])))",
+     "chars": 194,
+     "rms": 0.1300741489298431,
+     "shapes": 3,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 300,
+     "source": "(union(material :color[.5 1 1](plane :normal[1 2 3]:offset 2.4))(material :color\"red\"(sphere :radius .77 :center[0 -.15 -1.02]))(material :color\"red\"(translate :offset[-.17 -.19 .34](box :size[.26 .17 .16])))(material :color[.5 1 1](translate :offset[.14 .61 -.47](box :size[.19 .1 .06]))))",
+     "chars": 290,
+     "rms": 0.1241289090285005,
+     "shapes": 4,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 400,
+     "source": "(union(material :color[.5 1 1](plane :normal[1 2 3]:offset 2.4))(material :color\"red\"(sphere :radius .77 :center[0 -.15 -1.02]))(material :color\"red\"(translate :offset[-.17 -.19 .34](box :size[.26 .17 .16])))(material :color[.5 1 1](translate :offset[.14 .61 -.47](box :size[.19 .1 .06])))(translate :offset[0 -.34 -1.08](rotate :axis[0 0 1]:angle .03(box :size[.69 .6 .39]))))",
+     "chars": 377,
+     "rms": 0.11511630373554829,
+     "shapes": 5,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 600,
+     "source": "(union(material :color[.5 1 1](plane :normal[1 2 3]:offset 2.4))(material :color\"red\"(sphere :radius .78 :center[0 -.15 -1.03]))(material :color\"red\"(translate :offset[-.12 -.23 .32](box :size[.28 .14 .16])))(material :color[.5 1 1](translate :offset[.14 .61 -.47](rotate :axis[0 0 1]:angle -.08(box :size[.19 .1 .06]))))(translate :offset[0 -.34 -1.08](rotate :axis[0 0 1]:angle .03(box :size[.69 .6 .39])))(material :color\"pink\"(translate :offset[-.38 -.06 -.41](rotate :axis[0 0 1]:angle -.24(box :size[.22 .26 .14]))))(material :color\"brown\"(sphere :radius .17 :center[.54 -.01 -.57])))",
+     "chars": 590,
+     "rms": 0.1109783658815506,
+     "shapes": 7,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 800,
+     "source": "(union(material :color[.5 1 1](plane :normal[1 2 3]:offset 2.4))(material :color\"red\"(sphere :radius .78 :center[0 -.15 -1.03]))(material :color\"red\"(translate :offset[-.12 -.28 .36](rotate :axis[0 0 1]:angle -.33(box :size[.28 .13 .16]))))(material :color[.5 1 1](translate :offset[.14 .61 -.47](rotate :axis[0 0 1]:angle -.08(box :size[.19 .1 .06]))))(translate :offset[0 -.34 -1.08](rotate :axis[0 0 1]:angle .03(box :size[.69 .6 .39])))(material :color\"pink\"(translate :offset[-.37 -.01 -.41](rotate :axis[0 0 1]:angle -.27(box :size[.22 .27 .14]))))(material :color\"red\"(sphere :radius .26 :center[-.23 -.16 .2]))(translate :offset[.23 -.8 1.5](rotate :axis[0 0 1]:angle .44(box :size[1.04 .43 .21])))(material :color\"red\"(translate :offset[.22 -.03 .91](box :size[.09 .14 .04]))))",
+     "chars": 786,
+     "rms": 0.1038121324912506,
+     "shapes": 9,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    }
+   ],
+   "free": {
+    "source": "(union(material :color[.5 1 1](plane :normal[1 2 3]:offset 2.4))(material :color\"red\"(translate :offset[.02 -.18 -.3](box :size[.52 .46 .28])))(material :color\"brown\"(sphere :radius .43 :center[.09 .17 -.74]))(material :color\"pink\"(translate :offset[.39 -.1 -.21](box :size[.2 .2 .12])))(translate :offset[.31 -.41 .75](rotate :axis[0 0 1]:angle -.74(box :size[.08 .13 .04])))(material :color\"red\"(translate :offset[-.53 -.27 -.43](rotate :axis[0 0 1]:angle .51(box :size[.09 .15 .05]))))(translate :offset[-.35 -.46 .49](rotate :axis[0 0 1]:angle -.1(box :size[.05 .08 .08])))(material :color\"pink\"(translate :offset[-.13 .14 .37](rotate :axis[0 0 1]:angle -.9(box :size[.19 .17 .1]))))(material :color\"pink\"(translate :offset[-.36 .01 .13](rotate :axis[0 0 1]:angle .1(box :size[.15 .1 .09]))))(material :color\"green\"(translate :offset[.22 .65 -.54](rotate :axis[0 0 1]:angle .48(box :size[.16 .06 .05]))))(translate :offset[-.08 -.72 -.85](rotate :axis[0 0 1]:angle -.27(box :size[.59 .29 .23])))(material :color\"peach\"(translate :offset[.07 .73 -.89](rotate :axis[0 0 1]:angle -.31(box :size[.11 .1 .06]))))(material :color[.5 1 1](translate :offset[.07 -1.43 .61](rotate :axis[0 0 1]:angle .07(box :size[1.21 .77 .37])))))",
+    "chars": 1227,
+    "rms": 0.11088270248600486,
+    "shapes": 13
+   }
+  },
+  {
+   "id": "sunset",
+   "name": "Sunset",
+   "kind": "painted",
+   "entries": [
+    {
+     "budget": 60,
+     "source": "(material :color[.2 .3 0](plane :normal[1 2 3]:offset 2.4))",
+     "chars": 59,
+     "rms": 0.2398331175695203,
+     "shapes": 1,
+     "digits": 1,
+     "carried": false,
+     "runs": 4
+    },
+    {
+     "budget": 100,
+     "source": "(material :color\"pink\"(translate :offset[0 .4 -.5](box :size[1.1 .8 .3])))",
+     "chars": 74,
+     "rms": 0.2150321186630742,
+     "shapes": 1,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 150,
+     "source": "(union(material :color[0 0 .3](plane :normal[1 2 3]:offset 2.4))(material :color\"peach\"(translate :offset[.1 .3 -.7](box :size[1.5 .6 .1]))))",
+     "chars": 141,
+     "rms": 0.14737612861933017,
+     "shapes": 2,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 200,
+     "source": "(union(material :color[0 0 .3](plane :normal[1 2 3]:offset 2.4))(material :color\"pink\"(translate :offset[.1 .3 -.4](box :size[1.5 .6 .1])))(translate :offset[-.2 -.1 -.3](box :size[1.4 .2 .1])))",
+     "chars": 194,
+     "rms": 0.13466381462029514,
+     "shapes": 3,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 300,
+     "source": "(union(material :color[0 0 .3](plane :normal[1 2 3]:offset 2.4))(material :color\"pink\"(translate :offset[.1 .3 -.4](box :size[1.5 .6 .1])))(translate :offset[-.2 -.1 -.3](box :size[1.4 .2 .1]))(material :color\"peach\"(translate :offset[-.7 0 .1](rotate :axis[0 0 1]:angle .1(box :size[.4 .2 .3])))))",
+     "chars": 298,
+     "rms": 0.1328891798209192,
+     "shapes": 4,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 400,
+     "source": "(union(material :color[.3 0 1](plane :normal[0 0 1]:offset 3))(material :color\"pink\"(translate :offset[.41 .13 -.19](box :size[1.41 .54 .24])))(material :color[0 0 .3](translate :offset[-.17 -.77 1.4](rotate :axis[0 0 1]:angle -.01(box :size[.78 .62 .31]))))(material :color\"peach\"(sphere :radius .96 :center[-.05 -.65 -.49]))(material :color\"pink\"(sphere :radius .84 :center[.52 -.32 -.55])))",
+     "chars": 393,
+     "rms": 0.11792923362941522,
+     "shapes": 5,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 600,
+     "source": "(union(material :color[.3 0 1](plane :normal[0 0 1]:offset 3))(material :color\"pink\"(translate :offset[.41 .13 -.17](box :size[1.41 .54 .24])))(material :color[0 0 .3](translate :offset[-.17 -.77 1.4](rotate :axis[0 0 1]:angle -.01(box :size[.78 .62 .31]))))(material :color\"peach\"(sphere :radius .96 :center[-.02 -.67 -.49]))(material :color\"pink\"(sphere :radius .83 :center[.51 -.32 -.55]))(material :color\"pink\"(sphere :radius .44 :center[-.73 -.01 -.27]))(material :color\"peach\"(sphere :radius .68 :center[-.81 -.25 -.46])))",
+     "chars": 528,
+     "rms": 0.10941826084220316,
+     "shapes": 7,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 800,
+     "source": "(union(material :color[.3 0 1](plane :normal[0 0 1]:offset 3))(material :color\"pink\"(translate :offset[.41 .13 -.17](box :size[1.41 .54 .24])))(material :color[0 0 .3](translate :offset[-.17 -.77 1.4](rotate :axis[0 0 1]:angle -.01(box :size[.78 .62 .31]))))(material :color\"peach\"(sphere :radius .96 :center[.02 -.66 -.5]))(material :color\"pink\"(sphere :radius .84 :center[.53 -.3 -.55]))(material :color\"pink\"(sphere :radius .44 :center[-.73 -.01 -.27]))(material :color\"peach\"(sphere :radius .68 :center[-.81 -.25 -.46]))(material :color\"peach\"(translate :offset[.15 -.59 .74](rotate :axis[0 0 1]:angle .32(box :size[.46 .4 .25]))))(material :color\"peach\"(translate :offset[-.32 -.04 -.07](rotate :axis[0 0 1]:angle -.28(box :size[.17 .23 .15])))))",
+     "chars": 751,
+     "rms": 0.10590920916037733,
+     "shapes": 9,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    }
+   ],
+   "free": {
+    "source": "(union(material :color\"peach\"(translate :offset[.07 .17 .55](rotate :axis[0 0 1]:angle .02(box :size[.82 .34 .3]))))(material :color[0 0 .3](sphere :radius 1.15 :center[-.09 -.9 .02]))(material :color[.3 0 1](translate :offset[.41 1.05 -.65](rotate :axis[0 0 1]:angle -.61(box :size[1.63 1.4 .16]))))(material :color\"peach\"(sphere :radius .27 :center[-.17 -.18 .66]))(material :color\"pink\"(translate :offset[.05 .25 1.11](box :size[.79 .16 .05])))(material :color\"peach\"(sphere :radius .34 :center[0 -.12 .57])))",
+    "chars": 512,
+    "rms": 0.1320457819418798,
+    "shapes": 6
+   }
+  },
+  {
+   "id": "house",
+   "name": "House",
+   "kind": "painted",
+   "entries": [
+    {
+     "budget": 60,
+     "source": "(material :color[.3 0 1](plane :normal[1 2 3]:offset 2.4))",
+     "chars": 58,
+     "rms": 0.2602146589801409,
+     "shapes": 1,
+     "digits": 1,
+     "carried": false,
+     "runs": 4
+    },
+    {
+     "budget": 100,
+     "source": "(union(material :color[.3 0 1](plane :normal[1 2 3]:offset 2.4))(sphere :center[.8 -.8 -1.3]))",
+     "chars": 94,
+     "rms": 0.24384332188434238,
+     "shapes": 2,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 150,
+     "source": "(union(material :color[.3 0 1](plane :normal[1 2 3]:offset 2.4))(sphere :radius .7 :center[.5 -.6 -.3])(sphere :radius .6 :center[-.7 -.5 -.2]))",
+     "chars": 144,
+     "rms": 0.22583410310988153,
+     "shapes": 3,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 200,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(sphere :radius .5 :center[.4 -.4 .5])(sphere :radius 1.1 :center[-.6 -.5 -.8])(translate :offset[-.1 .2 .6](box :size[.5 .2 .1])))",
+     "chars": 193,
+     "rms": 0.20628367905233033,
+     "shapes": 4,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 300,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.5 1 1](sphere :radius .77 :center[-.66 -.47 .06]))(material :color[.5 1 1](sphere :radius .69 :center[.39 -.54 .14]))(material :color\"pink\"(translate :offset[.01 .21 .56](box :size[.36 .14 .05]))))",
+     "chars": 277,
+     "rms": 0.19216895702656187,
+     "shapes": 4,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 400,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.5 1 1](sphere :radius .65 :center[-.7 -.49 .14]))(material :color[.5 1 1](sphere :radius .79 :center[.36 -.66 -.21]))(material :color\"pink\"(translate :offset[-.12 .02 -.13](rotate :axis[0 0 1]:angle -.83(box :size[.37 .55 .1]))))(material :color[.5 1 1](translate :offset[1.19 -.93 .33](box :size[.86 .54 .28]))))",
+     "chars": 393,
+     "rms": 0.18082093065831786,
+     "shapes": 5,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 600,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.5 1 1](sphere :radius .5 :center[.5 -.5 .5]))(material :color[.5 1 1](sphere :radius .7 :center[-.6 -.5 .2]))(material :color[.2 .3 0](translate :offset[.2 -.9 1.3](rotate :axis[0 0 1]:angle -.1(box :size[.9 .5 .3]))))(material :color\"pink\"(translate :offset[-.3 -.2 .3](rotate :axis[0 0 1]:angle -.8(box :size[.3 .7 .2]))))(material :color[.3 0 1](sphere :center[.4 -.6 -.3]))(sphere :radius .4 :center[0 -.2 .2])(material :color\"peach\"(sphere :radius .3 :center[.2 -.4 .7])))",
+     "chars": 557,
+     "rms": 0.1695112180315321,
+     "shapes": 8,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 800,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.5 1 1](sphere :radius .5 :center[.5 -.5 .5]))(material :color[.5 1 1](sphere :radius .7 :center[-.6 -.5 .2]))(material :color[.2 .3 0](translate :offset[.2 -.9 1.3](rotate :axis[0 0 1]:angle -.1(box :size[.9 .5 .3]))))(material :color\"pink\"(translate :offset[-.3 -.2 .3](rotate :axis[0 0 1]:angle -.8(box :size[.3 .7 .2]))))(material :color[.3 0 1](sphere :center[.4 -.6 -.3]))(sphere :radius .4 :center[0 -.2 .2])(material :color\"peach\"(sphere :radius .3 :center[.2 -.4 .7]))(material :color\"blue\"(sphere :radius .9 :center[-1.1 -.2 -.8]))(translate :offset[.3 -.3 .5](rotate :axis[0 0 1]:angle .2(box :size[.1 .4 .1])))(material :color\"peach\"(sphere :radius .1 :center[.1 -.2 .8]))(sphere :radius .1 :center[.4 0 .4]))",
+     "chars": 800,
+     "rms": 0.16733411121563027,
+     "shapes": 12,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    }
+   ],
+   "free": {
+    "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.5 1 1](sphere :radius .64 :center[-.72 -.52 .32]))(material :color[.5 1 1](sphere :radius .63 :center[.36 -.59 .02]))(material :color\"red\"(translate :offset[-.03 .19 -.15](rotate :axis[0 0 1]:angle .85(box :size[.32 .25 .14]))))(material :color[.5 1 1](translate :offset[.1 -.94 .24](rotate :axis[0 0 1]:angle .09(box :size[1.02 .51 .41]))))(material :color\"peach\"(sphere :radius .44 :center[-.02 -.31 -.15]))(material :color\"peach\"(translate :offset[.04 -.43 .75](rotate :axis[0 0 1]:angle -.73(box :size[.09 .17 .09]))))(material :color\"red\"(translate :offset[.46 .23 -.75](rotate :axis[0 0 1]:angle .08(box :size[.12 .11 .06]))))(material :color[.5 1 1](sphere :radius .66 :center[.81 -.47 -.36]))(material :color[.2 .3 0](translate :offset[-.98 -.48 1.23](rotate :axis[0 0 1]:angle -.15(box :size[1.86 .22 .27]))))(material :color\"pink\"(translate :offset[-.25 .23 -.37](rotate :axis[0 0 1]:angle .65(box :size[.46 .17 .14]))))(translate :offset[.46 .12 -1.07](rotate :axis[0 0 1]:angle 1.01(box :size[.3 .29 .09])))(material :color\"peach\"(sphere :radius .79 :center[-.2 -.58 -.42])))",
+    "chars": 1167,
+    "rms": 0.16119136553775826,
+    "shapes": 13
+   }
+  },
+  {
+   "id": "mountains",
+   "name": "Mountains",
+   "kind": "painted",
+   "entries": [
+    {
+     "budget": 60,
+     "source": "(material :color[.3 0 1](plane :normal[0 1 2]:offset 2.7))",
+     "chars": 58,
+     "rms": 0.2453271522003519,
+     "shapes": 1,
+     "digits": 1,
+     "carried": false,
+     "runs": 4
+    },
+    {
+     "budget": 100,
+     "source": "(union(material :color[.2 .3 0](plane :normal[0 1 2]:offset 2.7))(sphere :center[-.42 .24 1.08]))",
+     "chars": 97,
+     "rms": 0.2219339496848448,
+     "shapes": 2,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 150,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.2 .3 0](sphere :radius 1.2 :center[.1 -1.1 0]))(sphere :radius .3))",
+     "chars": 147,
+     "rms": 0.15947426274869106,
+     "shapes": 3,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 200,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.2 .3 0](sphere :radius 1.08 :center[.06 -1 .26]))(sphere :radius .32 :center[-.13 0 .08]))",
+     "chars": 170,
+     "rms": 0.1512967117119865,
+     "shapes": 3,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 300,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.2 .3 0](sphere :radius 1.08 :center[.06 -1 .26]))(sphere :radius .32 :center[-.13 0 .08])(translate :offset[.85 .87 -.89](box :size[.2 .17 .09]))(sphere :radius .07 :center[.55 .02 .34])(sphere :center[-2.16 -.6 -.61]))",
+     "chars": 299,
+     "rms": 0.1455127217011533,
+     "shapes": 6,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 400,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.2 .3 0](sphere :radius 1.08 :center[.06 -1 .27]))(sphere :radius .32 :center[-.13 0 .08])(translate :offset[.85 .87 -.89](box :size[.2 .17 .09]))(material :color[.2 .3 0](sphere :radius 1.06 :center[.69 -1.26 1.06]))(material :color[.5 1 1](sphere :radius .7 :center[-1.35 -.45 .31]))(sphere :center[1.37 -.86 -.07]))",
+     "chars": 397,
+     "rms": 0.14203132615865222,
+     "shapes": 7,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 600,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.2 .3 0](sphere :radius 1.08 :center[.05 -1 .27]))(sphere :radius .32 :center[-.13 0 .08])(translate :offset[.85 .87 -.89](box :size[.2 .17 .09]))(material :color[.2 .3 0](sphere :radius 1.06 :center[.66 -1.26 1.06]))(material :color[.5 1 1](sphere :radius .72 :center[-1.36 -.44 .31]))(sphere :center[1.37 -.86 -.07])(material :color[.5 1 1](sphere :radius .15 :center[.22 -.06 .62]))(material :color[.3 0 1](translate :offset[.71 -.01 -.54](rotate :axis[0 0 1]:angle .06(box :size[.09 .09 .05])))))",
+     "chars": 579,
+     "rms": 0.13860153408730086,
+     "shapes": 9,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 800,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.2 .3 0](sphere :radius 1.08 :center[.05 -1 .27]))(sphere :radius .33 :center[-.13 -.04 .1])(translate :offset[.85 .87 -.89](box :size[.2 .17 .09]))(material :color[.2 .3 0](sphere :radius 1.06 :center[.66 -1.26 1.06]))(material :color[.5 1 1](sphere :radius .72 :center[-1.36 -.44 .29]))(material :color[.5 1 1](sphere :radius .15 :center[.22 -.06 .62]))(material :color[.5 1 1](sphere :radius .69 :center[.97 -.53 -.17]))(material :color[.3 0 1](sphere :radius .47 :center[-.87 -.36 -.2]))(sphere :radius .18 :center[-.13 .23 -.19])(sphere :radius .11 :center[.86 1.05 -1.04]))",
+     "chars": 658,
+     "rms": 0.1350609067348924,
+     "shapes": 11,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    }
+   ],
+   "free": {
+    "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(material :color[.2 .3 0](sphere :radius 1.08 :center[.01 -1 .3]))(sphere :radius .36 :center[-.17 -.03 .09])(material :color\"blue\"(sphere :radius 1.54 :center[.18 -.63 -1.21]))(material :color[.2 .3 0](sphere :radius .53 :center[.3 -.55 .76]))(material :color[.5 1 1](sphere :radius .5 :center[.72 .57 -1.05]))(material :color[.5 1 1](sphere :radius .52 :center[.75 -.38 .55]))(material :color\"blue\"(sphere :radius .72 :center[-.97 -.24 .01]))(material :color[.5 1 1](sphere :radius .88 :center[-1.06 -.43 -.04])))",
+    "chars": 577,
+    "rms": 0.13497033255359442,
+    "shapes": 9
+   }
+  },
+  {
+   "id": "balls",
+   "name": "Three balls",
+   "kind": "painted",
+   "entries": [
+    {
+     "budget": 60,
+     "source": "(material :color[.2 .3 0](plane :normal[0 0 1]:offset 3))",
+     "chars": 57,
+     "rms": 0.16830512764292685,
+     "shapes": 1,
+     "digits": 1,
+     "carried": false,
+     "runs": 4
+    },
+    {
+     "budget": 100,
+     "source": "(union(material :color[.2 .3 0](plane :normal[0 0 1]:offset 3))(sphere :radius .2 :center[0 .1 0]))",
+     "chars": 99,
+     "rms": 0.1622450521438053,
+     "shapes": 2,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 150,
+     "source": "(union(material :color[.2 .3 0](plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .46 :center[-.6 -.36 -.58])))",
+     "chars": 132,
+     "rms": 0.13574373428379757,
+     "shapes": 2,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 200,
+     "source": "(union(material :color[.2 .3 0](plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .3 :center[-.39 -.23 .52]))(material :color\"blue\"(sphere :radius .4 :center[.05 .02 -.68])))",
+     "chars": 195,
+     "rms": 0.1160479174139589,
+     "shapes": 3,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 300,
+     "source": "(union(material :color[.2 .3 0](plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .3 :center[-.39 -.23 .52]))(material :color\"blue\"(translate :offset[.12 .12 -.41](box :size[.25 .26 .11])))(material :color\"pink\"(translate :offset[.7 -.41 -.76](box :size[.21 .22 .08]))))",
+     "chars": 291,
+     "rms": 0.10264543890193632,
+     "shapes": 4,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 400,
+     "source": "(union(material :color[.2 .3 0](plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .3 :center[-.39 -.23 .52]))(material :color\"blue\"(translate :offset[.12 .12 -.41](box :size[.25 .26 .11])))(material :color\"pink\"(translate :offset[.7 -.41 -.76](box :size[.21 .22 .08])))(material :color[0 0 .3](translate :offset[.3 -.77 .38](box :size[1.15 .33 .07]))))",
+     "chars": 373,
+     "rms": 0.09226640446197697,
+     "shapes": 5,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 600,
+     "source": "(union(material :color[.2 .3 0](plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .39 :center[-.54 -.26 -.43]))(material :color\"blue\"(translate :offset[.1 .1 .08](rotate :axis[0 0 1]:angle .03(box :size[.2 .2 .13]))))(material :color\"pink\"(translate :offset[.41 -.23 .57](rotate :axis[0 0 1]:angle -.44(box :size[.14 .13 .08]))))(material :color[0 0 .3](translate :offset[.33 -1.13 0](rotate :axis[0 0 1]:angle -1.06(box :size[.88 1.06 .34]))))(material :color\"orange\"(sphere :radius .32 :center[-.56 -.37 -.1]))(material :color\"blue\"(sphere :radius .32 :center[.02 -.04 -.69])))",
+     "chars": 600,
+     "rms": 0.0845397493395118,
+     "shapes": 7,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 800,
+     "source": "(union(material :color[.2 .3 0](plane :normal[0 0 1]:offset 3))(material :color\"orange\"(sphere :radius .39 :center[-.54 -.26 -.43]))(material :color\"blue\"(translate :offset[.1 .1 .08](rotate :axis[0 0 1]:angle .03(box :size[.2 .2 .13]))))(material :color\"pink\"(translate :offset[.41 -.23 .57](rotate :axis[0 0 1]:angle -.38(box :size[.14 .13 .08]))))(material :color[0 0 .3](translate :offset[.27 -1.2 -.15](rotate :axis[0 0 1]:angle -1.06(box :size[.88 1.09 .34]))))(material :color\"orange\"(sphere :radius .34 :center[-.58 -.36 -.11]))(material :color\"blue\"(sphere :radius .32 :center[.02 -.04 -.69]))(material :color[0 0 .3](translate :offset[-.88 -.43 .16](rotate :axis[0 0 1]:angle .4(box :size[.22 .37 .06]))))(material :color\"pink\"(sphere :radius .13 :center[.39 -.38 .37])))",
+     "chars": 781,
+     "rms": 0.08047835917118919,
+     "shapes": 9,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    }
+   ],
+   "free": {
+    "source": "(union(material :color[.2 .3 0](plane :normal[0 0 1]:offset 3))(material :color[1 1 0](translate :offset[-.55 -.24 -.76](rotate :axis[0 0 1]:angle .08(box :size[.35 .34 .17]))))(material :color\"blue\"(translate :offset[.09 .14 -.56](rotate :axis[0 0 1]:angle -.75(box :size[.25 .3 .17]))))(material :color\"pink\"(translate :offset[.41 -.23 .58](rotate :axis[0 0 1]:angle -.41(box :size[.14 .13 .08]))))(material :color[0 0 .3](translate :offset[.09 -1.26 -.92](rotate :axis[0 0 1]:angle -1.23(box :size[.87 1.47 .34]))))(material :color\"orange\"(sphere :radius .33 :center[-.55 -.35 -.1])))",
+    "chars": 587,
+    "rms": 0.08580043608213307,
+    "shapes": 6
+   }
+  },
+  {
+   "id": "snowman",
+   "name": "Snowman (GFL)",
+   "kind": "program",
+   "source": "(union(material :color\"blue\"(plane :normal[1 2 3]:offset 2.4))(sphere :radius .65 :center[0 -.8 0])(sphere :radius .45 :center[0 .1 .1])(sphere :radius .32 :center[0 .75 .2])(material :color\"orange\"(translate :offset[.2 .75 .5](rotate :axis[0 0 1]:angle -.1(box :size[.14 .04 .04]))))(material :color\"black\"(translate :offset[0 1.12 .2](rotate :axis[0 0 1]:angle .15(box :size[.26 .14 .22])))))",
+   "sourceChars": 394,
+   "entries": [
+    {
+     "budget": 60,
+     "source": "(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))",
+     "chars": 56,
+     "rms": 0.3093695758483221,
+     "shapes": 1,
+     "digits": 1,
+     "carried": false,
+     "runs": 4
+    },
+    {
+     "budget": 100,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(sphere :radius .6 :center[0 -.8 .2]))",
+     "chars": 100,
+     "rms": 0.24086062439814498,
+     "shapes": 2,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 150,
+     "source": "(union(material :color\"blue\"(plane :normal[0 1 2]:offset 2.7))(sphere :radius .66 :center[-.01 -.82 -.07])(sphere :radius .47 :center[0 .1 0]))",
+     "chars": 143,
+     "rms": 0.15148778055068376,
+     "shapes": 3,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 200,
+     "source": "(union(material :color\"blue\"(plane :normal[1 2 3]:offset 2.4))(sphere :radius .56 :center[0 -.69 .35])(sphere :radius .38 :center[0 .08 .46])(sphere :radius .4 :center[0 .94 -.26]))",
+     "chars": 181,
+     "rms": 0.08244156321943125,
+     "shapes": 4,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 300,
+     "source": "(union(material :color\"blue\"(plane :normal[1 2 3]:offset 2.4))(sphere :radius .56 :center[0 -.69 .35])(sphere :radius .38 :center[0 .08 .46])(sphere :radius .4 :center[0 .94 -.38])(material :color[1 1 0](translate :offset[.19 .74 .59](rotate :axis[0 0 1]:angle -.15(box :size[.13 .06 .04])))))",
+     "chars": 293,
+     "rms": 0.06486157196966569,
+     "shapes": 5,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 400,
+     "source": "(union(material :color\"blue\"(plane :normal[1 2 3]:offset 2.4))(sphere :radius .56 :center[0 -.69 .35])(sphere :radius .38 :center[0 .08 .46])(sphere :radius .4 :center[0 .94 -.38])(material :color[1 1 0](translate :offset[.19 .74 .59](rotate :axis[0 0 1]:angle -.15(box :size[.13 .06 .04]))))(sphere :radius .3 :center[0 .53 -.51]))",
+     "chars": 332,
+     "rms": 0.06478619942369572,
+     "shapes": 6,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 600,
+     "source": "(union(material :color\"blue\"(plane :normal[1 2 3]:offset 2.4))(sphere :radius .56 :center[0 -.69 .35])(sphere :radius .38 :center[0 .08 .46])(sphere :radius .4 :center[0 .94 -.38])(material :color\"orange\"(translate :offset[.19 .74 .59](rotate :axis[0 0 1]:angle -.15(box :size[.13 .06 .04]))))(sphere :radius .3 :center[.08 .42 -.51])(translate :offset[-.31 .44 -.9](rotate :axis[0 0 1]:angle .35(box :size[.13 .2 .09])))(material :color\"blue\"(sphere :radius .08 :center[.27 .76 .56]))(sphere :radius .27 :center[.09 .17 .43])(sphere :radius .06 :center[-.19 .54 -.22]))",
+     "chars": 570,
+     "rms": 0.0642632789495851,
+     "shapes": 10,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 800,
+     "source": "(union(material :color\"blue\"(plane :normal[1 2 3]:offset 2.4))(sphere :radius .56 :center[0 -.69 .35])(sphere :radius .38 :center[0 .08 .46])(sphere :radius .4 :center[0 .94 -.38])(material :color\"orange\"(translate :offset[.19 .74 .59](rotate :axis[0 0 1]:angle -.15(box :size[.13 .06 .04]))))(sphere :radius .3 :center[.08 .42 -.51])(translate :offset[-.31 .44 -.9](rotate :axis[0 0 1]:angle .35(box :size[.13 .2 .09])))(material :color\"blue\"(sphere :radius .08 :center[.27 .76 .56]))(sphere :radius .27 :center[.09 .17 .43])(sphere :radius .06 :center[-.19 .54 -.22])(translate :offset[.17 .81 .61](rotate :axis[0 0 1]:angle .39(box :size[.04 .07 .04]))))",
+     "chars": 657,
+     "rms": 0.06354452144014038,
+     "shapes": 11,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    }
+   ],
+   "free": {
+    "source": "(union(material :color\"blue\"(plane :normal[1 2 3]:offset 2.4))(sphere :radius .34 :center[.01 -.5 1.1])(sphere :radius .62 :center[0 .14 -.81])(material :color[.3 0 1](translate :offset[.08 1.14 -1.11](rotate :axis[0 0 1]:angle -.45(box :size[.42 .39 .21]))))(sphere :radius .37 :center[.37 -.72 -.82])(sphere :radius .63 :center[-.18 -.94 -.72])(material :color[1 1 0](translate :offset[0 1.02 .02](rotate :axis[0 0 1]:angle .1(box :size[.29 .18 .13]))))(sphere :radius .25 :center[.37 -.67 .13])(material :color[.2 .3 0](sphere :radius .19 :center[-.59 -.99 -.35]))(material :color[.5 1 1](sphere :radius .2 :center[-.1 .75 .32]))(sphere :radius .28 :center[.07 .87 -.18]))",
+    "chars": 675,
+    "rms": 0.07885810136642331,
+    "shapes": 11
+   }
+  },
+  {
+   "id": "toys",
+   "name": "Ball, block, ball (GFL)",
+   "kind": "program",
+   "source": "(union(material :color[.3 0 1](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(sphere :radius .6 :center[-.8 .4 0]))(material :color[1 1 0](translate :offset[.9 -.5 .2](rotate :axis[0 0 1]:angle .4(box :size[.5 .3 .2]))))(material :color\"green\"(sphere :radius .35 :center[.6 .7 -.4])))",
+   "sourceChars": 292,
+   "entries": [
+    {
+     "budget": 60,
+     "source": "(material :color[.2 .3 0](plane :normal[1 2 3]:offset 2.4))",
+     "chars": 59,
+     "rms": 0.21664210720700408,
+     "shapes": 1,
+     "digits": 1,
+     "carried": false,
+     "runs": 4
+    },
+    {
+     "budget": 100,
+     "source": "(material :color[.2 .3 0](plane :normal[1 2 3]:offset 2.4))",
+     "chars": 59,
+     "rms": 0.21664210720700408,
+     "shapes": 1,
+     "digits": 1,
+     "carried": true,
+     "runs": 5
+    },
+    {
+     "budget": 150,
+     "source": "(union(material :color[.5 1 1](plane :normal[0 0 1]:offset 3))(material :color\"red\"(sphere :radius .6 :center[-.8 .4 0])))",
+     "chars": 122,
+     "rms": 0.14045596656872525,
+     "shapes": 2,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 200,
+     "source": "(union(material :color[.5 1 1](plane :normal[0 0 1]:offset 3))(material :color\"red\"(sphere :radius .63 :center[-.84 .42 -.12]))(material :color\"green\"(sphere :radius .36 :center[.62 .73 -.52])))",
+     "chars": 194,
+     "rms": 0.09848898566663143,
+     "shapes": 3,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 300,
+     "source": "(union(material :color[.3 0 1](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(sphere :radius .6 :center[-.8 .4 0]))(material :color[1 1 0](translate :offset[1 -.7 -.3](rotate :axis[0 0 1]:angle -1.2(box :size[.4 .5 .2]))))(material :color\"green\"(sphere :radius .3 :center[.5 .6 0])))",
+     "chars": 291,
+     "rms": 0.0429121231669301,
+     "shapes": 4,
+     "digits": 1,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 400,
+     "source": "(union(material :color[.3 0 1](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(sphere :radius .6 :center[-.8 .4 0]))(material :color[1 1 0](translate :offset[1 -.7 -.3](rotate :axis[0 0 1]:angle -1.2(box :size[.4 .5 .2]))))(material :color\"green\"(sphere :radius .3 :center[.5 .6 0])))",
+     "chars": 291,
+     "rms": 0.0429121231669301,
+     "shapes": 4,
+     "digits": 1,
+     "carried": true,
+     "runs": 5
+    },
+    {
+     "budget": 600,
+     "source": "(union(material :color[.3 0 1](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(sphere :radius .5 :center[-.67 .33 .43]))(material :color[1 1 0](translate :offset[.96 -.73 -.31](rotate :axis[0 0 1]:angle .4(box :size[.44 .44 .15]))))(material :color\"green\"(sphere :radius .17 :center[.29 .34 1.09])))",
+     "chars": 306,
+     "rms": 0.02869028748380338,
+     "shapes": 4,
+     "digits": 2,
+     "carried": false,
+     "runs": 5
+    },
+    {
+     "budget": 800,
+     "source": "(union(material :color[.3 0 1](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(sphere :radius .5 :center[-.67 .33 .43]))(material :color[1 1 0](translate :offset[.96 -.73 -.31](rotate :axis[0 0 1]:angle .4(box :size[.44 .44 .15]))))(material :color\"green\"(sphere :radius .17 :center[.29 .34 1.09])))",
+     "chars": 306,
+     "rms": 0.02869028748380338,
+     "shapes": 4,
+     "digits": 2,
+     "carried": true,
+     "runs": 5
+    }
+   ],
+   "free": {
+    "source": "(union(material :color[.3 0 1](plane :normal[0 1 2]:offset 2.7))(material :color\"red\"(sphere :radius .58 :center[-.78 .39 .08]))(material :color[1 1 0](translate :offset[.67 -.53 .44](rotate :axis[0 0 1]:angle .38(box :size[.29 .3 .12]))))(material :color\"green\"(sphere :radius .39 :center[.67 .78 -.73])))",
+    "chars": 306,
+    "rms": 0.030584722573332612,
+    "shapes": 4
+   }
+  }
+ ]
+}

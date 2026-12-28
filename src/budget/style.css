@@ -1,0 +1,33 @@
+.chart { width: 100%; max-width: 720px; height: auto; display: block; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { stroke: var(--dim); stroke-width: 1; }
+.chart .tick { fill: var(--dim); font-size: 11px; font-family: var(--sans); }
+.chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line.other { stroke: #4a5363; }
+.chart .line.sel { stroke: var(--accent2); stroke-width: 2.5; }
+.chart .line.mean { stroke: var(--accent); stroke-width: 3; }
+.chart .dot { stroke: var(--bg); stroke-width: 2; }
+.chart .dot.mean { fill: var(--accent); }
+.chart .dot.sel { fill: var(--accent2); }
+.chart .dot:hover { r: 6; }
+.picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
+.picker button, #run { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.picker button.on, .picker button:hover, #run:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent2); }
+#run:disabled { opacity: 0.5; cursor: default; }
+table.grid th, table.grid td { text-align: center; padding: 4px; vertical-align: top; }
+table.grid canvas { width: 96px; height: 96px; image-rendering: pixelated; border: 1px solid var(--line); display: block; margin: 0 auto; }
+table.grid canvas.cell { cursor: pointer; }
+table.grid canvas.cell:hover { border-color: var(--accent2); }
+.cap { font-size: 12px; font-family: var(--mono); white-space: nowrap; }
+.cap b { color: var(--text); font-weight: 600; }
+th.rowhead .cap { font-family: var(--sans); color: var(--text); white-space: normal; max-width: 110px; margin: 0 auto; }
+.codebox { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+pre.wrap { white-space: pre-wrap; word-break: break-all; }
+.live { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.live label { margin-right: 10px; }
+.live input[type=number] { width: 80px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+.upload input { max-width: 200px; }
+.pair { display: flex; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
+.pair figure { margin: 0; }
+.pair canvas { width: 192px; height: 192px; border: 1px solid var(--line); }
+.pair figcaption { font-size: 12px; color: var(--dim); font-family: var(--mono); }
