@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { parseCart, runCart } from './cart';
 import { CARTS } from './carts';
 import { randomInputs, compareCarts } from './play';
-import { bestUnder, bounceLevels, fitCoordinate, infer, modelSource, watch, see, type Rule } from './infer';
+import { bestUnder, bounceLevels, fitCoordinate, fitCount, infer, modelSource, watch, see, type Rule } from './infer';
 import { viewFrame, trackBlobs, shadeLabel } from './perceive';
 import { gflChars } from '../inverse/charCount';
 import { PALETTE } from '../gfl/palette';
@@ -56,6 +56,31 @@ describe('interaction', () => {
     const src = modelSource({ backdrop: { color: 0, tilt: 0 }, objects: [dot(axRule), dot(pxRule), dot(c.rule)] });
     expect(src).toMatch(/\(abs\(- a c\)\)/);
     expect(gflChars(src)).toBe(src.length);
+  });
+});
+
+describe('counters', () => {
+  it('reads Paddle\'s score bar as a count of the ball crossing the floor line near the paddle', { timeout: 120000 }, () => {
+    const inputs = [1, 2, 3].map((s) => randomInputs(480, s));
+    const seen = see(watch(cartOf('paddle'), inputs, 48));
+    const bar = seen.tracks.find((t) => t.track.color === 10)!;
+    // The other objects' coordinates, as the hidden cart has them: p x y u v s.
+    const states = inputs.map((run) => runCart(cartOf('paddle'), run));
+    const series = (index: number, at: number) => ({ index, values: states.map((st) => st.map((s) => s[at])) });
+    const fits = fitCount(bar.w, bar.look, [series(3, 2)], [series(2, 1), series(4, 0)], [series(4, 0)]);
+    const best = fits[0].rule;
+    expect(best.p).toBe(4);
+    expect(best.dir).toBe(-1);
+    expect(Math.abs(best.step - 0.02)).toBeLessThan(0.005);
+    expect(Math.abs(best.at + 0.8)).toBeLessThan(0.05);
+    expect(best.w).toBeGreaterThan(0.15);
+    expect(best.w).toBeLessThan(0.4);
+    // In a cart it keeps last frame's height and counts the crossings.
+    const dot = (x: Rule, y: Rule) => ({ color: 7, kind: 'box' as const, hw: 0.05, hh: 0.05, x, y });
+    const c0: Rule = { kind: 'const', c: 0 };
+    const src = modelSource({ backdrop: { color: 0, tilt: 0 }, objects: [{ ...dot(c0, c0), grow: { ...best, y: 3, x: 2, p: 4 } }, dot(c0, c0), dot(c0, c0)] });
+    expect(src).toMatch(/\(\+ [a-z]\(and\(>/);
+    expect(() => parseCart(src)).not.toThrow();
   });
 });
 

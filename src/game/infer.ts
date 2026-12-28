@@ -22,10 +22,11 @@ import { LIGHT } from './light';
 import { PALETTE } from '../gfl/palette';
 import { gflChars, minifyGFL } from '../inverse/charCount';
 import { shortNumber, SHORT_COLORS } from '../inverse/shortScene';
-import { BACKDROP_NORMALS } from '../inverse/photoSearch';
+import { BACKDROP_NORMALS, drawScene, sceneFromProgram } from '../inverse/photoSearch';
 import { normalize, type Vec3 } from '../gfl/interpreter';
 import { parseCart, runCart, type Cart, type Input } from './cart';
 import { cartFrames, frameError } from './play';
+import { parseGFL } from '../gfl/parser';
 import { trackBlobs, viewFrame, type Track } from './perceive';
 
 // ---------------------------------------------------------------- rules
@@ -122,6 +123,23 @@ const variablesOf = (rule: Rule) => ({ const: 0, linear: 0, wave: 0, drive: 1, b
 
 // ---------------------------------------------------------------- objects and carts
 
+/**
+ * A counter that widens a box: it adds one whenever coordinate `y` crosses `at` (downward for dir -1, upward
+ * for 1) while coordinate `x` is within `w` of coordinate `p` (or always, when `p` is -1), and the box's
+ * half width is `base + step * count`. A score bar.
+ */
+export interface Count {
+  kind: 'count';
+  base: number;
+  step: number;
+  y: number;
+  x: number;
+  p: number;
+  at: number;
+  w: number;
+  dir: 1 | -1;
+}
+
 export interface ObjectModel {
   color: number;
   kind: 'sphere' | 'box';
@@ -130,6 +148,8 @@ export interface ObjectModel {
   hh: number;
   x: Rule;
   y: Rule;
+  /** A box whose width counts events. */
+  grow?: Count;
 }
 
 export interface Model {
@@ -138,6 +158,13 @@ export interface Model {
 }
 
 const NAME_POOL = 'abcdeghijkmnopqrstuvwxyz'.split('');
+
+/** A coordinate's value at frame 0, as a number. */
+function startValue(rule: Rule): number {
+  const c = closedForm(rule, 0);
+  if (c !== null) return c;
+  return (rule as { s0?: number }).s0 ?? 0;
+}
 
 /** The model as cart source, minified. */
 export function modelSource(model: Model): string {
@@ -165,6 +192,18 @@ export function modelSource(model: Model): string {
   };
   coordRules.forEach((rule, i) => { if (rule.kind !== 'catch') write(rule, i); });
   coordRules.forEach((rule, i) => { if (rule.kind === 'catch') write(rule, i); });
+  // Counters last: they read the coordinates. `o` keeps last frame's value, so a crossing is last above, now below.
+  const widths = model.objects.map((o) => {
+    const c = o.grow;
+    if (!c) return null;
+    const [prev, count] = fresh(2);
+    const yRef = refs[c.y], start = startValue(coordRules[c.y]);
+    const cross = c.dir < 0 ? `(> ${prev} ${num(c.at)})(< ${yRef} ${num(c.at)})` : `(< ${prev} ${num(c.at)})(> ${yRef} ${num(c.at)})`;
+    const near = c.p >= 0 ? `(< (abs (- ${refs[c.x]} ${refs[c.p]}))${num(c.w)})` : '';
+    state.push([prev, num(start)], [count, '0']);
+    step.push([prev, yRef], [count, `(+ ${count}(and ${cross}${near}))`]);
+    return `(+ ${num(c.base)}(* ${num(c.step)} ${count}))`;
+  });
   const b = model.backdrop;
   const paint = (color: number, g: string) => (color === 7 ? g : `(material :color${SHORT_COLORS[color]}${g})`);
   pictures.push(paint(b.color, `(plane :normal[${BACKDROP_NORMALS[b.tilt].join(' ')}]:offset ${num(3 * normalize([...BACKDROP_NORMALS[b.tilt]] as Vec3)[2], 1)})`));
@@ -172,7 +211,7 @@ export function modelSource(model: Model): string {
     const x = refs[i * 2], y = refs[i * 2 + 1];
     const g = o.kind === 'sphere'
       ? `(sphere :radius ${num(o.hw, 2)} :center[${x} ${y} 0])`
-      : `(translate :offset[${x} ${y} 0](box :size[${num(o.hw, 2)} ${num(o.hh, 2)} ${num(Math.min(o.hw, o.hh), 2)}]))`;
+      : `(translate :offset[${x} ${y} 0](box :size[${widths[i] ?? num(o.hw, 2)} ${num(o.hh, 2)} ${num(o.grow ? o.hh : Math.min(o.hw, o.hh), 2)}]))`;
     pictures.push(paint(o.color, g));
   });
   const stateForm = `(state ${state.map(([a, v]) => `${a} ${v}`).join(' ')})`;
@@ -604,6 +643,102 @@ export function fitCoordinate(obs: Observed, wrappers: { index: number; rule: Ru
   return fits.filter((f) => Number.isFinite(f.error)).sort((a, b) => (Math.abs(a.error - b.error) < 1e-4 ? rank(a.rule) - rank(b.rule) : a.error - b.error));
 }
 
+/** One coordinate's values under the model, per run and frame, with what it depends on. */
+export interface Series { index: number; values: number[][] }
+
+/**
+ * Fits a counter to a box's width over time. For each candidate (which coordinate crosses, and which two
+ * coordinates must be near each other then) the crossing line and the nearness are searched on grids; for
+ * each, the counts give the width by a straight-line fit, base + step * count, and the leftover is the error.
+ * Of the lines and nearnesses that fit equally well, the middle is taken.
+ */
+export function fitCount(widths: Observed, look: (h: number) => number, ys: Series[], xs: Series[], ps: Series[]): { rule: Count; error: number }[] {
+  const obs: { r: number; k: number; v: number }[] = [];
+  widths.values.forEach((v, r) => v.forEach((x, k) => { if (!Number.isNaN(x)) obs.push({ r, k, v: x }); }));
+  if (obs.length < 20) return [];
+  const vals = obs.map((o) => o.v);
+  if (Math.max(...vals) - Math.min(...vals) < 0.015) return [];
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const flat = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length);
+  // What would be measured for each half width, on a fine table: measuring rounds to whole pixels.
+  const TABLE = 0.002;
+  const seenAs = Array.from({ length: 301 }, (_, i) => look(i * TABLE));
+  const measured = (h: number) => seenAs[Math.max(0, Math.min(300, Math.round(h / TABLE)))];
+  const runs = widths.values.length;
+  // The same set of counted frames always gives the same answer, whatever line or nearness produced it.
+  const cache = new Map<string, { e: number; base: number; step: number } | null>();
+  const explain = (counted: number[][]) => {
+    const key = counted.map((c) => c.join(',')).join('|');
+    if (cache.has(key)) return cache.get(key)!;
+    // Measured widths seen at each count, as value -> frames.
+    const levels = new Map<number, Map<number, number>>();
+    for (const o of obs) {
+      let c = 0;
+      for (const k of counted[o.r]) if (k <= o.k) c++;
+      const m = levels.get(c) ?? new Map<number, number>();
+      m.set(o.v, (m.get(o.v) ?? 0) + 1);
+      levels.set(c, m);
+    }
+    let best: { e: number; base: number; step: number } | null = null;
+    if (levels.size >= 2) {
+      for (let base = 0.005; base <= 0.15; base += 0.005) {
+        for (let step = 0.005; step <= 0.08; step += 0.0025) {
+          let e = 0;
+          for (const [c, m] of levels) {
+            const pred = measured(base + step * c);
+            for (const [v, n] of m) e += n * (pred - v) ** 2;
+          }
+          if (!best || e < best.e - 1e-12) best = { e, base, step };
+        }
+      }
+      best = best && { ...best, e: Math.sqrt(best.e / obs.length) };
+    }
+    cache.set(key, best);
+    return best;
+  };
+  const out: { rule: Count; error: number }[] = [];
+  for (const Y of ys) {
+    const X = xs.find((s) => s.index === Y.index - 1);
+    if (!X) continue;
+    let lo = Infinity, hi = -Infinity;
+    Y.values.forEach((v) => v.forEach((x) => { if (x < lo) lo = x; if (x > hi) hi = x; }));
+    for (const P of [null, ...ps.filter((s) => s.index !== X.index)]) {
+      for (const dir of [-1, 1] as const) {
+        const tried: { at: number; w: number; e: number; base: number; step: number }[] = [];
+        for (let at = Math.ceil(lo * 100) / 100; at <= hi; at += 0.01) {
+          // Frames where the crossing happens, per run, with how far apart the two coordinates are then.
+          const hits: { k: number; gap: number }[][] = [];
+          for (let r = 0; r < runs; r++) {
+            const yv = Y.values[r], list: { k: number; gap: number }[] = [];
+            for (let k = 1; k < yv.length; k++) {
+              if (dir < 0 ? yv[k - 1] > at && yv[k] < at : yv[k - 1] < at && yv[k] > at) list.push({ k, gap: P ? Math.abs(X.values[r][k] - P.values[r][k]) : 0 });
+            }
+            hits.push(list);
+          }
+          if (!hits.some((h) => h.length)) continue;
+          for (const w of P ? Array.from({ length: 24 }, (_, i) => 0.05 + i * 0.025) : [Infinity]) {
+            // The count shown at frame k + 1 includes a crossing between frames k - 1 and k.
+            const got = explain(hits.map((h) => h.filter((x) => x.gap < w).map((x) => x.k + 1)));
+            if (got) tried.push({ at, w, ...got });
+          }
+        }
+        if (!tried.length) continue;
+        const best = Math.min(...tried.map((t) => t.e));
+        if (best > 0.8 * flat) continue;
+        const good = tried.filter((t) => t.e <= best + 1e-6);
+        const mid = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
+        const pickW = P ? mid(good.map((t) => t.w)) : Infinity;
+        const nearW = good.reduce((a, t) => (Math.abs(t.w - pickW) < Math.abs(a.w - pickW) ? t : a), good[0]).w;
+        const sameW = good.filter((t) => t.w === nearW);
+        const pickAt = mid(sameW.map((t) => t.at));
+        const pick = sameW.reduce((a, t) => (Math.abs(t.at - pickAt) < Math.abs(a.at - pickAt) ? t : a), sameW[0]);
+        out.push({ rule: { kind: 'count', base: pick.base, step: pick.step, y: Y.index, x: X.index, p: P ? P.index : -1, at: pick.at, w: P ? nearW : 0, dir }, error: pick.e });
+      }
+    }
+  }
+  return out.sort((a, b) => a.error - b.error).slice(0, 3);
+}
+
 // ---------------------------------------------------------------- seeing and assembling
 
 export interface Play {
@@ -623,7 +758,7 @@ const ANCHOR = 1;
 
 export interface Seen {
   backdrop: { color: number; tilt: number };
-  tracks: { track: Track; kind: 'sphere' | 'box'; hw: number; hh: number; x: Observed; y: Observed }[];
+  tracks: { track: Track; kind: 'sphere' | 'box'; hw: number; hh: number; x: Observed; y: Observed; w: Observed; look: (h: number) => number }[];
 }
 
 /** Backdrop color and tilt that best explain the backdrop's flat color. */
@@ -655,6 +790,7 @@ function commonColor(rgb: Uint8ClampedArray): [number, number, number] {
 
 /** Turns frames into tracks with their x and y series, run by run. Tracks are matched across runs by color and order. */
 export function see(play: Play): Seen {
+  const backdrop = backdropFit(commonColor(play.frames[0][0]));
   const perRun = play.frames.map((frames) => trackBlobs(frames.map((f) => viewFrame(f, play.size))));
   const base = perRun[0];
   const tracks = base.map((track, t) => {
@@ -704,9 +840,36 @@ export function see(play: Play): Seen {
       }
     }
     void t;
-    return { track, kind, hw, hh, x: series('x'), y: series('y') };
+    // Half width frame by frame, for things that grow (a score bar): only whole sightings off the edges, scaled for depth like hw.
+    const seenHw = median(blobs.filter((b) => !b.edges.l && !b.edges.r).map((b) => b.hw)) || 1;
+    const widths: Observed = {
+      inputs: play.inputs,
+      values: runs.map((tr, r) => Float64Array.from({ length: play.frames[r].length }, (_, k) => {
+        const b = tr?.seen[k];
+        return b && !b.clipped && !b.edges.l && !b.edges.r && kind === 'box' && !anchor.l && !anchor.r ? b.hw * (hw / seenHw) : NaN;
+      })),
+    };
+    // What half width the agent would measure for a box of half width h here: it draws one with its own
+    // renderer and measures it, since thin boxes come out a pixel or two wide whatever their true width.
+    const xs = series('x').values.flatMap((v) => [...v].filter((q) => !Number.isNaN(q)));
+    const ysAll = series('y').values.flatMap((v) => [...v].filter((q) => !Number.isNaN(q)));
+    const cx = median(xs), cy = median(ysAll);
+    const memo = new Map<number, number>();
+    const look = (h: number) => {
+      const key = Math.round(h * 500);
+      const hit = memo.get(key);
+      if (hit !== undefined) return hit;
+      const src = modelSource({ backdrop, objects: [{ color: track.color, kind: 'box', hw: hh, hh, x: { kind: 'const', c: cx }, y: { kind: 'const', c: cy } }] })
+        .replace(/:size\[[^ ]+ /, `:size[${Math.max(key / 500, 0.001)} `);
+      const view = viewFrame(drawScene(sceneFromProgram(parseGFL(src.replace(/^\(state[^)]*\)/, ''))), play.size).rgb, play.size);
+      const b = view.blobs.filter((q) => q.color === track.color).sort((p, q) => Math.abs(p.x - cx) - Math.abs(q.x - cx))[0];
+      const v = b ? b.hw * (hw / seenHw) : 0;
+      memo.set(key, v);
+      return v;
+    };
+    return { track, kind, hw, hh, x: series('x'), y: series('y'), w: widths, look };
   }).filter((t) => t.track.seen.filter(Boolean).length >= 5);
-  return { backdrop: backdropFit(commonColor(play.frames[0][0])), tracks };
+  return { backdrop, tracks };
 }
 
 export interface Candidate {
@@ -772,21 +935,42 @@ export function infer(play: Play, maxChars = 2000, stride = 3): Inferred {
     fits[i] = [...fits[i], ...extra].sort((a, b) => (Math.abs(a.error - b.error) < 1e-4 ? rank(a.rule) - rank(b.rule) : a.error - b.error));
   });
 
+  // Score bars: a box whose width changes is tried as a counter of crossings by the other objects.
+  const seriesOf = (i: number): Series | null => {
+    const f = fits[i][0];
+    if (!f) return null;
+    const r = f.rule;
+    const dep = r.kind === 'respawn' ? fits[r.src][0]?.rule : r.kind === 'catch' ? [fits[r.ax][0]?.rule, fits[r.px][0]?.rule].filter(Boolean) as Rule[] : undefined;
+    try {
+      return { index: i, values: simulate(r, play.inputs, dep) };
+    } catch {
+      return null;
+    }
+  };
+  const counts: { rule: Count; error: number }[][] = seen.tracks.map((tr, t) => {
+    if (tr.kind !== 'box') return [];
+    const others = coords.map((_, i) => i).filter((i) => Math.floor(i / 2) !== t);
+    const ys = others.filter((i) => i % 2 === 1).map(seriesOf).filter((x): x is Series => !!x);
+    const xs = others.filter((i) => i % 2 === 0).map(seriesOf).filter((x): x is Series => !!x);
+    const ps = xs.filter((x) => fits[x.index][0]?.rule.kind === 'drive');
+    return fitCount(tr.w, tr.look, ys, xs, ps);
+  });
+
   const constOf = (i: number): Rule => fits[i].find((f) => f.rule.kind === 'const')?.rule ?? { kind: 'const', c: 0 };
-  const objectWith = (t: number, x: Rule, y: Rule, kind?: 'sphere' | 'box'): ObjectModel => {
+  const objectWith = (t: number, x: Rule, y: Rule, kind?: 'sphere' | 'box', grow?: Count, hh?: number): ObjectModel => {
     const tr = seen.tracks[t];
     const k = kind ?? tr.kind;
-    if (k === tr.kind) return { color: tr.track.color, kind: k, hw: tr.hw, hh: tr.hh, x, y };
+    if (k === tr.kind) return { color: tr.track.color, kind: k, hw: tr.hw, hh: hh ?? tr.hh, x, y, ...(grow && k === 'box' ? { grow } : {}) };
     // The other shape: a square of the ball's size (GFL lights a face toward the camera evenly, a ball never), or a ball in the box.
     return k === 'box'
       ? { color: tr.track.color, kind: k, hw: tr.hw * 0.9, hh: tr.hh * 0.9, x, y }
       : { color: tr.track.color, kind: k, hw: Math.max(tr.hw, tr.hh), hh: Math.max(tr.hw, tr.hh), x, y };
   };
   /** Current choice: for each track, null (left out) or its x and y rules. */
-  let choice: ({ x: Rule; y: Rule; kind?: 'sphere' | 'box' } | null)[] = seen.tracks.map(() => null);
+  let choice: ({ x: Rule; y: Rule; kind?: 'sphere' | 'box'; grow?: Count; hh?: number } | null)[] = seen.tracks.map(() => null);
   const build = (ch: typeof choice): Model => ({
     backdrop: seen.backdrop,
-    objects: ch.flatMap((c, t) => (c ? [objectWith(t, c.x, c.y, c.kind)] : [])),
+    objects: ch.flatMap((c, t) => (c ? [objectWith(t, c.x, c.y, c.kind, c.grow, c.hh)] : [])),
   });
   // Respawn rules point at a coordinate index; once objects are left out, indexes shift, so rewrite them for the model.
   const modelOf = (ch: typeof choice): Model | null => {
@@ -805,10 +989,16 @@ export function infer(play: Play, maxChars = 2000, stride = 3): Inferred {
       return { ...r, src: at * 2 + (r.src % 2) };
     };
     const m = build(ch);
+    const at = (c: number) => { const k = kept.indexOf(Math.floor(c / 2)); return k < 0 ? -1 : k * 2 + (c % 2); };
     for (const o of m.objects) {
       const x = remap(o.x), y = remap(o.y);
       if (!x || !y) return null;
       o.x = x; o.y = y;
+      if (o.grow) {
+        const g = o.grow, y2 = at(g.y), x2 = at(g.x), p2 = g.p >= 0 ? at(g.p) : -1;
+        if (y2 < 0 || x2 < 0 || (g.p >= 0 && p2 < 0)) return null;
+        o.grow = { ...g, y: y2, x: x2, p: p2 };
+      }
     }
     return m;
   };
@@ -821,6 +1011,7 @@ export function infer(play: Play, maxChars = 2000, stride = 3): Inferred {
 
   let current = score(choice)!;
   const path: Candidate[] = [current];
+  const grown = new Map<number, NonNullable<(typeof choice)[number]>>();
   for (let guard = 0; guard < 60; guard++) {
     const options: (typeof choice)[] = [];
     seen.tracks.forEach((_, t) => {
@@ -837,6 +1028,32 @@ export function infer(play: Play, maxChars = 2000, stride = 3): Inferred {
           options.push(other);
         }
         return;
+      }
+      const g0 = counts[t][0]?.rule;
+      const partnersIn = g0 && [g0.y, g0.x, ...(g0.p >= 0 ? [g0.p] : [])].every((i) => choice[Math.floor(i / 2)]);
+      if (!c.grow && (c.kind ?? seen.tracks[t].kind) === 'box' && g0 && partnersIn) {
+        // A bar a pixel or two across: which pixels it covers depends on its exact place and height as much
+        // as on its width, so the counter is tried once with those nudged to fit the frames, then kept as is.
+        if (!grown.has(t)) {
+          const shift = (r: Rule, d: number): Rule => (r.kind === 'const' ? { kind: 'const', c: r.c + d } : r);
+          const variant = (p: number[]): typeof choice => {
+            const up = choice.slice();
+            up[t] = { ...c, x: shift(c.x, p[1]), y: shift(c.y, p[2]), hh: seen.tracks[t].hh * Math.max(p[3], 0.25), grow: { ...g0, base: Math.max(p[0], 0.002), step: Math.max(p[4] ?? g0.step, 0.002) } };
+            return up;
+          };
+          const lossOf = (p: number[]) => score(variant(p))?.trainError ?? Infinity;
+          // Place and height together first (one alone can make things worse before the other makes them better).
+          let start = [g0.base, 0, 0, 1, g0.step], startE = Infinity;
+          for (const dx of [0, -0.006, 0.006]) for (const dy of [0, -0.01, -0.02, 0.01]) for (const sh of [1, 0.5]) {
+            const e = lossOf([g0.base, dx, dy, sh, g0.step]);
+            if (e < startE) { startE = e; start = [g0.base, dx, dy, sh, g0.step]; }
+          }
+          const r = refine(start, [0.005, 0.003, 0.005, 0.25, 0.0025], lossOf, 2);
+          grown.set(t, variant(r.params)[t]!);
+        }
+        const up = choice.slice();
+        up[t] = { ...grown.get(t)!, kind: c.kind };
+        options.push(up);
       }
       for (const axis of ['x', 'y'] as const) {
         const i = t * 2 + (axis === 'x' ? 0 : 1);

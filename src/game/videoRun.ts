@@ -58,7 +58,7 @@ export function inverseVideo(video: Video, s: VideoSettings = VIDEO_DEFAULTS): V
     }
     last = {
       budget, chars: best.chars, source: best.source, seenError: seen / s.watched, futureError: future / s.future,
-      rules: best.model.objects.flatMap((o) => [o.x.kind, o.y.kind]), carried: false,
+      rules: best.model.objects.flatMap((o) => [o.x.kind, o.y.kind, ...(o.grow ? ['count'] : [])]), carried: false,
     };
     entries.push(last);
   }
