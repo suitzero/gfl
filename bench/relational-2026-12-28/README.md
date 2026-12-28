@@ -12,3 +12,5 @@ Write-up: `docs/relational.md`.
   coordinate answers read back into relations.
 - `tokens.json`: `count-tokens.mjs` on the public tasks (o200k and the
   legacy Anthropic tokenizer).
+- `refine-*-vm.json`: the same refinement as a StreetVM value driven by
+  `run(value, budget)`, with the heading sweep, 300 calls at most.

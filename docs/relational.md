@@ -205,6 +205,50 @@ failing are restaging tasks with turned boxes, where the refiner's turn steps
 (20 degrees, then smaller) are local and an agent's guess at a heading can be
 far off.
 
+## The refiner as a StreetVM value
+
+The refiner is now a StreetVM `Value` (`RefinedScene` in
+`src/relational/refine.ts`), driven by StreetVM's own budget runner
+`run(value, budget)` with no change to StreetVM:
+
+- **VALUE** is the model's relational answer. `current()` is the best scene
+  so far and `quality()` its judge score (2 once the judge passes it).
+- **REFINE** is one judge call: try the next number (a picture point or a
+  heading) one step up or down, keep it if the score rose, halve the step
+  after a sweep that found nothing. Quality never falls, so the core
+  invariant `quality(refine(V)) >= quality(V)` holds by construction, and a
+  test checks it step by step.
+- **Budget** is judge calls, counted by `run`. It is synchronous and never
+  waits, as the Scheduler = Value design asks; whatever decides how many
+  calls to give (a person, a deadline, a scheduler over many tasks) sits
+  outside.
+
+Ported as is, it gives exactly the same results as the loop it replaced, task
+for task and call for call (the old loop could spend one call over its
+budget; `run` does not).
+
+**One change on top:** when the local search runs out of step without a
+pass, it now sweeps every box's heading 15 degrees at a time once, then
+searches locally again. Steps of 20 degrees and less could not cross a
+heading that was a quarter turn off.
+
+Passes out of 120 on one answer and then refining, by judge calls (with the
+heading sweep):
+
+| answers | 0 | 10 | 30 | 100 | 300 | 1000 |
+|---|---|---|---|---|---|---|
+| relations | 87 | 88 | 90 | 103 | 112 | 113 |
+| coordinates (read back into relations) | 90 | 98 | 101 | 111 | 113 | 115 |
+
+The 0 to 100 columns were measured before the sweep was added; the sweep only
+starts after the local search stalls, so it cannot change them. With the
+`:fill` rule relaxed, add 2 to every relational cell. Coordinate answers
+converge faster because they start closer (the ones that pass need 36 to 48
+calls on average, against about 86); by 300 calls the two are equal within one task. The
+heading sweep fixed 2 more at 300 calls in each syntax, all restaging tasks.
+Most of what is left involves an object mostly hidden behind a box in the
+target, so moving its picture point barely moves the score.
+
 ## Locality
 
 - **Lines per edit are the same.** The smallest edit changes 2.1 lines in
@@ -241,12 +285,13 @@ far off.
 
 1. Let the model write qualitative relations and picture points, and always
    run the refiner after it: the measured best pipeline here.
-2. Give the refiner global turn moves (try each heading in steps of 15
-   degrees), which is what the remaining t4 failures look like they need.
+2. ~~Give the refiner global turn moves.~~ Done: a heading sweep after the
+   local search stalls, 2 more passes per syntax at 300 calls.
 3. Try relations anchored at visible features (an edge, a top corner) for
    picture tasks, to get back what the foot anchor lost.
-4. Put the refiner in StreetVM as a REFINE step: the model's answer is the
-   VALUE, each judge call a refinement, stopped at any budget.
+4. ~~Put the refiner in StreetVM as a REFINE step.~~ Done: see "The refiner
+   as a StreetVM value". Next for it: a scheduler value that spends one
+   budget across many tasks, giving calls where the score rises fastest.
 
 ## Reproduce
 

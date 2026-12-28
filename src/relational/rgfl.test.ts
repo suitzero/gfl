@@ -84,3 +84,20 @@ describe('refining a relational answer', () => {
     expect(r.calls).toBeLessThan(300);
   });
 });
+
+describe('refinement as a StreetVM value', () => {
+  it('never loses quality across refine() steps, and spends one judge call per step', { timeout: 60000 }, async () => {
+    const { RefinedScene } = await import('./refine');
+    const t = bench.tasks.find((x) => x.tier === 't3')!;
+    const off = encodeRelational(t.solved).replace(/:at \[([\d.-]+) ([\d.-]+)\]/g, (_m, x, y) => `:at [${(+x + 0.25).toFixed(2)} ${y}]`);
+    let v = RefinedScene.start(t, off)!;
+    for (let i = 0; i < 40 && !v.passed(); i++) {
+      const before = v.quality();
+      const calls = v.calls();
+      const { value, cost } = v.refine();
+      v = value as typeof v;
+      expect(v.quality()).toBeGreaterThanOrEqual(before);
+      expect(v.calls() - calls).toBe(cost);
+    }
+  });
+});
