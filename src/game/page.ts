@@ -10,6 +10,7 @@ import { BUTTONS, CartError, FPS, parseCart, stepCart, type Button, type Cart, t
 import { drawCartFrame, randomInputs } from './play';
 import type { InverseResults, GameResult } from './inverseRun';
 import type { VideoResults, VideoResult } from './videoRun';
+import type { PlayResults } from './activePlay';
 import { VIDEOS } from './videos';
 import { gflChars } from '../inverse/charCount';
 
@@ -47,6 +48,9 @@ app.innerHTML = `
     <h2>Recovered from play</h2>
     <p class="dim">An agent watched each cart played on 3 runs of random buttons (16 seconds each), never reading its source, and wrote the shortest cart it could under each character budget. Below, the hidden cart and the recovered one play side by side on a run of buttons the agent never saw. The error is the mean root mean square pixel error over every frame of 2 such runs, drawn by the reference renderer.</p>
     <div id="inverse" class="dim">Loading…</div>
+    <h2>How to spend the frames</h2>
+    <p class="dim">The same 1,440 frames (48 seconds) spent three ways: three short random runs, one long random run, or one long run where the agent picks its own buttons, steering what it controls toward the nearest other moving thing. Each way gets the best cart under 800 characters, scored on 2 held-out random runs of 1,440 frames. "Hits" is how much happened while it watched, by the hidden cart's own score.</p>
+    <div id="play" class="dim">Loading…</div>
     <h2>Recovered from video</h2>
     <p class="dim">The same agent watched the first 8 seconds of each video, with no buttons, and wrote the shortest cart it could under each budget. Then both play on: after 8 seconds the agent never saw the video, so the recovered cart is predicting it. The errors are for the 8 seconds it watched and the 8 seconds after, against just holding up the last frame it saw.</p>
     <div id="videos" class="dim">Loading…</div>
@@ -308,6 +312,25 @@ function showVideos(data: VideoResults): void {
   };
   requestAnimationFrame(loop);
 }
+
+const STRATEGY_NAMES: Record<string, string> = { 'random-short': '3 short random runs', 'random-long': '1 long random run', seek: '1 long run, its own buttons' };
+
+function showPlay(data: PlayResults): void {
+  const box = document.querySelector<HTMLDivElement>('#play')!;
+  box.classList.remove('dim');
+  const names = data.carts[0]?.results.map((r) => r.strategy) ?? [];
+  const head = `<tr><th>cart</th>${names.map((n) => `<th>${esc(STRATEGY_NAMES[n] ?? n)}</th>`).join('')}</tr>`;
+  const rows = data.carts.map((c) => {
+    const best = Math.min(...c.results.map((r) => r.heldError));
+    return `<tr><td>${esc(c.name)}</td>${c.results.map((r) => `<td class="${r.heldError === best ? 'best' : ''}" title="${r.chars} characters: ${esc(r.rules.join(' '))}">${pct(r.heldError)}${r.hits === null ? '' : ` <span class="dim">· ${r.hits} hits</span>`}</td>`).join('')}</tr>`;
+  }).join('');
+  box.innerHTML = `<table class="play">${head}${rows}</table>`;
+}
+
+fetch('./games/play.json')
+  .then((r) => (r.ok ? (r.json() as Promise<PlayResults>) : Promise.reject(new Error(String(r.status)))))
+  .then(showPlay)
+  .catch(() => (document.querySelector('#play')!.textContent = 'No comparison published yet.'));
 
 fetch('./games/video.json')
   .then((r) => (r.ok ? (r.json() as Promise<VideoResults>) : Promise.reject(new Error(String(r.status)))))

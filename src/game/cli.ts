@@ -6,6 +6,7 @@ import { checkInverse, INVERSE_DEFAULTS, runInverse, type InverseResults } from 
 import { CARTS } from './carts';
 import { checkVideos, runVideos, VIDEO_DEFAULTS, type VideoResults } from './videoRun';
 import { VIDEOS } from './videos';
+import { checkPlay, PLAY_DEFAULTS, runPlayCompare, type PlayResults } from './activePlay';
 
 export const GAMES_USAGE = `Usage:
   gfl games infer [--only ${CARTS.map((c) => c.id).join(',')}] [--frames ${INVERSE_DEFAULTS.frames}] [--out public/games/inverse.json]
@@ -17,7 +18,13 @@ export const GAMES_USAGE = `Usage:
         watch the first ${VIDEO_DEFAULTS.watched} frames of each video, recover carts under each budget,
         score them on those frames and on the ${VIDEO_DEFAULTS.future} frames after
   gfl games video-merge <video.json>... --out <video.json>
-  gfl games video-check <video.json>`;
+  gfl games video-check <video.json>
+  gfl games play [--only ...] [--out public/games/play.json]
+        spend the same ${PLAY_DEFAULTS.frames} frames three ways (3 short random runs, 1 long random run,
+        1 long run where the agent picks its buttons), recover a cart under ${PLAY_DEFAULTS.budget} characters from each,
+        score them on 2 held-out random runs of ${PLAY_DEFAULTS.frames} frames
+  gfl games play-merge <play.json>... --out <play.json>
+  gfl games play-check <play.json>`;
 
 export function gamesCommand(args: string[], log: (line: string) => void): number {
   const [sub, ...rest] = args;
@@ -29,6 +36,29 @@ export function gamesCommand(args: string[], log: (line: string) => void): numbe
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, `${JSON.stringify(results, null, 1)}\n`);
     log(`Wrote ${out}`);
+    return 0;
+  }
+  if (sub === 'play') {
+    const results = runPlayCompare(values.only?.split(','), PLAY_DEFAULTS, log);
+    const out = values.out ?? 'public/games/play.json';
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, `${JSON.stringify(results, null, 1)}\n`);
+    log(`Wrote ${out}`);
+    return 0;
+  }
+  if (sub === 'play-merge') {
+    if (!values.out || !positionals.length) throw new Error(GAMES_USAGE);
+    const parts = positionals.map((p) => JSON.parse(readFileSync(p, 'utf8')) as PlayResults);
+    const order = CARTS.map((c) => c.id);
+    const merged: PlayResults = { ...parts[0], carts: parts.flatMap((p) => p.carts).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) };
+    mkdirSync(dirname(values.out), { recursive: true });
+    writeFileSync(values.out, `${JSON.stringify(merged, null, 1)}\n`);
+    log(`Wrote ${values.out}`);
+    return 0;
+  }
+  if (sub === 'play-check') {
+    if (!positionals[0]) throw new Error(GAMES_USAGE);
+    log(`All ${checkPlay(JSON.parse(readFileSync(positionals[0], 'utf8')))} entries check out.`);
     return 0;
   }
   if (sub === 'merge') {
