@@ -45,7 +45,8 @@ describe('schedule', () => {
 });
 
 describe('tokens', () => {
-  it('counts like the published tokenizer', () => {
+  // Counting every problem's text runs the whole tokenizer; on CI that takes a little over the 5 second default.
+  it('counts like the published tokenizer', { timeout: 30000 }, () => {
     const t = new Tokenizer(data as TokenizerData);
     for (const p of PROBLEMS) for (const s of [p.start, p.answer, minifyGFL(p.answer)]) expect(t.count(s)).toBe(countTokens(s));
     for (const s of ['', 'hello world', '한국어 문장 테스트', '  spaces\n\n\ttabs ', '(sphere :radius .5)']) expect(t.count(s)).toBe(countTokens(s));

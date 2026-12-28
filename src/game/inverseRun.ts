@@ -65,7 +65,7 @@ export function inverseCart(info: CartInfo, settings: InverseSettings = INVERSE_
       continue;
     }
     const cmp = compareCarts(hidden, parseCart(best.source), held, settings.size, 'reference');
-    const rules = best.model.objects.flatMap((o) => [o.x.kind, o.y.kind]);
+    const rules = best.model.objects.flatMap((o) => [o.x.kind, o.y.kind, ...(o.grow ? ['count'] : [])]);
     last = { budget, chars: best.chars, source: best.source, trainError: best.trainError, heldError: cmp.meanError, heldMax: cmp.maxError, rules, carried: false };
     lastSource = best.source;
     entries.push(last);
