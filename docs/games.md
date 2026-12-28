@@ -39,6 +39,36 @@ The whole cart counts toward a character budget with the same rule as before (`g
 
 `compareCarts(a, b, runs, size)` plays two carts on the same runs of buttons and compares every frame: mean and worst root mean square pixel error, and how many frames are identical. A recovered program passes when its frames match the cart's on runs of buttons it never saw. Frames can be drawn by the reference renderer (what the judge uses) or by the fast exact-intersection path for scenes made of spheres, boxes and a backdrop; the two differ only along edges, and two carts are always compared with the same one.
 
+## Recovered from play
+
+The inverse task: an agent watches a hidden cart being played, never reads its source, and writes the shortest cart it can under each character budget (100 to 800). It is scored on two runs of buttons it never saw, frame by frame against the hidden cart, with the reference renderer at 48 × 48. Code: `src/game/perceive.ts`, `src/game/infer.ts`, `src/game/inverseRun.ts`; run it with `gfl games infer`; results in `public/games/inverse.json`, shown on the games page.
+
+**What the agent sees.** Three runs of 480 frames (16 seconds each) at 48 × 48, played by pressing buttons at random in stretches of 6 frames. Only pixels and its own button presses.
+
+**How it works.**
+
+1. *See.* Each pixel is labeled with the palette color it is a shade of; the most common color is the backdrop; touching pixels of one label form an object. Objects are followed across frames, pairing closest first and telling same-colored objects apart by their usual size, so a block that touches the score bar and parts again keeps its identity. Positions are pixel means, finer than a pixel. Objects that nearly always run off an edge (Flap's pipes) are measured by their inner edge and drawn long.
+2. *Explain.* Each object's x and y over time are fitted with a small library of motion rules, each written as cart code: stays put; moved by two buttons; bounces between two walls; scrolls and wraps around, optionally faster after each wrap; falls and flaps on a press; jumps to a new place, from the frame number, whenever another coordinate wraps. A rule's numbers are fitted by running it *as a cart* and matching the track, with coarse grids first because the walls and wrap points are often off screen.
+3. *Assemble.* Starting from the backdrop alone, the agent keeps adding the object or rule upgrade that removes the most frame error per added character, measured by playing the candidate cart on its own runs. Every cart on the way is the answer for the budgets it fits.
+
+**Results** (held-out mean frame error; the backdrop alone gives the scale):
+
+| cart | hidden cart | backdrop alone | recovered | what it got |
+|---|---|---|---|---|
+| Bounce | 411 ch | 6.6% | 3.0% at 417 ch | all four motions as bounces; speeds .023 .017 .019 .027 and walls .9 .9 .86 .85, against the hidden .023 .017 .019 .027 and .9 .9 .85 .85 |
+| Flap | 495 ch | 8.3% | 2.3% at 559 ch | the bird's physics exactly: flap speed .05, gravity .004, top fall speed .06, floor and ceiling at ±1; both pipes as scroll-and-wrap; the gap height as a jump at each wrap |
+| Dodge | 545 ch | 5.1% | 3.6% at 484 ch | the player moved by left and right at .07 per frame; the block falling and getting faster by .002 after each pass; the block's new place at each pass |
+| Paddle | 569 ch | 6.7% | 3.7% at 286 ch | the paddle moved by left and right at .06 per frame, and the score bar; not the ball |
+
+What the misses say:
+
+- **Interaction is outside the library.** Paddle's ball bounces off the paddle only when the paddle is under it: a rule that reads two objects. Every rule here reads one coordinate (respawn reads the timing of another, nothing more), so the ball is left out, and the agent's random play misses most balls anyway, so the ball mostly falls and resets.
+- **The shortest explanation that fits is not always the true one.** Flap's gap height in the hidden cart is `(mod (* f .37) 1)`. The agent found `(mod (* f .4422) .958)` plus an offset: it agrees at every wrap the agent saw, and because wraps in Flap happen on fixed frames whatever the buttons, it also agrees on the held-out runs. It would part from the truth on a longer game. More runs would not help; only longer ones would. An agent that chooses its own play should spend it on time, not variety.
+- **Counters are not recovered.** Paddle's and Dodge's score bars grow on hits; the agent draws them fixed. That is part of why Dodge's recovered cart is 61 characters shorter than the hidden one.
+- **The error measure is coarse.** Frame RMS at 48 × 48 is dominated by the backdrop and big shapes: a backdrop alone already scores 5 to 8%, and a ball in the wrong place costs about a point. The table's "what it got" column, from reading the recovered carts, says more than the percentages.
+
+The recovered carts are on the games page, playing next to the hidden ones on a run of buttons the agent never saw, with their source.
+
 ## Next
 
-The inverse direction: watch frames from a run of buttons, possibly choosing the buttons, and write the shortest cart under a character budget whose frames match on new runs. Bounce, with no buttons, is the video case.
+Interaction rules (a coordinate that changes when two objects meet), counters, and an agent that chooses its own buttons instead of pressing at random. And video: Bounce, with no buttons, is already the video case; the same pipeline works on any frame sequence that a few moving shapes over a flat backdrop explain.

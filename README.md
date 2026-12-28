@@ -20,7 +20,7 @@ The older four-panel research layout described below is no longer on the page; i
 
 ## Tiny games in GFL
 
-**[suitzero.github.io/gfl/games.html](https://suitzero.github.io/gfl/games.html)** plays carts: GFL scenes with a `(state ...)` form naming some numbers and a `(step ...)` form saying how each changes per frame from the buttons. The same buttons always give the same frames, so a cart is exact ground truth for recovering a game from play. Four carts (Paddle, Dodge, Flap, and Bounce, which has no buttons) are 411 to 569 characters each and can be edited and run on the page. Write-up: [docs/games.md](docs/games.md); code: `src/game/`.
+**[suitzero.github.io/gfl/games.html](https://suitzero.github.io/gfl/games.html)** plays carts: GFL scenes with a `(state ...)` form naming some numbers and a `(step ...)` form saying how each changes per frame from the buttons. The same buttons always give the same frames, so a cart is exact ground truth for recovering a game from play. Four carts (Paddle, Dodge, Flap, and Bounce, which has no buttons) are 411 to 569 characters each and can be edited and run on the page. The page also shows carts *recovered from play*: an agent watches each cart played on random buttons, never reads its source, and writes the shortest cart it can under budgets from 100 to 800 characters (`gfl games infer`). It recovers Bounce's four motions and Flap's bird physics to the digit, and misses what its rules cannot say, such as Paddle's ball bouncing off the paddle. Write-up: [docs/games.md](docs/games.md); code: `src/game/`.
 
 ## GFL-Spatial: a benchmark for models
 

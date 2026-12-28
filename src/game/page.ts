@@ -7,7 +7,8 @@ import '../bench/style.css';
 import './style.css';
 import { CARTS } from './carts';
 import { BUTTONS, CartError, FPS, parseCart, stepCart, type Button, type Cart, type Input } from './cart';
-import { drawCartFrame } from './play';
+import { drawCartFrame, randomInputs } from './play';
+import type { InverseResults, GameResult } from './inverseRun';
 import { gflChars } from '../inverse/charCount';
 
 const SIZE = 160;
@@ -41,6 +42,9 @@ app.innerHTML = `
         <div class="row"><button id="load">Run this cart</button> <span id="error" class="err"></span></div>
       </div>
     </div>
+    <h2>Recovered from play</h2>
+    <p class="dim">An agent watched each cart played on 3 runs of random buttons (16 seconds each), never reading its source, and wrote the shortest cart it could under each character budget. Below, the hidden cart and the recovered one play side by side on a run of buttons the agent never saw. The error is the mean root mean square pixel error over every frame of 2 such runs, drawn by the reference renderer.</p>
+    <div id="inverse" class="dim">Loading…</div>
     <h2>How a cart works</h2>
     <ul class="plain">
       <li><code>(state x 0 v .03)</code>: names and starting values.</li>
@@ -131,3 +135,87 @@ document.querySelector('#load')!.addEventListener('click', () => { load(sourceBo
 
 pick(CARTS[0].id);
 requestAnimationFrame(tick);
+
+// ---------------------------------------------------------------- recovered carts
+
+const SMALL = 96;
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+function chart(g: GameResult, selected: number): string {
+  const W = 300, H = 150, L = 34, R = 8, T = 8, B = 24;
+  const maxX = Math.max(800, g.knownChars + 50);
+  const maxY = Math.max(g.backdropOnly, ...g.entries.map((e) => e.heldError)) * 1.15;
+  const x = (c: number) => L + (c / maxX) * (W - L - R), y = (v: number) => T + (1 - v / maxY) * (H - T - B);
+  const pts = g.entries.filter((e) => !e.carried);
+  const path = pts.map((e, i) => `${i ? 'L' : 'M'}${x(e.chars).toFixed(1)},${y(e.heldError).toFixed(1)}`).join('');
+  const ticks = [0, maxY / 2].map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 4}" y="${y(v) + 4}" text-anchor="end">${(v * 100).toFixed(0)}%</text>`).join('');
+  const xt = [0, 200, 400, 600, 800].map((c) => `<text class="tick" x="${x(c)}" y="${H - 8}" text-anchor="middle">${c}</text>`).join('');
+  const dots = pts.map((e) => `<circle class="dot${e.budget === selected ? ' sel' : ''}" cx="${x(e.chars)}" cy="${y(e.heldError)}" r="${e.budget === selected ? 5 : 3.5}"><title>${e.chars} characters, error ${pct(e.heldError)}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="mini" role="img" aria-label="Held-out error against characters">${ticks}${xt}
+    <line class="known" x1="${x(g.knownChars)}" x2="${x(g.knownChars)}" y1="${T}" y2="${H - B}"><title>hidden cart: ${g.knownChars} characters, error 0</title></line>
+    <text class="tick" x="${x(g.knownChars) + 3}" y="${T + 10}">hidden ${g.knownChars}</text>
+    <path class="line" d="${path}"/>${dots}</svg>`;
+}
+
+function showInverse(data: InverseResults): void {
+  const box = document.querySelector<HTMLDivElement>('#inverse')!;
+  box.classList.remove('dim');
+  box.innerHTML = data.carts.map((g) => `<div class="inv" data-id="${g.id}">
+      <div class="inv-head"><b>${esc(g.name)}</b> <span class="dim">hidden cart ${g.knownChars} characters · ${g.objects} objects seen · backdrop alone ${pct(g.backdropOnly)}</span></div>
+      <div class="inv-body">
+        <div class="pair"><figure><canvas class="hid" width="${SMALL}" height="${SMALL}"></canvas><figcaption>hidden</figcaption></figure>
+          <figure><canvas class="rec" width="${SMALL}" height="${SMALL}"></canvas><figcaption class="cap">recovered</figcaption></figure></div>
+        <div class="chart"></div>
+      </div>
+      <div class="picker budgets">${g.entries.map((e) => `<button data-b="${e.budget}">≤ ${e.budget}</button>`).join('')}</div>
+      <pre class="wrap code"></pre>
+    </div>`).join('');
+  const held = randomInputs(data.settings.frames, data.settings.heldSeeds[0]);
+  const players: { hidden: Cart; rec: Cart | null; hs: number[]; rs: number[]; frame: number; el: HTMLElement }[] = [];
+  data.carts.forEach((g) => {
+    const el = box.querySelector<HTMLElement>(`.inv[data-id="${g.id}"]`)!;
+    const info = CARTS.find((c) => c.id === g.id)!;
+    const player = { hidden: parseCart(info.source), rec: null as Cart | null, hs: [] as number[], rs: [] as number[], frame: 0, el };
+    const select = (budget: number) => {
+      const e = g.entries.find((x) => x.budget === budget)!;
+      player.rec = parseCart(e.source);
+      player.hs = player.hidden.start.slice();
+      player.rs = player.rec.start.slice();
+      player.frame = 0;
+      el.querySelector('.chart')!.innerHTML = chart(g, budget);
+      el.querySelector('.cap')!.textContent = `recovered: ${e.chars} ch, error ${pct(e.heldError)}`;
+      el.querySelector('.code')!.textContent = e.source;
+      el.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => b.classList.toggle('on', Number(b.dataset.b) === budget));
+    };
+    el.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => b.addEventListener('click', () => select(Number(b.dataset.b))));
+    select(g.entries[g.entries.length - 1].budget);
+    players.push(player);
+  });
+  const put = (canvas: HTMLCanvasElement, rgb: Uint8ClampedArray) => {
+    const c = canvas.getContext('2d')!;
+    const image = c.createImageData(SMALL, SMALL);
+    for (let i = 0; i < SMALL * SMALL; i++) { image.data[i * 4] = rgb[i * 3]; image.data[i * 4 + 1] = rgb[i * 3 + 1]; image.data[i * 4 + 2] = rgb[i * 3 + 2]; image.data[i * 4 + 3] = 255; }
+    c.putImageData(image, 0, 0);
+  };
+  let lastTick = 0;
+  const loop = (now: number) => {
+    requestAnimationFrame(loop);
+    if (now - lastTick < 1000 / FPS - 2) return;
+    lastTick = now;
+    for (const p of players) {
+      if (!p.rec) continue;
+      if (p.frame >= held.length) { p.frame = 0; p.hs = p.hidden.start.slice(); p.rs = p.rec.start.slice(); }
+      put(p.el.querySelector<HTMLCanvasElement>('.hid')!, drawCartFrame(p.hidden, p.hs, p.frame, SMALL, 'fast'));
+      put(p.el.querySelector<HTMLCanvasElement>('.rec')!, drawCartFrame(p.rec, p.rs, p.frame, SMALL, 'fast'));
+      p.hs = stepCart(p.hidden, p.hs, held[p.frame], p.frame);
+      p.rs = stepCart(p.rec, p.rs, held[p.frame], p.frame);
+      p.frame++;
+    }
+  };
+  requestAnimationFrame(loop);
+}
+
+fetch('./games/inverse.json')
+  .then((r) => (r.ok ? (r.json() as Promise<InverseResults>) : Promise.reject(new Error(String(r.status)))))
+  .then(showInverse)
+  .catch(() => (document.querySelector('#inverse')!.textContent = 'No recovered carts published yet.'));
