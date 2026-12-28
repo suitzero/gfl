@@ -121,7 +121,7 @@ function render(d: BudgetResults): void {
   <header class="top">
     <div class="brand"><strong>GFL</strong> under a budget</div>
     <span class="dim">photo → shortest program that still looks like it</span>
-    <nav><a href="./">Photo search</a><a href="./playground.html">Playground</a><a href="https://github.com/suitzero/gfl/blob/main/docs/char-budget.md">Write-up</a></nav>
+    <nav><a href="./">Photo search</a><a href="./games.html">Games</a><a href="./playground.html">Playground</a><a href="https://github.com/suitzero/gfl/blob/main/docs/char-budget.md">Write-up</a></nav>
   </header>
   <main>
     <h1>How close can ${d.budgets[1] ?? 100} characters get?</h1>

@@ -31,6 +31,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <nav>
       <a href="./playground.html">Playground</a>
       <a href="./budget.html">Character budgets</a>
+      <a href="./games.html">Games</a>
       <a href="https://github.com/suitzero/gfl">GitHub</a>
     </nav>
   </header>
