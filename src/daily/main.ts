@@ -19,8 +19,12 @@ const textHTML = (text: string) =>
   text.split(/\n\s*\n/).map((p) => `<p>${escapeHTML(p.trim()).replace(/`([^`]+)`/g, '<code>$1</code>')}</p>`).join('');
 
 const todayN = dayNumber(today());
-const fromHash = Number(new URLSearchParams(location.hash.slice(1)).get('day'));
-let day = Number.isInteger(fromHash) && fromHash >= 1 && fromHash <= todayN ? fromHash : Math.max(1, todayN);
+const hashParams = new URLSearchParams(location.hash.slice(1));
+// #peek=1 lets any day be opened ahead of its date, for checking problems before they come up.
+const peek = hashParams.get('peek') === '1';
+const lastDay = peek ? Infinity : todayN;
+const fromHash = Number(hashParams.get('day'));
+let day = Number.isInteger(fromHash) && fromHash >= 1 && fromHash <= lastDay ? fromHash : Math.max(1, todayN);
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header class="top">
@@ -259,12 +263,12 @@ async function showResult() {
 }
 
 function render() {
-  location.hash = `day=${day}`;
+  location.hash = `day=${day}${peek ? '&peek=1' : ''}`;
   problem = problemOfDay(day);
   attempt = loadAttempt(store, day) ?? { code: problem.start, solved: false, gaveUp: false };
   $('day-label').textContent = `${day}일차 · ${dateOf(day)}`;
   $<HTMLButtonElement>('prev-day').disabled = day <= 1;
-  $<HTMLButtonElement>('next-day').disabled = day >= todayN;
+  $<HTMLButtonElement>('next-day').disabled = day >= lastDay;
   $<HTMLButtonElement>('go-today').disabled = day === todayN;
   const s = streak(store, todayN);
   $('streak').textContent = s ? `연속 ${s}일` : '';
@@ -345,7 +349,7 @@ $('give-up').addEventListener('click', () => {
 });
 
 $('prev-day').addEventListener('click', () => { if (day > 1) { day--; render(); } });
-$('next-day').addEventListener('click', () => { if (day < todayN) { day++; render(); } });
+$('next-day').addEventListener('click', () => { if (day < lastDay) { day++; render(); } });
 $('go-today').addEventListener('click', () => { day = Math.max(1, todayN); render(); });
 
 // ---------- notes ----------
