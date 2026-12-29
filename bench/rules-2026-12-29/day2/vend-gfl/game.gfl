@@ -1,0 +1,8 @@
+(game vend
+  (state credit 0 stock 5)
+  (move n credit (min 30 (+ credit 5)))
+  (move d credit (min 30 (+ credit 10)))
+  (move r credit 0)
+  (move p :if (and (>= credit 15) (> stock 0))
+     credit (- credit 15) stock (- stock 1))
+  (won (= stock 0)))

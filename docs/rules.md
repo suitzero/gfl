@@ -2,6 +2,8 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log.
+
 ## The question
 
 A coding agent's job, in the long run, is less to win games than to write games that something else can learn to win: the rules, and the questions a designer asks about them. This week asks what GFL needs so an agent writes those rules well, and checks every answer against the same work done in Python.
@@ -79,3 +81,66 @@ The ten frictions above that appear in two or more games become day 2's changes,
 5. A multi-way branch, `!=`, a rules-only game with no picture.
 
 Value ranges came up twice and are left out for now: both cases are one `min` or one `mod`.
+
+## Day 2: a rule-game form, built from the log
+
+`src/rules/lang.ts` adds one form, `(game name ...)`, with exactly the day-1 frictions that showed up in two or more games. Hanoi, as an agent wrote it on day 2:
+
+```lisp
+(game hanoi
+  (state d<i> 1 :for i 1 3)                       ; peg of each disc
+  (let top<p> (cond (= d1 p) 1 (= d2 p) 2 (= d3 p) 3 4) :for p 1 3)  ; smallest disc on peg p, 4 = empty
+  (move m<a><b> :for a 1 3 b 1 3 :where (!= a b)
+     :if (and (< top<a> 4) (< top<a> top<b>))
+     (for i 1 3 d<i> (if (= top<a> i) b d<i>)))
+  (won (and (= d1 3) (= d2 3) (= d3 3)))
+  (law twice (m12 m12) (m12)))
+```
+
+| friction (day 1) | the form |
+|---|---|
+| moves have no names | `(move name [:if guard] name expr ...)`; the assignments happen at once, so a swap is `p1 p2 p2 p1` |
+| no local names; `won` lags a move | `(let name expr)`: computed from the current position whenever read, by moves and by the observer; `(won expr)` is a `let` |
+| no families | `:for v lo hi`, `:where`, names built from loop variables (`c<r><c>`, `t<k+3>`), and `(for ...)` inside a move |
+| no way to ask the questions | `gfl rules ask <file> shortest / reachable / same / reach / winning` |
+| "same from every reachable position" cannot be checked | `(law name (moves) (moves))` in the game; `gfl rules laws` checks each from every reachable position and prints a counterexample |
+| no multi-way branch, `!=`, flip; picture required | `cond`, `!=`, `xor`; no picture |
+
+The same eight games went to eight fresh agents with the new form and its guide (`gfl rules task <game> --lang game`); the guide's example is a coin game that is not among the eight. Python is day 1's, unchanged.
+
+| game | GFL day 1 cart | GFL day 2 game | Python game.py | Python solve.py | GFL day 2 sim / answers |
+|---|---|---|---|---|---|
+| shell | 89 | 129 | 130 | 405 | pass / 9/9 |
+| lights | 1,148 | 240 | 230 | 485 | pass / 9/9 |
+| hanoi | 540 | 217 | 215 | 378 | pass / 9/9 |
+| slide | 482 | 452 | 231 | 313 | pass / 9/9 |
+| nim | 1,034 | 237 | 246 | 532 | pass / 10/10 |
+| vend | 91 | 68 | 171 | 369 | pass / 9/9 |
+| robot | 376 | 383 | 350 | 375 | pass / 9/9 |
+| dial | 91 | 107 | 135 | 383 | pass / 9/9 |
+| total | 3,851 | 1,833 | 1,708 | 3,240 | |
+
+(tokens; all runs in `bench/rules-2026-12-29/day2/`.)
+
+- **The rules halved, and every answer now comes from a command.** GFL went from 3,851 to 1,833 tokens, against Python's 1,708. It is shorter than Python on four games, within 2% on two, and longer on two: the sliding puzzle (452 against 231) and the robot (383 against 350). Python needs its 3,240 tokens of search code on top; GFL needs none. Every agent answered every question right with `gfl rules ask` and `gfl rules laws`, where day 1's agents reasoned.
+- **Agents used laws on their own.** Five of eight wrote the six "same" pairs as `(law ...)` forms in the game, though the task only asked for answers. The law is the form in which the claim is checked.
+- **The cups and lock got a little longer** (89 to 129, 91 to 107): the agents spent the new room on laws and names.
+
+### Day 2's friction log
+
+| friction | games | example |
+|---|---|---|
+| asking several "same" questions means one command each, and law output is not an answer list | 7 | six `ask same` calls, then copying |
+| no reduction over a family: sum, all, smallest | 4 | all 16 light names spelled out for `won`; Hanoi's "smallest disc on peg p" as a `cond` over every disc |
+| no lookup table or set literal | 4 | robot walls as long `or` chains, each wall written from both sides; nine `=` tests for the lights' start |
+| `reach` says false and not why | 3 | "which invariant rules it out (parity?)", wrote the lights, robot and lock agents |
+| a family cannot range over listed items (heap letter with its state name and size) | 2 | nim's move family written three times; the lock's three wheel pairs |
+| no computed name (`t<b>` with `b` the blank's cell) | 2 | the sliding puzzle's mirrored `cond`s, Hanoi's per-disc rewrite |
+| a family of states cannot start unevenly | 2 | lights and slide |
+| wrap-around and caps (`mod 6`, `min 30`) | 2 | (also 2 on day 1) |
+
+The third column of the first table is a tool problem. The second, third, fifth and sixth are language. The fourth is new in kind: it asks *why* a position cannot be reached. That is a request for an invariant, and the next days start from it.
+
+### Candidates not yet demanded by a game
+
+- **Merging REFINE results in StreetVM as a join** (order, grouping and repeats do not matter, as in CRDTs), so late, reordered or duplicated worker results always end in the same answer and "the scheduler never waits" is guaranteed rather than hoped for. Related: a monad's bind sequences steps, an applicative's steps can run side by side. To be built if the distributed runs hit reordering or duplicates, and then tested by delivering results shuffled and repeated.

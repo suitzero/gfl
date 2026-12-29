@@ -1,0 +1,11 @@
+(game lights
+  (state c<r><c> (if (or (= (+ (* 10 r) c) 11) (= (+ (* 10 r) c) 21) (= (+ (* 10 r) c) 22)
+                         (= (+ (* 10 r) c) 31) (= (+ (* 10 r) c) 32) (= (+ (* 10 r) c) 34)
+                         (= (+ (* 10 r) c) 41) (= (+ (* 10 r) c) 42) (= (+ (* 10 r) c) 44)) 1 0)
+     :for r 1 4 c 1 4)
+  (move t<r><c> :for r 1 4 c 1 4
+     (for i 1 4 j 1 4
+        :where (<= (+ (abs (- i r)) (abs (- j c))) 1)
+        c<i><j> (- 1 c<i><j>)))
+  (won (= 0 (+ c11 c12 c13 c14 c21 c22 c23 c24 c31 c32 c33 c34 c41 c42 c43 c44)))
+  (law twice<r><c> :for r 1 4 c 1 4 (t<r><c> t<r><c>) ()))
