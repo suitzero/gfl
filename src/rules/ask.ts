@@ -5,8 +5,9 @@
  * reached, a winning first move; and the game's own (law ...) forms, each
  * checked from every reachable position.
  */
-import { applyMove, valueOf, type RuleGame } from './lang';
-import { analyze, labelAnswers, shiftAnswers, wonPosition, type Structure } from './structure';
+import { applyMove, evaluateIn, valueOf, type RuleGame } from './lang';
+import { readForms } from '../gfl/reader';
+import { analyze, labelAnswers, positionOf, shiftAnswers, wonPosition, type Structure } from './structure';
 
 export const posKey = (s: readonly number[]) => s.join(',');
 
@@ -74,30 +75,37 @@ export function positionTest(g: RuleGame, text: string): (s: number[]) => boolea
 }
 
 /**
- * First moves after which the mover wins whatever the other side does. A position
- * where `won` holds is over; a move that changes nothing does not count as a move.
+ * First moves after which the mover wins whatever the other side does, by working back from the
+ * positions where the game is over (retrograde analysis over every reachable position). A position
+ * where `won` holds is over and lost for the player to move; a move that changes nothing does not
+ * count; positions that can go round for ever are not wins. Null when there are too many positions.
  */
-export function winningMoves(g: RuleGame): string[] {
+export function winningMoves(g: RuleGame, limit = 2_000_000): string[] | null {
+  const ex = explore(g, undefined, limit);
+  if (ex.truncated) return null;
   const over = isWon(g);
-  const memo = new Map<string, boolean>();
-  const wins = (s: number[]): boolean => {
-    const k = posKey(s);
-    const hit = memo.get(k);
-    if (hit !== undefined) return hit;
-    let w = false;
-    if (!over(s)) {
-      for (const m of g.moves) {
-        const t = applyMove(g, s, m.name);
-        if (posKey(t) === k) continue;
-        if (over(t) || !wins(t)) { w = true; break; }
-      }
+  const index = new Map(ex.states.map((s, i) => [posKey(s), i]));
+  const n = ex.states.length;
+  const succ: number[][] = ex.states.map((s, i) => (over(s) ? [] : [...new Set(g.moves.map((m) => index.get(posKey(applyMove(g, s, m.name)))!))].filter((j) => j !== i)));
+  const pred: number[][] = Array.from({ length: n }, () => []);
+  succ.forEach((ts, i) => ts.forEach((j) => pred[j].push(i)));
+  // 1 win, -1 loss, 0 not settled, for the player to move.
+  const value = new Int8Array(n);
+  const left = succ.map((ts) => ts.length);
+  const queue: number[] = [];
+  for (let i = 0; i < n; i++) if (left[i] === 0) { value[i] = -1; queue.push(i); }
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q];
+    for (const p of pred[i]) {
+      if (value[p]) continue;
+      if (value[i] === -1) { value[p] = 1; queue.push(p); }
+      else if (--left[p] === 0) { value[p] = -1; queue.push(p); }
     }
-    memo.set(k, w);
-    return w;
-  };
+  }
+  const startKey = posKey(g.start);
   return g.moves.map((m) => m.name).filter((m) => {
     const t = applyMove(g, g.start, m);
-    return posKey(t) !== posKey(g.start) && (over(t) || !wins(t));
+    return posKey(t) !== startKey && value[index.get(posKey(t))!] === -1;
   });
 }
 
@@ -156,9 +164,19 @@ export function askReachable(g: RuleGame, limit: number): Answer<bigint> {
 
 /** Can `spec` ("x=1 y=2") be reached, with only `moves` if given? Uses structure when spec names every state. */
 export function askReach(g: RuleGame, spec: string, moves: string[] | undefined, limit: number): Answer<boolean | null> {
-  const test = positionTest(g, spec);
-  const given = new Map(spec.trim().split(/[\s,]+/).map((p) => p.split('=') as [string, string]));
-  const full = g.names.every((n) => given.has(n)) ? g.names.map((n) => Number(given.get(n))) : null;
+  let test: (s: number[]) => boolean;
+  let full: number[] | null;
+  if (spec.trim().startsWith('(')) {
+    // An expression, as in a let: (= [p<k> :for k 1 12] [12 11 ...]) or (all (= c<r><k> 0) :for r 1 9 k 1 9).
+    const form = readForms(spec)[0];
+    const fn = g.compile(form);
+    test = (s) => evaluateIn(g, s, fn) !== 0;
+    full = positionOf(g, form);
+  } else {
+    test = positionTest(g, spec);
+    const given = new Map(spec.trim().split(/[\s,]+/).map((p) => p.split('=') as [string, string]));
+    full = g.names.every((n) => given.has(n)) ? g.names.map((n) => Number(given.get(n))) : null;
+  }
   if (full) {
     const st = moves ? analyze(g, moves) : structureOf(g);
     if (st.labels.kind === 'labels' && st.labels.group) {
@@ -192,7 +210,7 @@ export function askShortest(g: RuleGame, limit: number, guide?: string, maxNodes
   if (guide) {
     const h = (s: number[]) => valueOf(g, s, guide);
     const won = isWon(g);
-    let bound = h(g.start), nodes = 0;
+    let bound = h(g.start), nodes = 0, inconsistent = 0, checked = 0;
     const path: string[] = [];
     const onPath = new Set<string>([posKey(g.start)]);
     const search = (s: number[], depth: number): number => {
@@ -201,9 +219,13 @@ export function askShortest(g: RuleGame, limit: number, guide?: string, maxNodes
       if (won(s)) return -1;
       if (++nodes > maxNodes) throw new Error('budget');
       let min = Infinity;
+      const hs = h(s);
       for (const m of g.moves) {
         const t = applyMove(g, s, m.name);
         const k = posKey(t);
+        // A guide that never overestimates drops by at most one per move; count the moves where it drops more.
+        checked++;
+        if (hs > h(t) + 1) inconsistent++;
         if (onPath.has(k)) continue;
         onPath.add(k); path.push(m.name);
         const r = search(t, depth + 1);
@@ -216,7 +238,13 @@ export function askShortest(g: RuleGame, limit: number, guide?: string, maxNodes
     try {
       for (;;) {
         const r = search(g.start, 0);
-        if (r === -1) return { value: { length: path.length, moves: path.slice() }, how: `iterative deepening guided by ${guide}; shortest if ${guide} never overestimates the moves left`, proof: false };
+        if (r === -1) {
+          const goalOk = h(runSeq(g, g.start, path)) === 0;
+          const note = inconsistent || !goalOk
+            ? `; warning: ${guide} dropped by more than 1 on ${inconsistent} of ${checked} moves${goalOk ? '' : ` and is ${h(runSeq(g, g.start, path))} at the won position`}, so it may overestimate and this may not be the shortest`
+            : `; ${guide} dropped by at most 1 on all ${checked} moves the search tried and is 0 at the end, as a guide that never overestimates must`;
+          return { value: { length: path.length, moves: path.slice() }, how: `iterative deepening guided by ${guide}; shortest if ${guide} never overestimates the moves left${note}`, proof: false };
+        }
         if (r === Infinity) return { value: null, how: 'no won position is reachable', proof: true };
         bound = r;
       }
@@ -225,6 +253,6 @@ export function askShortest(g: RuleGame, limit: number, guide?: string, maxNodes
     }
   }
   const r = shortest(g, isWon(g), limit);
-  if (r) return { value: r, how: 'breadth-first search', proof: true };
+  if (r) return { value: r, how: 'breadth-first search: the shortest', proof: true };
   return { value: null, how: `no won position found within ${limit} positions (not a proof)`, proof: false };
 }

@@ -1,0 +1,13 @@
+(game lights3
+  (state c11 2 c12 2 c13 0 c14 0 c15 2 c16 1
+         c21 0 c22 0 c23 2 c24 0 c25 1 c26 2
+         c31 0 c32 1 c33 0 c34 1 c35 0 c36 0
+         c41 0 c42 1 c43 0 c44 1 c45 0 c46 2
+         c51 2 c52 1 c53 1 c54 2 c55 2 c56 2
+         c61 1 c62 2 c63 0 c64 0 c65 1 c66 2 :mod 3)
+  (move t<r><c> :for r 1 6 c 1 6
+     (for i 1 6 j 1 6 :where (<= (+ (abs (- i r)) (abs (- j c))) 1)
+        c<i><j> (+ c<i><j> 1)))
+  (won (= (sum c<i><j> :for i 1 6 j 1 6) 0))
+  (law triple (t11 t11 t11) ())
+  (law commute (t11 t22) (t22 t11)))

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyMove, parseRuleGame } from './lang';
 import { analyzeLabels, analyzeShifts, labelAnswers, shiftAnswers, wonPosition } from './structure';
-import { askReach, askSame, askShortest } from './ask';
+import { askReach, askSame, askShortest, winningMoves } from './ask';
 import { findGame } from './catalog';
 import { toolScore } from './report';
 import { explore, same } from './ask';
@@ -50,6 +50,21 @@ describe('structure of moves', () => {
     for (const [u, v] of [[['u', 'd'], []], [['l', 'l', 'l'], ['l', 'l']], [['u', 'l', 'd', 'r'], ['l', 'u', 'r', 'd']]] as [string[], string[]][]) {
       expect(askSame(g, [[u, v]], 10)[0].value).toBe(same(g, u, v, states).same);
     }
+  });
+
+  it('day 4 verification: start lists, neighbours by :each, positions as expressions, winning without recursion', () => {
+    const g = parseRuleGame(`(game l
+      (state c<r><k> [1 0 0 1  0 1 1 0  0 0 0 0  1 0 0 1] :for r 1 4 k 1 4)
+      (move t<r><k> :for r 1 4 k 1 4
+        (for :each [i j] [r k] [(+ r 1) k] [(- r 1) k] [r (+ k 1)] [r (- k 1)] :where (and (>= i 1) (<= i 4) (>= j 1) (<= j 4)) c<i><j> (- 1 c<i><j>)))
+      (won (all (= c<r><k> 0) :for r 1 4 k 1 4)))`);
+    expect(g.start).toEqual([1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1]);
+    expect(applyMove(g, g.start, 't11').slice(0, 5)).toEqual([0, 1, 0, 1, 1]);
+    expect(analyzeShifts(g).kind).toBe('shifts');
+    const cups = parseRuleGame(day(4, 'cups12'));
+    expect(askReach(cups, '(= [p<k> :for k 1 12] [12 11 10 9 8 7 6 5 4 3 2 1])', ['r', 'q'], 1000).value).toBe(false);
+    expect(askReach(cups, '(= [p<k> :for k 1 12] [12 11 10 9 8 7 6 5 4 3 2 1])', undefined, 1000).value).toBe(true);
+    expect(winningMoves(parseRuleGame(day(4, 'topspin')), 1000)).toBe(null);
   });
 
   it('refuses structure it cannot prove', () => {

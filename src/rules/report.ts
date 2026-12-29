@@ -43,7 +43,7 @@ export function toolScore(g: Game, source: string, limit = 300_000): ToolScore {
   const sh = askShortest(rg, limit);
   mark('shortest', sh.value?.length === ref.shortest, sh.proof);
   const re = askReachable(rg, limit);
-  mark('reachable', re.proof && Number(re.value) === ref.reachable, re.proof);
+  mark('reachable', re.proof && re.value === BigInt(ref.reachable), re.proof);
   askSame(rg, g.pairs, limit).forEach((r, i) => mark(`same${i + 1}`, r.value === ref.same[i], r.proof));
   const spec = g.observe.map((n, k) => `${n}=${g.reach.target[k]}`).join(' ');
   const cr = askReach(rg, spec, g.reach.moves, limit);

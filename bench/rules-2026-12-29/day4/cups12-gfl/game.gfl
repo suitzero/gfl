@@ -1,0 +1,9 @@
+(game cups12
+  (state p<k> k :for k 1 12)
+  (move s p1 p2 p2 p1)
+  (move r (for k 1 11 p<k> p<k+1>) p12 p1)
+  (move q (for k 1 11 p<k+1> p<k>) p1 p12)
+  (won (= [p<k> :for k 1 12] [12 1 2 3 4 6 5 8 7 9 11 10]))
+  (law ss (s s) ())
+  (law rq (r q) ())
+  (law r12 (r^12) ()))
