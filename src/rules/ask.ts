@@ -6,6 +6,7 @@
  * checked from every reachable position.
  */
 import { applyMove, valueOf, type RuleGame } from './lang';
+import { analyze, labelAnswers, shiftAnswers, wonPosition, type Structure } from './structure';
 
 export const posKey = (s: readonly number[]) => s.join(',');
 
@@ -107,4 +108,123 @@ export function checkLaws(g: RuleGame, states = explore(g).states): LawResult[] 
     const r = same(g, law.left, law.right, states);
     return { name: law.name, holds: r.same, checked: r.checked, counter: r.counter };
   });
+}
+
+// ---- answers that use the moves' structure (structure.ts), falling back to search ----
+
+
+export interface Answer<T> { value: T; how: string; proof: boolean }
+
+const cache = new WeakMap<RuleGame, Structure>();
+export function structureOf(g: RuleGame): Structure {
+  let s = cache.get(g);
+  if (!s) { s = analyze(g); cache.set(g, s); }
+  return s;
+}
+
+export function askSame(g: RuleGame, pairs: [string[], string[]][], limit: number): Answer<boolean>[] {
+  const st = structureOf(g);
+  if (st.labels.kind === 'labels' && !st.labels.truncated) {
+    const a = labelAnswers(g, st.labels);
+    const how = st.labels.pureRearrangement
+      ? 'every move rearranges cells without reading their values, so one position decides it'
+      : `moves only copy values and compare them with ${st.labels.specials.join(' ')}, so one position per pattern of those values decides it (${st.labels.reps.length} patterns)`;
+    return pairs.map(([u, v]) => ({ value: a.same(u, v), how, proof: true }));
+  }
+  if (st.shifts.kind === 'shifts') {
+    const a = shiftAnswers(g, st.shifts);
+    return pairs.map(([u, v]) => ({ value: a.same(u, v), how: 'every move adds fixed amounts, so the two sides are the same exactly when they add the same amounts', proof: true }));
+  }
+  const ex = explore(g, undefined, limit);
+  return pairs.map(([u, v]) => {
+    const r = same(g, u, v, ex.states);
+    const show = (x: number[]) => g.names.map((n, k) => `${n}=${x[k]}`).join(' ');
+    if (!r.same) return { value: false, how: `from ${show(r.counter!.from)} the left gives ${show(r.counter!.left)}, the right ${show(r.counter!.right)}`, proof: true };
+    return { value: true, how: `checked from ${r.checked} positions${ex.truncated ? ' (search stopped early: not a proof)' : ''}`, proof: !ex.truncated };
+  });
+}
+
+export function askReachable(g: RuleGame, limit: number): Answer<bigint> {
+  const st = structureOf(g);
+  if (st.labels.kind === 'labels' && st.labels.group) {
+    return { value: labelAnswers(g, st.labels).reachable!, how: `${st.labels.reps.length} pattern(s) of the special values times ${st.labels.group.order()} rearrangements of the other values`, proof: true };
+  }
+  if (st.shifts.kind === 'shifts') return { value: shiftAnswers(g, st.shifts).reachable, how: 'the size of the group of amounts the moves can add (Hermite normal form)', proof: true };
+  const ex = explore(g, undefined, limit);
+  return { value: BigInt(ex.states.length), how: ex.truncated ? `search stopped after ${limit} positions: at least this many` : 'counted by search', proof: !ex.truncated };
+}
+
+/** Can `spec` ("x=1 y=2") be reached, with only `moves` if given? Uses structure when spec names every state. */
+export function askReach(g: RuleGame, spec: string, moves: string[] | undefined, limit: number): Answer<boolean | null> {
+  const test = positionTest(g, spec);
+  const given = new Map(spec.trim().split(/[\s,]+/).map((p) => p.split('=') as [string, string]));
+  const full = g.names.every((n) => given.has(n)) ? g.names.map((n) => Number(given.get(n))) : null;
+  if (full) {
+    const st = moves ? analyze(g, moves) : structureOf(g);
+    if (st.labels.kind === 'labels' && st.labels.group) {
+      const r = labelAnswers(g, st.labels).canReach(full);
+      if (r) return { value: r.reachable, how: r.why, proof: true };
+    }
+    if (st.shifts.kind === 'shifts') {
+      const r = shiftAnswers(g, st.shifts).canReach(full);
+      if (r.reachable) return { value: true, how: 'the amounts it needs are a sum of the moves\' amounts', proof: true };
+      const names = st.shifts.vars.map((k) => g.names[k]);
+      const terms = r.coefficients.map((c, i) => (c === 0n ? '' : `${c === 1n ? '' : `${c}*`}${names[i]}`)).filter(Boolean);
+      return { value: false, how: `(${terms.join(' + ')}) mod ${r.modulus} is kept by every move; it is ${r.atStart} at the start and ${r.atTarget} there`, proof: true };
+    }
+  }
+  const sh = shortest(g, test, limit);
+  if (sh) return { value: true, how: `by ${sh.moves.join(' ') || 'the start itself'}`, proof: true };
+  const ex = explore(g, moves, limit);
+  if (!ex.truncated) return { value: false, how: `none of the ${ex.states.length} reachable positions`, proof: true };
+  return { value: null, how: `not found in the first ${limit} positions (stopped; not a proof)`, proof: false };
+}
+
+/** Fewest moves to won: exact by structure for shift games, by a guided search when `guide` names a let that never overestimates, else by search. */
+export function askShortest(g: RuleGame, limit: number, guide?: string, maxNodes = 200_000_000): Answer<{ length: number; moves: string[] } | null> {
+  const st = structureOf(g);
+  const goal = wonPosition(g);
+  if (!guide && st.shifts.kind === 'shifts' && goal) {
+    const r = shiftAnswers(g, st.shifts).shortest(goal);
+    if (r === 'unreachable') return { value: null, how: 'the won position cannot be reached', proof: true };
+    if (r) return { value: r, how: 'moves commute, so it is the smallest count over every way the moves can add up to the target', proof: true };
+  }
+  if (guide) {
+    const h = (s: number[]) => valueOf(g, s, guide);
+    const won = isWon(g);
+    let bound = h(g.start), nodes = 0;
+    const path: string[] = [];
+    const onPath = new Set<string>([posKey(g.start)]);
+    const search = (s: number[], depth: number): number => {
+      const f = depth + h(s);
+      if (f > bound) return f;
+      if (won(s)) return -1;
+      if (++nodes > maxNodes) throw new Error('budget');
+      let min = Infinity;
+      for (const m of g.moves) {
+        const t = applyMove(g, s, m.name);
+        const k = posKey(t);
+        if (onPath.has(k)) continue;
+        onPath.add(k); path.push(m.name);
+        const r = search(t, depth + 1);
+        if (r === -1) return -1;
+        onPath.delete(k); path.pop();
+        min = Math.min(min, r);
+      }
+      return min;
+    };
+    try {
+      for (;;) {
+        const r = search(g.start, 0);
+        if (r === -1) return { value: { length: path.length, moves: path.slice() }, how: `iterative deepening guided by ${guide}; shortest if ${guide} never overestimates the moves left`, proof: false };
+        if (r === Infinity) return { value: null, how: 'no won position is reachable', proof: true };
+        bound = r;
+      }
+    } catch {
+      return { value: null, how: `guided search stopped after ${maxNodes} positions at bound ${bound}`, proof: false };
+    }
+  }
+  const r = shortest(g, isWon(g), limit);
+  if (r) return { value: r, how: 'breadth-first search', proof: true };
+  return { value: null, how: `no won position found within ${limit} positions (not a proof)`, proof: false };
 }

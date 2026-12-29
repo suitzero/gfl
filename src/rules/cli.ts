@@ -5,8 +5,8 @@ import { parseArgs } from 'node:util';
 import { answers } from './games';
 import { ALL_GAMES as GAMES, findGame as gameById } from './catalog';
 import { cartRuleChars, checkGFL, checkPython, scoreAnswers, traceCart } from './judge';
-import { applyMove, parseRuleGame, valueOf } from './lang';
-import { checkLaws, explore, isWon, positionTest, same, shortest, winningMoves } from './ask';
+import { applyMove, parseRuleGame, parseSequence, valueOf } from './lang';
+import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
 import { taskSheet } from './task';
 import { reportRuns, reportTable } from './report';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -23,17 +23,21 @@ export const RULES_USAGE = `Usage:
   gfl rules sim <game> <game.gfl> [--table <moves.json>]          grade a simulation ((game ...) form, or a cart with a table)
   gfl rules play <game.gfl> --moves a,b,...                     every state and let after each move
   gfl rules laws <game.gfl>                                     check every (law ...) from every reachable position
-  gfl rules ask <game.gfl> shortest | reachable | winning
+  gfl rules structure <game.gfl>                                 what the tool sees in the moves (labels, shifts)
+  gfl rules ask <game.gfl> shortest [--guide <let>] | reachable | winning
   gfl rules ask <game.gfl> same "a b a" "b a b"                 do they end the same from every reachable position?
   gfl rules ask <game.gfl> same "a b a = b a b; a a = -"        several pairs at once, with a list of answers
-  (searches stop after 300000 positions; --limit N changes that)
+  Answers say how they were found. When the moves only rearrange or only add fixed amounts,
+  same, reachable, reach and (for added amounts) shortest are exact for any size;
+  otherwise searches stop after 300000 positions (--limit N) and say so.
+  --guide names a let that never overestimates the moves left, for shortest by guided search.
   gfl rules ask <game.gfl> reach "x=1 y=2" [--moves a,b]        can that position be reached (with only those moves)?
   gfl rules check <game> <dir>            grade game.gfl + moves.json, game.py and answers.json in <dir>
   gfl rules report <dir> [--out results.json]   grade every <game>-gfl and <game>-py folder in <dir>`;
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -91,7 +95,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'play') {
     if (!positionals[0]) throw new Error(RULES_USAGE);
     const rg = parseRuleGame(readFileSync(positionals[0], 'utf8'));
-    const moves = values.moves ? values.moves.split(',').filter(Boolean) : [];
+    const moves = values.moves ? parseSequence(rg, values.moves) : [];
     const cols = [...rg.names, ...rg.lets];
     log(`move   ${cols.join(' ')}`);
     let s = rg.start;
@@ -103,50 +107,52 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'laws') {
     if (!positionals[0]) throw new Error(RULES_USAGE);
     const rg = parseRuleGame(readFileSync(positionals[0], 'utf8'));
-    const ex = explore(rg, undefined, values.limit ? Number(values.limit) : SEARCH_LIMIT);
-    if (ex.truncated) log(`(search stopped: only the first ${ex.states.length} reachable positions were checked, so "holds" is not a proof)`);
-    let bad = 0;
-    for (const r of checkLaws(rg, ex.states)) {
-      if (r.holds) log(`holds  ${r.name}  (${r.checked} positions)`);
-      else {
-        bad++;
-        const show = (x: number[]) => rg.names.map((n, k) => `${n}=${x[k]}`).join(' ');
-        log(`FAILS  ${r.name}  from ${show(r.counter!.from)}: left gives ${show(r.counter!.left)}, right gives ${show(r.counter!.right)}`);
-      }
-    }
-    if (!rg.laws.length) log('no (law ...) forms');
-    else log(JSON.stringify(Object.fromEntries(checkLaws(rg, ex.states).map((r) => [r.name, r.holds]))));
-    return bad ? 1 : 0;
+    const limit = values.limit ? Number(values.limit) : SEARCH_LIMIT;
+    if (!rg.laws.length) { log('no (law ...) forms'); return 0; }
+    const answers = askSame(rg, rg.laws.map((l) => [l.left, l.right]), limit);
+    answers.forEach((r, i) => log(`${r.value ? (r.proof ? 'holds' : 'holds?') : 'FAILS'}  ${rg.laws[i].name}  (${r.how})`));
+    log(JSON.stringify(Object.fromEntries(answers.map((r, i) => [rg.laws[i].name, r.value]))));
+    return answers.some((r) => !r.value) ? 1 : 0;
+  }
+  if (sub === 'structure') {
+    if (!positionals[0]) throw new Error(RULES_USAGE);
+    const rg = parseRuleGame(readFileSync(positionals[0], 'utf8'));
+    const st = structureOf(rg);
+    if (st.labels.kind === 'labels') {
+      const L = st.labels;
+      log(`labels: moves only copy values and compare them with ${L.specials.length ? L.specials.join(' ') : 'nothing'}; ${L.labels.length} label(s), ${L.reps.length} pattern(s)${L.truncated ? ' (stopped)' : ''}`);
+      log(L.group ? `  the rearrangements of the labels reachable at the start make a group of order ${L.group.order()}${L.group.allEven() ? ', all even' : ''}` : '  some pattern cannot get back to the start, so no group');
+    } else log(`labels: no (${st.labels.why})`);
+    if (st.shifts.kind === 'shifts') log(`shifts: every move adds fixed amounts to ${st.shifts.vars.length} name(s), modulo ${[...new Set(st.shifts.mods)].join(' or ')}`);
+    else log(`shifts: no (${st.shifts.why})`);
+    return 0;
   }
   if (sub === 'ask') {
     const [file, q, a, b] = positionals;
     if (!file || !q) throw new Error(RULES_USAGE);
     const rg = parseRuleGame(readFileSync(file, 'utf8'));
     const limit = values.limit ? Number(values.limit) : SEARCH_LIMIT;
+    const note = (r: { how: string; proof: boolean }) => `(${r.how})`;
     if (q === 'shortest') {
-      const r = shortest(rg, isWon(rg), limit);
-      log(r ? `${r.length}: ${r.moves.join(' ') || '(already won)'}` : `no won position found within ${limit} positions`);
+      const r = askShortest(rg, limit, values.guide);
+      log(r.value ? `${r.value.length}: ${r.value.moves.join(' ') || '(already won)'}  ${note(r)}` : `none  ${note(r)}`);
     } else if (q === 'reachable') {
-      const ex = explore(rg, undefined, limit);
-      log(`${ex.states.length}${ex.truncated ? ` or more (stopped after ${limit} positions)` : ''}`);
+      const r = askReachable(rg, limit);
+      log(`${r.value}${r.proof ? '' : ' or more'}  ${note(r)}`);
     } else if (q === 'same') {
-      const words = (t?: string) => (t ?? '').split(/[\s,]+/).filter((w) => w && w !== '-');
       // Several pairs at once: "a b a = b a b; a a = -".
-      const pairs: [string[], string[]][] = b !== undefined ? [[words(a), words(b)]] : (a ?? '').split(';').filter((p) => p.trim()).map((p) => {
+      const pairs: [string[], string[]][] = b !== undefined ? [[parseSequence(rg, a), parseSequence(rg, b)]] : (a ?? '').split(';').filter((p) => p.trim()).map((p) => {
         const [l, r] = p.split('=');
         if (r === undefined) throw new Error(`Write each pair as "left = right", got "${p.trim()}"`);
-        return [words(l), words(r)];
+        return [parseSequence(rg, l), parseSequence(rg, r)];
       });
-      const ex = explore(rg, undefined, limit);
-      const show = (x: number[]) => rg.names.map((n, k) => `${n}=${x[k]}`).join(' ');
-      const results = pairs.map(([l, r]) => same(rg, l, r, ex.states));
-      results.forEach((r, i) => log(r.same ? `true (${r.checked} positions${ex.truncated ? ', search stopped early: not a proof' : ''})` : `false: ${pairs[i][0].join(' ') || '-'} vs ${pairs[i][1].join(' ') || '-'}: from ${show(r.counter!.from)} the left gives ${show(r.counter!.left)}, the right ${show(r.counter!.right)}`));
-      if (pairs.length > 1) log(JSON.stringify(results.map((r) => r.same)));
+      const results = askSame(rg, pairs, limit);
+      results.forEach((r, i) => log(`${r.value}${r.value && !r.proof ? '?' : ''}  ${pairs[i][0].join(' ') || '-'} vs ${pairs[i][1].join(' ') || '-'}  ${note(r)}`));
+      if (pairs.length > 1) log(JSON.stringify(results.map((r) => r.value)));
     } else if (q === 'reach') {
       if (!a) throw new Error(RULES_USAGE);
-      const test = positionTest(rg, a);
-      const ex = explore(rg, values.moves ? values.moves.split(',') : undefined, limit);
-      log(ex.states.some(test) ? 'true' : ex.truncated ? `not found in the first ${limit} positions (stopped; not a proof)` : 'false');
+      const r = askReach(rg, a, values.moves ? values.moves.split(',') : undefined, limit);
+      log(`${r.value === null ? 'unknown' : r.value}  ${note(r)}`);
     } else if (q === 'winning') {
       const w = winningMoves(rg);
       log(w.length ? w.join(' ') : 'none');

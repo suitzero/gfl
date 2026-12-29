@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves.
 
 ## The question
 
@@ -217,3 +217,35 @@ The searches in `gfl rules ask` now stop after 300,000 positions and say so; a `
 | a wheel's range cannot be declared once | 1 (4 over three days) | `(mod ... 12)` on every assignment |
 
 The second row is the one every game asked for, each in its own words. It names three kinds of structure: moves that only rearrange cells (cups), moves that only add a fixed amount (lights, lock), and moves that rearrange cells according to where a few special values are (the blank in the 15 puzzle). Day 4 builds the tool that sees them.
+
+## Day 4: the tool sees the structure of the moves
+
+Every big game asked for the same thing on day 3, in four sets of words. `src/rules/structure.ts` reads a game's own forms and looks for two kinds of structure; `gfl rules structure <file>` prints what it found, and every answer from `gfl rules ask` now says how it was found.
+
+**Labels.** If the moves only ever copy a value, compare values for equality, or compare a value with a constant, then the values never compared with a constant are opaque labels, and renaming them commutes with every move. The check is on the forms, not on samples: a guard, a let a move reads, or a name inside `<...>` that uses a value as a number rules it out. A position is then a pattern (where the special values sit) plus an arrangement of labels. The patterns are few and are searched; the rearrangements of the labels that closed paths make form a permutation group, one generator per pattern and move, whose order and membership come from Schreier-Sims (`src/rules/perm.ts`). This needs only that every pattern can get back to the start's pattern; the moves need not be one-to-one, and the 15 puzzle's are not (a move into the wall does nothing).
+
+- The 12 cups: one pattern, a group of order 12! = 479,001,600.
+- The 15 puzzle: 16 patterns (where the blank is) and a group of order 15!/2, so 16!/2 positions. The tool finds that every rearrangement in the group is even and answers the swapped-tiles position with "every reachable rearrangement of the labels is even, and this position needs an odd one": the parity invariant, found without anyone writing it.
+- "Same" for two sequences is decided by one position per pattern; this holds even where the count does not.
+
+Mathematically the 15 puzzle is a groupoid (a category whose arrows all have inverses) with one object per blank cell, and the cups are its one-object case, a group. The word is given here after the fact; the agent who wrote the 15 puzzle said it as "each law depends only on where the blank is (16 classes), not on the tile values".
+
+**Shifts.** If every move has no guard and adds a fixed amount to some names modulo a fixed number (flipping a 0/1 value counts as adding 1 mod 2), the moves commute and the reachable positions are a subgroup of a product of cyclic groups. The Hermite normal form of the moves' amounts with the wrap-arounds, in exact integers, gives the subgroup's size; solving against it says whether a position is in it; when it is not, a row of the inverse gives a linear invariant that proves it; and the kernel lists every way the moves add up to nothing, which gives the shortest win when it is small.
+
+- The lock: "(11*w1 + w2 + 11*w3 + w4 + 11*w5 + w6 + 11*w7 + w8) mod 12 is kept by every move; it is 0 at the start and 11 there", which is the alternating sum the lock agent found by hand. Shortest 28, with the moves listed.
+- Lights out 9 by 9: 2^73 positions, shortest 21, and for the single lit corner a parity over 34 named lights that no move changes.
+
+Smaller changes from day 3's log: `r^12` and `(s r)^11` in laws and on the command line, `%` inside a built name (`w<i%8+1>`), family tuples (`[p<k> :for k 1 12]`), `(state ... :mod 12)`, and `ask shortest --guide h`, an iterative-deepening search led by a let that never overestimates (40 moves for the 15 puzzle in 37 seconds with a Manhattan-distance let).
+
+### The same rules, answered by the tool
+
+The day 3 agents' own files, unchanged, asked every question through the tool (`gfl rules report`, last column):
+
+| game | answers the tool proves, day 3 tool | day 4 tool |
+|---|---|---|
+| lights9 | 4 of 9 (only the "false" pairs, by counterexample) | 9 of 9 |
+| slide15 | 3 of 9 | 8 of 9 (shortest needs a guide the file does not have) |
+| ring8 | 2 of 9 | 9 of 9 |
+| cups12 | 5 of 9 | 9 of 9 |
+
+On the eight small games the tool proves all 72 answers, as before. What the agents had to know (the rank of a matrix over two values, the parity of a permutation, that a swap and a 12-cycle generate every order) is now something the tool works out from rules written without it in mind.

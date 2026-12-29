@@ -8,6 +8,9 @@ import { lengthOf, stripPython, type Length } from './measure';
 import { readForms } from '../gfl/reader';
 import { printForm } from '../game/cart';
 import { minifyGFL } from '../inverse/charCount';
+import { answers } from './games';
+import { parseRuleGame } from './lang';
+import { askReach, askReachable, askSame, askShortest } from './ask';
 
 export interface RunRow {
   game: string;
@@ -21,6 +24,31 @@ export interface RunRow {
   rules: Length | null;
   /** Python only: the code written to answer the questions (solve.py). */
   solver: Length | null;
+  /** GFL (game ...) forms only: what `gfl rules ask` answers from the agent's rules alone, right and proved. */
+  tool?: ToolScore;
+}
+
+export interface ToolScore { right: number; proved: number; asked: number; marks: Record<string, string> }
+
+/**
+ * Asks the tool every designer question about an agent's (game ...) form and checks it against the reference:
+ * how many it gets right, and how many of those it proves (rather than leaving after a stopped search).
+ */
+export function toolScore(g: Game, source: string, limit = 300_000): ToolScore {
+  const rg = parseRuleGame(source);
+  const ref = answers(g);
+  const marks: Record<string, string> = {};
+  let right = 0, proved = 0, asked = 0;
+  const mark = (k: string, ok: boolean, proof: boolean) => { asked++; if (ok) right++; if (ok && proof) proved++; marks[k] = ok ? (proof ? 'proved' : 'right, not proved') : 'not answered or wrong'; };
+  const sh = askShortest(rg, limit);
+  mark('shortest', sh.value?.length === ref.shortest, sh.proof);
+  const re = askReachable(rg, limit);
+  mark('reachable', re.proof && Number(re.value) === ref.reachable, re.proof);
+  askSame(rg, g.pairs, limit).forEach((r, i) => mark(`same${i + 1}`, r.value === ref.same[i], r.proof));
+  const spec = g.observe.map((n, k) => `${n}=${g.reach.target[k]}`).join(' ');
+  const cr = askReach(rg, spec, g.reach.moves, limit);
+  mark('canReach', cr.value === ref.canReach, cr.proof);
+  return { right, proved, asked, marks };
 }
 
 /** GFL text of everything but the picture: (state) (step) for carts; for games, the whole (game ...) form. */
@@ -39,7 +67,12 @@ export function gradeRun(g: Game, dir: string, lang: 'gfl' | 'py', simulate: (g:
   // Everything else the Python agent wrote to answer the questions: solve.py and any helpers.
   const helpers = lang === 'py' ? readdirSync(dir).filter((f) => f.endsWith('.py') && f !== 'game.py').sort() : [];
   if (helpers.length) solver = lengthOf(helpers.map((f) => stripPython(readFileSync(join(dir, f), 'utf8'))).join('\n'));
-  return { game: g.id, lang, simOk: sim.ok, matched: sim.matched, steps: sim.steps, answersRight: ans.right, asked: ans.asked, rules, solver };
+  let tool: ToolScore | undefined;
+  if (lang === 'gfl' && existsSync(join(dir, 'game.gfl'))) {
+    const src = readFileSync(join(dir, 'game.gfl'), 'utf8');
+    if (/\(\s*game\b/.test(src)) try { tool = toolScore(g, src); } catch { /* does not parse */ }
+  }
+  return { game: g.id, lang, simOk: sim.ok, matched: sim.matched, steps: sim.steps, answersRight: ans.right, asked: ans.asked, rules, solver, tool };
 }
 
 export const cartSim = (g: Game, dir: string) => {
@@ -60,15 +93,17 @@ export function reportRuns(root: string, gflSim = cartSim): RunRow[] {
 }
 
 export function reportTable(rows: RunRow[]): string {
-  const lines = ['| game | GFL rules (tokens) | Python game.py (tokens) | Python question code (tokens) | GFL sim / answers | Python sim / answers |', '|---|---|---|---|---|---|'];
+  const lines = ['| game | GFL rules (tokens) | Python game.py (tokens) | Python question code (tokens) | GFL sim / answers | Python sim / answers | tool on GFL rules: right / proved |', '|---|---|---|---|---|---|---|'];
   for (const g of GAMES) {
     const a = rows.find((r) => r.game === g.id && r.lang === 'gfl');
     const b = rows.find((r) => r.game === g.id && r.lang === 'py');
     if (!a && !b) continue;
     const cell = (r?: RunRow) => (r ? `${r.simOk ? 'pass' : `${r.matched}/${r.steps}`} / ${r.answersRight}/${r.asked}` : '-');
-    lines.push(`| ${g.id} | ${a?.rules?.tokens ?? '-'} | ${b?.rules?.tokens ?? '-'} | ${b?.solver?.tokens ?? '-'} | ${cell(a)} | ${cell(b)} |`);
+    const tool = a?.tool ? `${a.tool.right}/${a.tool.asked} / ${a.tool.proved}/${a.tool.asked}` : '-';
+    lines.push(`| ${g.id} | ${a?.rules?.tokens ?? '-'} | ${b?.rules?.tokens ?? '-'} | ${b?.solver?.tokens ?? '-'} | ${cell(a)} | ${cell(b)} | ${tool} |`);
   }
   const sum = (lang: 'gfl' | 'py', k: 'rules' | 'solver') => rows.filter((r) => r.lang === lang).reduce((s, r) => s + (r[k]?.tokens ?? 0), 0);
-  lines.push(`| total | ${sum('gfl', 'rules')} | ${sum('py', 'rules')} | ${sum('py', 'solver')} | | |`);
+  const tsum = (k: 'right' | 'proved' | 'asked') => rows.reduce((x, r) => x + (r.tool?.[k] ?? 0), 0);
+  lines.push(`| total | ${sum('gfl', 'rules')} | ${sum('py', 'rules')} | ${sum('py', 'solver')} | | | ${tsum('asked') ? `${tsum('right')}/${tsum('asked')} / ${tsum('proved')}/${tsum('asked')}` : ''} |`);
   return lines.join('\n');
 }
