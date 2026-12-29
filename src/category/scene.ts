@@ -10,7 +10,9 @@ import { renderFrame, type Frame } from '../gfl/cpuRender';
 /** Front view, far away with a narrow lens so it looks almost flat. */
 export const FRONT = '(camera :position [0 1.2 40] :fov 5.4)';
 /** Straight down from far above: the map view used by the functor level. */
-export const TOP = '(camera :position [0 60 0] :fov 5.4)';
+export const TOP = '(camera :position [0 60 0] :fov 2.8)';
+/** Close-up for the small input pictures. */
+export const THUMB = '(camera :position [0 1.2 40] :fov 2.2)';
 
 export const W = 192;
 export const H = 144;

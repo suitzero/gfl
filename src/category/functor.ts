@@ -2,7 +2,9 @@
 import { move, paintBox, identity, type BoxDef } from './diagram';
 import { scene, sameScene, TOP } from './scene';
 
-export const VIEW3D = '(camera :position [3 2.6 7] :fov 34)';
+export const VIEW3D = '(camera :position [2.5 2.2 6] :fov 26)';
+/** The 3D view stands the world on a floor so up and toward-you moves show. */
+export const withFloor = (s: string) => `(union ${s} (material :color "dark-blue" (plane :offset 0.36)))`;
 export const WORLD = '(union (sphere :radius 0.35) (material :color "lavender" (translate :offset [-0.9 0 -0.5] (box :size [0.25 0.25 0.25]))))';
 
 export const A_BOXES: BoxDef[] = [
