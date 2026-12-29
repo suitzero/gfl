@@ -1,0 +1,19 @@
+; Robot in a walled 4x4 grid. U = f (step forward), L = l (turn left), R = r (turn right).
+; Blocked-forward tests (BN BS BE BW) are inlined because step has no let/define.
+(state x 0 y 0 h 0 won 0)
+(step
+  x (+ x
+       (and U (= h 1) (not (or (= x 3) (and (= x 2) (< y 2)) (and (= x 1) (> y 1)) (and (= x 0) (= y 2)))))
+       (- (and U (= h 3) (not (or (= x 0) (and (= x 3) (< y 2)) (and (= x 2) (> y 1)) (and (= x 1) (= y 2)))))))
+  y (+ y
+       (and U (= h 0) (not (or (= y 3) (and (= x 1) (= y 0)) (and (= x 3) (= y 1)))))
+       (- (and U (= h 2) (not (or (= y 0) (and (= x 1) (= y 1)) (and (= x 3) (= y 2)))))))
+  h (mod (+ h 4 R (- L)) 4)
+  won (and
+        (= 3 (+ x
+               (and U (= h 1) (not (or (= x 3) (and (= x 2) (< y 2)) (and (= x 1) (> y 1)) (and (= x 0) (= y 2)))))
+               (- (and U (= h 3) (not (or (= x 0) (and (= x 3) (< y 2)) (and (= x 2) (> y 1)) (and (= x 1) (= y 2))))))))
+        (= 3 (+ y
+               (and U (= h 0) (not (or (= y 3) (and (= x 1) (= y 0)) (and (= x 3) (= y 1)))))
+               (- (and U (= h 2) (not (or (= y 0) (and (= x 1) (= y 1)) (and (= x 3) (= y 2))))))))))
+(sphere :radius .1 :center [(* .2 x) (* .2 y) 0])

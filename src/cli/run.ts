@@ -19,6 +19,7 @@ import { benchCommand } from '../bench/cli';
 import { relCommand } from '../relational/cli';
 import { budgetCommand } from '../inverse/budgetCli';
 import { gamesCommand } from '../game/cli';
+import { rulesCommand } from '../rules/cli';
 
 const USAGE = `Usage:
   gfl render <scene.gfl> --out <image.png> [--size 64] [--budget N] [--no-maps]
@@ -34,6 +35,7 @@ const USAGE = `Usage:
   gfl rel solve|export|check|collect|texts ...   (relational GFL and its benchmark run; gfl rel help)
   gfl budget run|merge|check|score|targets ...   (photo → GFL under character budgets; gfl budget help)
   gfl games infer|merge|check ...   (recover tiny games from play; gfl games help)
+  gfl rules list|task|run|sim|check ...   (small rule games written by agents; gfl rules help)
   gfl gen --n <pairs> --out <dir> [--seed 0] [--size 64] [--shard-size 1000]
           [--max-depth ${GENERATE_DEFAULTS.maxDepth}] [--max-nodes ${GENERATE_DEFAULTS.maxNodes}] [--workers <CPU count>]
 
@@ -239,6 +241,7 @@ export async function run(argv: string[], options: Partial<Io> = {}): Promise<nu
     if (command === 'rel') return relCommand(args, log, io.cliPath ?? process.argv[1]);
     if (command === 'budget') return budgetCommand(args, log);
     if (command === 'games') return gamesCommand(args, log);
+    if (command === 'rules') return rulesCommand(args, log, io.cliPath ?? process.argv[1]);
     if (command === 'render') render(args, log);
     else if (command === 'compact') compact(args, log);
     else if (command === 'views') views(args, log);

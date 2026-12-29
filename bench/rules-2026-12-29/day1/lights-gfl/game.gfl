@@ -1,0 +1,42 @@
+; Lights out 4x4. A move holds A; row index = U + 2D, column index = L + 2R (0-based).
+; Light (i,j) flips when A is held and |row-i| + |col-j| <= 1.
+(state c11 1 c12 0 c13 0 c14 0
+       c21 1 c22 1 c23 0 c24 0
+       c31 1 c32 1 c33 0 c34 1
+       c41 1 c42 1 c43 0 c44 1
+       won 0)
+(step
+  c11 (abs (- c11 (and A (<= (+ (abs (- (+ U (* 2 D)) 0)) (abs (- (+ L (* 2 R)) 0))) 1))))
+  c12 (abs (- c12 (and A (<= (+ (abs (- (+ U (* 2 D)) 0)) (abs (- (+ L (* 2 R)) 1))) 1))))
+  c13 (abs (- c13 (and A (<= (+ (abs (- (+ U (* 2 D)) 0)) (abs (- (+ L (* 2 R)) 2))) 1))))
+  c14 (abs (- c14 (and A (<= (+ (abs (- (+ U (* 2 D)) 0)) (abs (- (+ L (* 2 R)) 3))) 1))))
+  c21 (abs (- c21 (and A (<= (+ (abs (- (+ U (* 2 D)) 1)) (abs (- (+ L (* 2 R)) 0))) 1))))
+  c22 (abs (- c22 (and A (<= (+ (abs (- (+ U (* 2 D)) 1)) (abs (- (+ L (* 2 R)) 1))) 1))))
+  c23 (abs (- c23 (and A (<= (+ (abs (- (+ U (* 2 D)) 1)) (abs (- (+ L (* 2 R)) 2))) 1))))
+  c24 (abs (- c24 (and A (<= (+ (abs (- (+ U (* 2 D)) 1)) (abs (- (+ L (* 2 R)) 3))) 1))))
+  c31 (abs (- c31 (and A (<= (+ (abs (- (+ U (* 2 D)) 2)) (abs (- (+ L (* 2 R)) 0))) 1))))
+  c32 (abs (- c32 (and A (<= (+ (abs (- (+ U (* 2 D)) 2)) (abs (- (+ L (* 2 R)) 1))) 1))))
+  c33 (abs (- c33 (and A (<= (+ (abs (- (+ U (* 2 D)) 2)) (abs (- (+ L (* 2 R)) 2))) 1))))
+  c34 (abs (- c34 (and A (<= (+ (abs (- (+ U (* 2 D)) 2)) (abs (- (+ L (* 2 R)) 3))) 1))))
+  c41 (abs (- c41 (and A (<= (+ (abs (- (+ U (* 2 D)) 3)) (abs (- (+ L (* 2 R)) 0))) 1))))
+  c42 (abs (- c42 (and A (<= (+ (abs (- (+ U (* 2 D)) 3)) (abs (- (+ L (* 2 R)) 1))) 1))))
+  c43 (abs (- c43 (and A (<= (+ (abs (- (+ U (* 2 D)) 3)) (abs (- (+ L (* 2 R)) 2))) 1))))
+  c44 (abs (- c44 (and A (<= (+ (abs (- (+ U (* 2 D)) 3)) (abs (- (+ L (* 2 R)) 3))) 1))))
+  won (= 0 (+
+    (abs (- c11 (and A (<= (+ (abs (- (+ U (* 2 D)) 0)) (abs (- (+ L (* 2 R)) 0))) 1))))
+    (abs (- c12 (and A (<= (+ (abs (- (+ U (* 2 D)) 0)) (abs (- (+ L (* 2 R)) 1))) 1))))
+    (abs (- c13 (and A (<= (+ (abs (- (+ U (* 2 D)) 0)) (abs (- (+ L (* 2 R)) 2))) 1))))
+    (abs (- c14 (and A (<= (+ (abs (- (+ U (* 2 D)) 0)) (abs (- (+ L (* 2 R)) 3))) 1))))
+    (abs (- c21 (and A (<= (+ (abs (- (+ U (* 2 D)) 1)) (abs (- (+ L (* 2 R)) 0))) 1))))
+    (abs (- c22 (and A (<= (+ (abs (- (+ U (* 2 D)) 1)) (abs (- (+ L (* 2 R)) 1))) 1))))
+    (abs (- c23 (and A (<= (+ (abs (- (+ U (* 2 D)) 1)) (abs (- (+ L (* 2 R)) 2))) 1))))
+    (abs (- c24 (and A (<= (+ (abs (- (+ U (* 2 D)) 1)) (abs (- (+ L (* 2 R)) 3))) 1))))
+    (abs (- c31 (and A (<= (+ (abs (- (+ U (* 2 D)) 2)) (abs (- (+ L (* 2 R)) 0))) 1))))
+    (abs (- c32 (and A (<= (+ (abs (- (+ U (* 2 D)) 2)) (abs (- (+ L (* 2 R)) 1))) 1))))
+    (abs (- c33 (and A (<= (+ (abs (- (+ U (* 2 D)) 2)) (abs (- (+ L (* 2 R)) 2))) 1))))
+    (abs (- c34 (and A (<= (+ (abs (- (+ U (* 2 D)) 2)) (abs (- (+ L (* 2 R)) 3))) 1))))
+    (abs (- c41 (and A (<= (+ (abs (- (+ U (* 2 D)) 3)) (abs (- (+ L (* 2 R)) 0))) 1))))
+    (abs (- c42 (and A (<= (+ (abs (- (+ U (* 2 D)) 3)) (abs (- (+ L (* 2 R)) 1))) 1))))
+    (abs (- c43 (and A (<= (+ (abs (- (+ U (* 2 D)) 3)) (abs (- (+ L (* 2 R)) 2))) 1))))
+    (abs (- c44 (and A (<= (+ (abs (- (+ U (* 2 D)) 3)) (abs (- (+ L (* 2 R)) 3))) 1)))))))
+(sphere :radius .1)
