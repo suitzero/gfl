@@ -16,7 +16,7 @@ export function questions(g: Game): string {
 const answerShape = (g: Game) =>
   `{"shortest": 0, "reachable": 0, "same": [${g.pairs.map(() => 'false').join(', ')}], "canReach": false${g.winningMove ? ', "winningMove": "..."' : ''}}`;
 
-export function taskSheet(g: Game, lang: 'gfl' | 'py', cli: string): string {
+export function taskSheet(g: Game, lang: 'gfl' | 'py' | 'game', cli: string): string {
   const common = `# ${g.title}
 
 ${g.text}
@@ -33,6 +33,7 @@ ${answerShape(g)}
 Leave out (or set to null) any answer you could not work out; a wrong answer and a missing one both score zero, so do not guess blindly.
 
 Also write friction.md: a short list of every place where the language got in the way, where you repeated yourself, or where you wanted something the language does not have. One line each, concrete (what you were trying to say, what you had to write instead).`;
+  if (lang === 'game') return `${common}\n\n${gameGuide(g, cli)}`;
   if (lang === 'py') {
     return `${common}
 
@@ -71,4 +72,39 @@ which prints every state name after each move, and grade the simulation (not the
   node ${cli} rules sim ${g.id} game.gfl --table moves.json
 
 Work the way a GFL user would: use GFL and the gfl command only. Do not write or run Python, JavaScript or any other language, and do not compute the answers with another tool. Where GFL cannot do what you need, work out what you can by reasoning, say so in friction.md, and leave out answers you cannot get.`;
+}
+
+/** How to write a (game ...) form, for agents. */
+export function gameGuide(g: Game, cli: string): string {
+  return `## Write the game in GFL
+
+Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.
+
+  (game coins
+    (state c<k> 0 :for k 1 5)                       ; a family of state names c1 ... c5, all 0
+    (let heads (+ c1 c2 c3 c4 c5))                  ; a derived name
+    (move flip<k> :for k 1 4                        ; a family of four moves flip1 ... flip4
+       c<k> (- 1 c<k>) c<k+1> (- 1 c<k+1>))         ; assignments, all at once
+    (move shift :if (= c1 0)                        ; guard: if it is 0 the move does nothing
+       (for k 1 4 c<k> c<k+1>) c5 0)                ; repeated assignments
+    (won (= heads 4))                               ; won is a let
+    (law undo (flip1 flip1) ()))                    ; a claim: these always end the same
+
+- (state name value ...) declares the position. (let name expr ...) names a value computed from the current position whenever it is read; lets can use other lets. (won expr) is (let won expr).
+- (move name [:if guard] name expr ...) is a named move. Its assignments are all computed from the position before the move and happen at once, so (move a p1 p2 p2 p1) swaps two values. A name it does not assign keeps its value. If the guard is 0 the move does nothing.
+- Families: :for v low high ... (inclusive, several variables allowed) repeats a state, let, move or law for every value; :where cond keeps only the members where cond is not 0. A name with <...> is built from loop variables, with + - * allowed inside: c<r><c>, t<k+3>. Inside a move, (for v low high ... [:where cond] name expr ...) repeats assignments. Loop variables read as numbers anywhere in the form.
+- Operators: + - * / mod min max abs floor sqrt sin cos, (if c a b), (cond c1 v1 c2 v2 ... otherwise), (= a b ...) (!= a b) (< a b) (> a b) (<= a b) (>= a b), (and ...) (or ...) (not a) (xor ...). Comparisons give 1 or 0.
+- (law name (moves...) (moves...)) claims that the two sequences end in the same position from every position reachable from the start; () is the empty sequence.
+
+Your game must have a move with each of the move names above, and a state or let named for each observed value (${g.observe.join(' ')}) and won.
+
+Commands:
+  node ${cli} rules play game.gfl --moves ${g.moves.slice(0, 3).join(',')}      every state and let after each move
+  node ${cli} rules sim ${g.id} game.gfl                  grade the simulation (not the answers)
+  node ${cli} rules laws game.gfl                       check every (law ...) from every reachable position
+  node ${cli} rules ask game.gfl shortest | reachable | winning
+  node ${cli} rules ask game.gfl same "a b a" "b a b"   ("-" for the empty sequence)
+  node ${cli} rules ask game.gfl reach "x=1 y=2" [--moves a,b]
+
+Work the way a GFL user would: use GFL and the gfl command only. Do not write or run Python, JavaScript or any other language.`;
 }

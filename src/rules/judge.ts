@@ -9,6 +9,7 @@ import { minifyGFL } from '../inverse/charCount';
 import { readForms } from '../gfl/reader';
 import { printForm } from '../game/cart';
 import { answers, runMoves, type Answers, type Game } from './games';
+import { applyMove, parseRuleGame, valueOf, type RuleGame } from './lang';
 
 /** A fixed-seed generator, so every grader sees the same move runs. */
 export function mulberry(seed: number) {
@@ -181,3 +182,44 @@ export function traceCart(cartSource: string, table: Record<string, string[]>, m
 }
 
 export { runMoves };
+
+/** Grades a (game ...) form: moves by name, observed values and won by state or let name. */
+export function checkRuleGame(g: Game, source: string, runs = moveRuns(g)): SimResult {
+  let rg: RuleGame;
+  try {
+    rg = parseRuleGame(source);
+  } catch (e) {
+    return { ok: false, steps: 0, matched: 0, error: (e as Error).message };
+  }
+  const want = [...g.observe, 'won'];
+  const known = new Set([...rg.names, ...rg.lets]);
+  const missing = want.filter((n) => !known.has(n));
+  if (missing.length) return { ok: false, steps: 0, matched: 0, error: `the game has no state or let named ${missing.join(', ')}` };
+  const absent = g.moves.filter((m) => !rg.moves.some((x) => x.name === m));
+  if (absent.length) return { ok: false, steps: 0, matched: 0, error: `the game has no move named ${absent.join(', ')}` };
+  let steps = 0, matched = 0;
+  let first: string | undefined;
+  for (const run of runs) {
+    let s = rg.start.slice();
+    let ref = g.start;
+    try {
+      for (let k = 0; k < run.length; k++) {
+        s = applyMove(rg, s, run[k]);
+        ref = g.apply(ref, run[k]);
+        const exp = [...g.look(ref), g.won(ref) ? 1 : 0];
+        const got = want.map((n) => valueOf(rg, s, n));
+        steps++;
+        if (exp.every((w, j) => eq(w, got[j]))) matched++;
+        else if (!first) first = `after ${run.slice(0, k + 1).join(' ')}: expected ${exp.join(' ')}, got ${got.join(' ')} (${want.join(' ')})`;
+      }
+    } catch (e) {
+      return { ok: false, steps, matched, first, error: (e as Error).message };
+    }
+  }
+  return { ok: matched === steps, steps, matched, first };
+}
+
+/** Grades game.gfl in whichever form it is written: a (game ...) form, or a cart with a moves.json table. */
+export function checkGFL(g: Game, source: string, table: Record<string, string[]> | null): SimResult {
+  return /\(\s*game\b/.test(source) ? checkRuleGame(g, source) : checkCart(g, source, table ?? {});
+}

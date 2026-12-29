@@ -1,0 +1,11 @@
+(game cups
+  (state p1 1 p2 2 p3 3)
+  (move a p1 p2 p2 p1)
+  (move b p2 p3 p3 p2)
+  (won (and (= p1 3) (= p2 2) (= p3 1)))
+  (law braid (a b a) (b a b))
+  (law aa (a a) ())
+  (law ab-ba (a b) (b a))
+  (law abab-ba (a b a b) (b a))
+  (law ab3 (a b a b a b) ())
+  (law abba (a b b a) (b a a b)))

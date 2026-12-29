@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GAMES, type Game } from './games';
-import { checkCart, checkPython, scoreAnswers } from './judge';
+import { checkGFL, checkPython, scoreAnswers } from './judge';
 import { lengthOf, stripPython, type Length } from './measure';
 import { readForms } from '../gfl/reader';
 import { printForm } from '../game/cart';
@@ -42,7 +42,8 @@ export function gradeRun(g: Game, dir: string, lang: 'gfl' | 'py', simulate: (g:
 export const cartSim = (g: Game, dir: string) => {
   const src = join(dir, 'game.gfl');
   if (!existsSync(src)) return { ok: false, matched: 0, steps: 0 };
-  return checkCart(g, readFileSync(src, 'utf8'), JSON.parse(readFileSync(join(dir, 'moves.json'), 'utf8')));
+  const table = existsSync(join(dir, 'moves.json')) ? JSON.parse(readFileSync(join(dir, 'moves.json'), 'utf8')) : null;
+  return checkGFL(g, readFileSync(src, 'utf8'), table);
 };
 export const pySim = (g: Game, dir: string) => (existsSync(join(dir, 'game.py')) ? checkPython(g, join(dir, 'game.py')) : { ok: false, matched: 0, steps: 0 });
 

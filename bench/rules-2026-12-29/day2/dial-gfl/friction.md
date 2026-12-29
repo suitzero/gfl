@@ -1,0 +1,5 @@
+- Wrap-around: wanted "wheel turns forward mod 6" once; had to write (mod (+ wK 1) 6) six times across three moves (no increment-with-wrap / ranged state like (state w<k> 0 :range 0 5)).
+- Moves a b c are a family over wheel pairs (1,2) (2,3) (1,3) but the names aren't indexed and the pairs aren't i,i+1, so :for couldn't express them; wrote three near-identical moves by hand.
+- Won test "wheels read 3 4 5": wrote (and (= w1 3) (= w2 4) (= w3 5)); wanted a tuple compare like (= (w1 w2 w3) (3 4 5)) or a family form (and (= w<k> (+ k 2)) :for k 1 3).
+- Six `same` questions needed six separate `ask same` calls; no batch form or way to list several pairs (laws do batch, but then you must write each as a named law).
+- `ask reach` takes "w1=1 w2=0 w3=0" as a string; fine, but the answer is a bare false with no hint why (e.g. an invariant like parity of w1+w2+w3).
