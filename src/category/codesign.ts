@@ -36,4 +36,4 @@ export function boardShape(len: number, color = 'orange'): string {
   const sp = 0.22;
   return `(material :color "${color}" (translate :offset [${(-(len - 1) * sp / 2).toFixed(3)} 0 0] (smooth-union :k 0.15 (repeat :count ${len} :axis [1 0 0] :spacing ${sp} (sphere :radius 0.15)))))`;
 }
-export const BOARD_CAMERA = '(camera :position [0 0.5 30] :fov 3)';
+export const BOARD_CAMERA = '(camera :position [0 0.5 30] :fov 1.1)';

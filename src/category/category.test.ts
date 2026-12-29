@@ -5,15 +5,16 @@ import { scene, sameScene } from './scene';
 import { parseGFL } from '../gfl/parser';
 
 const state = (lv: DiagramLevel, s: DiagramLevel['solution']): DiagramState => ({ ...emptyState(lv.spec), ...s });
+const sceneL = (lv: DiagramLevel, shape: string) => scene(shape, lv.spec.camera);
 
 describe('diagram levels', () => {
   DIAGRAM_LEVELS.forEach((lv, i) => {
     test(`level ${i + 1}: the solution draws the target and near misses do not`, () => {
-      const target = scene(lv.spec.target);
+      const target = sceneL(lv, lv.spec.target);
       parseGFL(target);
-      expect(sameScene(scene(compile(lv.spec, emptyState(lv.spec))), target)).toBe(false);
-      expect(sameScene(scene(compile(lv.spec, state(lv, lv.solution))), target)).toBe(true);
-      for (const w of lv.wrong) expect(sameScene(scene(compile(lv.spec, state(lv, w))), target), JSON.stringify(w)).toBe(false);
+      expect(sameScene(sceneL(lv, compile(lv.spec, emptyState(lv.spec))), target)).toBe(false);
+      expect(sameScene(sceneL(lv, compile(lv.spec, state(lv, lv.solution))), target)).toBe(true);
+      for (const w of lv.wrong) expect(sameScene(sceneL(lv, compile(lv.spec, state(lv, w))), target), JSON.stringify(w)).toBe(false);
     });
   });
 });
@@ -85,22 +86,22 @@ describe('co-design level', () => {
 describe('what the reveals claim', () => {
   const lv = DIAGRAM_LEVELS;
   test('level 1: the order of these three boxes does not matter', () => {
-    const t = scene(lv[0].spec.target);
+    const t = sceneL(lv[0], lv[0].spec.target);
     for (const order of [['up', 'red', 'right'], ['red', 'right', 'up']]) {
-      expect(sameScene(scene(compile(lv[0].spec, state(lv[0], { boxes: [[order, []]] }))), t)).toBe(true);
+      expect(sameScene(sceneL(lv[0], compile(lv[0].spec, state(lv[0], { boxes: [[order, []]] }))), t)).toBe(true);
     }
   });
   test('level 2: the identity box changes nothing', () => {
-    const t = scene(lv[1].spec.target);
-    expect(sameScene(scene(compile(lv[1].spec, state(lv[1], { boxes: [[['id', 'right', 'id', 'grow', 'id'], []]] }))), t)).toBe(true);
+    const t = sceneL(lv[1], lv[1].spec.target);
+    expect(sameScene(sceneL(lv[1], compile(lv[1].spec, state(lv[1], { boxes: [[['id', 'right', 'id', 'grow', 'id'], []]] }))), t)).toBe(true);
   });
   test('level 4: a box slides through the crossing (naturality), and two crossings undo each other', () => {
-    const t = scene(lv[3].spec.target);
-    expect(sameScene(scene(compile(lv[3].spec, state(lv[3], { boxes: [[['up'], ['blue']], [[], []]], crossings: 1 }))), t)).toBe(true);
-    expect(sameScene(scene(compile(lv[3].spec, state(lv[3], { boxes: [[['up'], []], [['blue'], []]], crossings: 3 }))), t)).toBe(true);
+    const t = sceneL(lv[3], lv[3].spec.target);
+    expect(sameScene(sceneL(lv[3], compile(lv[3].spec, state(lv[3], { boxes: [[['up'], ['blue']], [[], []]], crossings: 1 }))), t)).toBe(true);
+    expect(sameScene(sceneL(lv[3], compile(lv[3].spec, state(lv[3], { boxes: [[['up'], []], [['blue'], []]], crossings: 3 }))), t)).toBe(true);
   });
   test('level 5: the unrolled loop is GFL repeat', () => {
-    const t = scene(lv[4].spec.target);
+    const t = sceneL(lv[4], lv[4].spec.target);
     const rep = '(translate :offset [-1.2 -0.7 0] (repeat :count 4 :axis [0.6 0.45 0] :spacing 0.75 (sphere :radius 0.3)))';
     expect(sameScene(scene(rep), t)).toBe(true);
   });

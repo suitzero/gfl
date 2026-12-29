@@ -13,7 +13,7 @@ export const cover = (r: Round) => Math.ceil(r.length / r.block - EPS);
 /** Most blocks that fit inside: the greatest n with n * block <= length. */
 export const fit = (r: Round) => Math.floor(r.length / r.block + EPS);
 
-const X0 = -2.3;
+const X0 = -2.1;
 const row = (n: number, block: number, y: number, color: string) =>
   n <= 0 ? '' : `(material :color "${color}" (translate :offset [${(X0 + block / 2).toFixed(3)} ${y} 0] (repeat :count ${n} :axis [1 0 0] :spacing ${block} (box :size [${(block * 0.45).toFixed(3)} 0.13 0.13]))))`;
 

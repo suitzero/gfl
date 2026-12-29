@@ -1,7 +1,7 @@
 /** Interactive wiring diagram for levels 1 to 5: place boxes, cross wires, set loop passes. */
 import { compile, cost, emptyState, identity, type BoxDef, type DiagramState } from './diagram';
 import type { DiagramLevel } from './levels';
-import { diffMask, paint, render, samePicture, scene } from './scene';
+import { diffMask, FRONT, paint, render, samePicture, scene, THUMB } from './scene';
 import { formatGFL } from '../gfl/format';
 import { parseGFL } from '../gfl/parser';
 
@@ -13,7 +13,7 @@ const segKey = (s: Seg) => ('body' in s ? 'body' : `${s.wire}:${s.part}`);
 
 function thumb(shape: string): string {
   const c = document.createElement('canvas');
-  paint(c, render(scene(shape), 96, 72));
+  paint(c, render(scene(shape, THUMB), 96, 72));
   return c.toDataURL();
 }
 
@@ -22,7 +22,8 @@ export function mountDiagram(root: HTMLElement, lv: DiagramLevel, onSolved: () =
   const st: DiagramState = emptyState(spec);
   let selected: Seg = spec.loop ? { body: true } : { wire: 0, part: 0 };
   let solved = false;
-  const thumbs = spec.inputs.map((w) => thumb(w.shape));
+  const thumbs = spec.inputs.map((w) => thumb(w.thumb ?? w.shape));
+  const cam = spec.camera ?? FRONT;
   const boxOf = (id: string): BoxDef => spec.palette.find((b) => b.id === id) ?? identity;
 
   root.innerHTML = `
@@ -49,7 +50,7 @@ export function mountDiagram(root: HTMLElement, lv: DiagramLevel, onSolved: () =
   const nowC = root.querySelector<HTMLCanvasElement>('#now')!;
   const goalC = root.querySelector<HTMLCanvasElement>('#goal')!;
   const diffBox = root.querySelector<HTMLInputElement>('#diff')!;
-  const goal = render(scene(spec.target));
+  const goal = render(scene(spec.target, cam));
   paint(goalC, goal);
 
   const listOf = (s: Seg): string[] => ('body' in s ? st.body : st.boxes[s.wire][s.part]);
@@ -127,7 +128,7 @@ export function mountDiagram(root: HTMLElement, lv: DiagramLevel, onSolved: () =
     const passes = root.querySelector('#passes');
     if (passes) passes.textContent = String(st.passes);
     const shape = compile(spec, st);
-    const src = scene(shape);
+    const src = scene(shape, cam);
     const now = render(src);
     const same = samePicture(now, goal);
     paint(nowC, now, diffBox.checked && !same ? diffMask(now, goal) : undefined);

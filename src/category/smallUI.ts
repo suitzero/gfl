@@ -1,6 +1,6 @@
 /** Levels 6 to 10: functor, Galois connection, co-design, and the two Kan extension levels. */
 import { paint, render, scene, TOP } from './scene';
-import { A_BOXES, B_BOXES, commutes, COMPOSITE, VIEW3D, WORLD } from './functor';
+import { A_BOXES, B_BOXES, commutes, COMPOSITE, VIEW3D, withFloor, WORLD } from './functor';
 import { cover, fit, galoisShape, ROUNDS } from './galois';
 import { BOARDS, BOARD_CAMERA, BUDGETS, compose, PHI, PSI, WAVES, boardShape, witnesses } from './codesign';
 import { answer, bestTest, forced, idx, L9_OBS, N, randomStair, testsNeeded, xy, type Obs, type Stair } from './kan';
@@ -23,14 +23,14 @@ export function mountFunctor(root: HTMLElement, onSolved: () => void): void {
   root.innerHTML = `
     <p class="task">왼쪽은 3D 세계, 오른쪽은 위에서 내려다본 지도야. 3D 상자마다 지도 상자 하나를 골라 줘. 조건은 하나: 3D에서 상자를 쓰고 지도로 본 것과, 지도로 먼저 보고 고른 상자를 쓴 것이 같아야 해.</p>
     <div class="fx-head">
-      <figure>${img(scene(WORLD, VIEW3D))}<figcaption>3D 세계</figcaption></figure>
+      <figure>${img(scene(withFloor(WORLD), VIEW3D))}<figcaption>3D 세계</figcaption></figure>
       <figure>${img(scene(WORLD, TOP))}<figcaption>그 지도</figcaption></figure>
     </div>
     <table class="fx">
       <tr><th>3D 상자</th><th>3D에서 쓰고 나서</th><th>그걸 지도로 본 것</th><th>지도 상자</th><th>지도에 고른 상자를 쓴 것</th><th></th></tr>
       ${A_BOXES.map((a) => `<tr data-row="${a.id}">
         <td><b>${esc(a.label)}</b></td>
-        <td>${img(scene(a.wrap(WORLD), VIEW3D))}</td>
+        <td>${img(scene(withFloor(a.wrap(WORLD)), VIEW3D))}</td>
         <td>${img(scene(a.wrap(WORLD), TOP))}</td>
         <td><select data-map="${a.id}"><option value="">고르기</option>${B_BOXES.map((b) => `<option value="${b.id}">${esc(b.label)}</option>`).join('')}</select></td>
         <td class="mapped"></td><td class="mark"></td></tr>`).join('')}
@@ -112,12 +112,12 @@ export function mountCodesign(root: HTMLElement, onSolved: () => void): void {
   const guess: (boolean | null)[][] = goal.map((r) => r.map(() => null));
   let solved = false;
   const boardImg = BOARDS.map((b) => img(scene(boardShape(b.len), BOARD_CAMERA), 'board', 90, 24));
-  const mark = (v: boolean | null) => (v === null ? '?' : v ? 'O' : '✕');
+  const mark = (v: boolean | null) => (v === null ? '?' : v ? '○' : '✕');
   const table = (rows: string[], cols: string[], cell: (i: number, j: number) => string, corner: string) =>
     `<table class="rel"><tr><th>${corner}</th>${cols.map((c) => `<th>${c}</th>`).join('')}</tr>${rows.map((r, i) => `<tr><th>${r}</th>${cols.map((_, j) => cell(i, j)).join('')}</tr>`).join('')}</table>`;
   const boardHead = BOARDS.map((b, k) => `${boardImg[k]}<br>${esc(b.name)}`);
   root.innerHTML = `
-    <p class="task">이 동네에서 파도에 맞는 보드(왼쪽 표)와, 예산으로 살 수 있는 보드(가운데 표)를 알아. 이걸로 "이 파도를 이 예산으로 탈 수 있나?" 표를 채워. 칸을 누르면 ? → O → ✕ 순서로 바뀌어.</p>
+    <p class="task">이 동네에서 파도에 맞는 보드(왼쪽 표)와, 예산으로 살 수 있는 보드(가운데 표)를 알아. 이걸로 "이 파도를 이 예산으로 탈 수 있나?" 표를 채워. 칸을 누르면 ? → ○ → ✕ 순서로 바뀌어.</p>
     <div class="rels">
       <div><h3>파도 → 보드: 탈 수 있나</h3>${table(WAVES, boardHead, (i, j) => `<td class="fixed ${PHI[i][j] ? 'y' : 'n'}">${mark(PHI[i][j])}</td>`, '')}</div>
       <div><h3>보드 → 예산: 살 수 있나</h3>${table(boardHead, BUDGETS, (i, j) => `<td class="fixed ${PSI[i][j] ? 'y' : 'n'}">${mark(PSI[i][j])}</td>`, '')}</div>

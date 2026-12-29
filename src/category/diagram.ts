@@ -29,7 +29,7 @@ export type MergeOp = 'union' | 'subtract';
 
 export interface DiagramSpec {
   /** One or two input wires: a label and the GFL shape it starts with. */
-  inputs: { label: string; shape: string }[];
+  inputs: { label: string; shape: string; thumb?: string }[];
   palette: BoxDef[];
   /** Two-wire levels end in a merge box. */
   merge?: { op: MergeOp; label: string };
@@ -39,6 +39,8 @@ export interface DiagramSpec {
   loop?: { maxPasses: number };
   /** The shape the output must draw. */
   target: string;
+  /** GFL camera for this level's pictures; the front view when absent. */
+  camera?: string;
 }
 
 /** Where boxes sit: segment [wire][0] is before the crossing, [wire][1] after it. Loop levels use `body`. */

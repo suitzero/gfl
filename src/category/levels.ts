@@ -59,17 +59,18 @@ export const L3: DiagramLevel = {
   wrong: [{ boxes: [[['right', 'red'], []], [['blue', 'left'], []]] }, { boxes: [[['left', 'blue'], []], [['red', 'right'], []]] }],
 };
 
-const BIG_BALL = '(sphere :radius 0.42)';
-const BIG_CUBE = '(box :size [0.4 0.4 0.4])';
+const BIG_BALL = '(sphere :radius 0.6)';
+const BIG_CUBE = '(box :size [0.55 0.55 0.55])';
 export const L4: DiagramLevel = {
   kind: 'diagram',
   task: '끝 상자는 "위 선에서 아래 선 빼기"야. 공이 위로, 상자가 아래로 들어오는데, 목표는 파란 상자를 공 모양으로 파낸 그림이야. 선을 꼬아도 돼.',
   spec: {
     inputs: [{ label: '공', shape: BIG_BALL }, { label: '상자', shape: BIG_CUBE }],
-    palette: [up(0.35), blue, red],
+    palette: [up(0.5), blue, red],
     merge: { op: 'subtract', label: '위 − 아래' },
     cross: true,
-    target: `(subtract (material :color "blue" ${BIG_CUBE}) (translate :offset [0 0.35 0] ${BIG_BALL}))`,
+    camera: '(camera :position [2.4 3.2 6] :fov 26)',
+    target: `(subtract (material :color "blue" ${BIG_CUBE}) (translate :offset [0 0.5 0] ${BIG_BALL}))`,
   },
   solution: { boxes: [[['up'], []], [['blue'], []]], crossings: 1 },
   wrong: [
@@ -84,7 +85,7 @@ export const L5: DiagramLevel = {
   kind: 'diagram',
   task: '고리 안의 상자는 매번 마지막 공을 받아 새 공을 내고, 그 공이 다시 고리를 돌아. 몇 바퀴 돌릴지와 고리 안에 무엇을 둘지 정해서 목표 계단을 만들어.',
   spec: {
-    inputs: [{ label: '공', shape: START }],
+    inputs: [{ label: '공', shape: START, thumb: '(sphere :radius 0.3)' }],
     palette: [right(0.6), up(0.45), down(0.45)],
     loop: { maxPasses: 5 },
     target: `(union ${[0, 1, 2, 3].map((k) => `(translate :offset [${(-1.2 + 0.6 * k).toFixed(2)} ${(-0.7 + 0.45 * k).toFixed(2)} 0] (sphere :radius 0.3))`).join(' ')})`,
