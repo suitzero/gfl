@@ -1,0 +1,4 @@
+(game g
+  (state level 0)
+  (move u level (min 15 (+ level 1)))
+  (move d level (max 0 (- level 1))))

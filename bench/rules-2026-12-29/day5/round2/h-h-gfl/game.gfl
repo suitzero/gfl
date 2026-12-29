@@ -1,0 +1,5 @@
+(game h
+  (state a 0 b 0 c 0 open 0 :mod 4)
+  ; open latches when the dials come to a=2 b=3 c=1; w = a+4b+16c just before the move
+  (move <m> :each [m k w] [x a 29] [y b 26] [z c 14]
+     k (+ k 1) open (max open (= (+ a (* 4 b) (* 16 c)) w))))

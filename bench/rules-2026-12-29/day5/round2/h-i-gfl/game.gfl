@@ -1,0 +1,5 @@
+; lamp toggles on k, except every third k in a row; w resets the run counter c
+(game h-i
+  (state lamp 0 c 0 :mod 3)
+  (move k lamp (xor lamp (< c 2)) c (+ c 1))
+  (move w c 0))

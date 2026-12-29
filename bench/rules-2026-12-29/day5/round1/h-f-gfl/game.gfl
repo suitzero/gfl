@@ -1,0 +1,4 @@
+(game f
+  (state pos 0 d 1)                          ; d: direction, +1 or -1
+  (move f pos (max 0 (min 4 (+ pos d))))     ; step, clamped to 0..4
+  (move t d (- d)))                          ; turn around

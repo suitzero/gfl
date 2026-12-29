@@ -1,0 +1,8 @@
+; hypothesis: d3 d2 d1 are the base-3 digits of one counter v (mod 27); i adds 1, j adds 4
+(game e
+  (state v 0 :mod 27)
+  (let d1 (mod v 3)
+       d2 (mod (floor (/ v 3)) 3)
+       d3 (floor (/ v 9)))
+  (move i v (+ v 1))
+  (move j v (+ v 4)))

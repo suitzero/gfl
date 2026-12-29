@@ -1,0 +1,5 @@
+(game lift
+  (state floor 0 door 0)
+  (move u :if (not door) floor (min 4 (+ floor 1)))
+  (move d :if (not door) floor (max 0 (- floor 1)))
+  (move o door (- 1 door)))

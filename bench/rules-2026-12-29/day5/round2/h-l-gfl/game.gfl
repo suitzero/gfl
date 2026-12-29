@@ -1,0 +1,5 @@
+(game l
+  (state x 0 :mod 7)   ; observed
+  (state y 0 :mod 3)   ; hidden: number of moves so far, mod 3
+  (move a x (+ x y) y (+ y 1))
+  (move b y (+ y 1)))

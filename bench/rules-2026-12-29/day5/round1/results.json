@@ -1,0 +1,170 @@
+[
+ {
+  "game": "h-a",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 66,
+   "tokens": 29
+  },
+  "solver": null
+ },
+ {
+  "game": "h-a",
+  "lang": "py",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 171,
+   "tokens": 76
+  },
+  "solver": null
+ },
+ {
+  "game": "h-b",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 146,
+   "tokens": 51
+  },
+  "solver": null
+ },
+ {
+  "game": "h-b",
+  "lang": "py",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 246,
+   "tokens": 97
+  },
+  "solver": null
+ },
+ {
+  "game": "h-c",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 101,
+   "tokens": 57
+  },
+  "solver": null
+ },
+ {
+  "game": "h-c",
+  "lang": "py",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 208,
+   "tokens": 90
+  },
+  "solver": null
+ },
+ {
+  "game": "h-d",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 87,
+   "tokens": 48
+  },
+  "solver": null
+ },
+ {
+  "game": "h-d",
+  "lang": "py",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 202,
+   "tokens": 97
+  },
+  "solver": null
+ },
+ {
+  "game": "h-e",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 116,
+   "tokens": 54
+  },
+  "solver": null
+ },
+ {
+  "game": "h-e",
+  "lang": "py",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 155,
+   "tokens": 65
+  },
+  "solver": null
+ },
+ {
+  "game": "h-f",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 75,
+   "tokens": 30
+  },
+  "solver": null
+ },
+ {
+  "game": "h-f",
+  "lang": "py",
+  "simOk": true,
+  "matched": 20000,
+  "steps": 20000,
+  "answersRight": 0,
+  "asked": 0,
+  "rules": {
+   "chars": 161,
+   "tokens": 67
+  },
+  "solver": null
+ }
+]

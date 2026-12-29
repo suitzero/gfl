@@ -1,0 +1,4 @@
+(game k
+  (state n 0 :mod 12)
+  (move i n (+ n 1))
+  (move r n 0))

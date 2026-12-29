@@ -23,7 +23,8 @@ export function mulberry(seed: number) {
   };
 }
 
-export function moveRuns(g: Game, runs = 40, length = 30, seed = 7): string[][] {
+/** The held-out runs that grade a simulation: 40 runs of 30 moves; hidden games get 100 runs of 200, so rarely reached parts count. */
+export function moveRuns(g: Game, runs = g.observeOnly ? 100 : 40, length = g.observeOnly ? 200 : 30, seed = 7): string[][] {
   const rand = mulberry(seed);
   return Array.from({ length: runs }, () => Array.from({ length }, () => g.moves[Math.floor(rand() * g.moves.length)]));
 }
@@ -112,7 +113,7 @@ try:
         for m in run:
             s = mod.move(s, m)
             o = mod.observe(s)
-            rows.append([float(o[n]) for n in req['names']] + [1.0 if mod.won(s) else 0.0])
+            rows.append([float(o[n]) for n in req['names']] + ([] if req.get('noWon') else [1.0 if mod.won(s) else 0.0]))
         out.append(rows)
 except Exception as e:
     json.dump({'error': f'{type(e).__name__}: {e}', 'rows': out}, sys.stdout); sys.exit(0)
@@ -121,7 +122,7 @@ json.dump({'rows': out}, sys.stdout)
 
 export function checkPython(g: Game, file: string, runs = moveRuns(g)): SimResult & { ms?: number } {
   const t0 = performance.now();
-  const r = spawnSync('python3', ['-I', '-c', HARNESS, file], { input: JSON.stringify({ runs, names: g.observe }), encoding: 'utf8', maxBuffer: 1 << 26 });
+  const r = spawnSync('python3', ['-I', '-c', HARNESS, file], { input: JSON.stringify({ runs, names: g.observe, noWon: !!g.observeOnly }), encoding: 'utf8', maxBuffer: 1 << 26 });
   const ms = performance.now() - t0;
   if (r.status !== 0) return { ok: false, steps: 0, matched: 0, error: r.stderr.slice(-400) };
   const res = JSON.parse(r.stdout) as { rows?: number[][][]; error?: string };
@@ -132,7 +133,7 @@ export function checkPython(g: Game, file: string, runs = moveRuns(g)): SimResul
     let ref = g.start;
     run.forEach((m, k) => {
       ref = g.apply(ref, m);
-      const want = [...g.look(ref), g.won(ref) ? 1 : 0];
+      const want = g.observeOnly ? g.look(ref) : [...g.look(ref), g.won(ref) ? 1 : 0];
       const got = res.rows?.[i]?.[k];
       if (!got) return;
       steps++;
@@ -199,7 +200,7 @@ export function checkRuleGame(g: Game, source: string, runs = moveRuns(g)): SimR
   } catch (e) {
     return { ok: false, steps: 0, matched: 0, error: (e as Error).message };
   }
-  const want = [...g.observe, 'won'];
+  const want = g.observeOnly ? [...g.observe] : [...g.observe, 'won'];
   const known = new Set([...rg.names, ...rg.lets]);
   const missing = want.filter((n) => !known.has(n));
   if (missing.length) return { ok: false, steps: 0, matched: 0, error: `the game has no state or let named ${missing.join(', ')}` };
@@ -214,7 +215,7 @@ export function checkRuleGame(g: Game, source: string, runs = moveRuns(g)): SimR
       for (let k = 0; k < run.length; k++) {
         s = applyMove(rg, s, run[k]);
         ref = g.apply(ref, run[k]);
-        const exp = [...g.look(ref), g.won(ref) ? 1 : 0];
+        const exp = g.observeOnly ? g.look(ref) : [...g.look(ref), g.won(ref) ? 1 : 0];
         const got = want.map((n) => valueOf(rg, s, n));
         steps++;
         if (exp.every((w, j) => eq(w, got[j]))) matched++;
@@ -228,6 +229,6 @@ export function checkRuleGame(g: Game, source: string, runs = moveRuns(g)): SimR
 }
 
 /** Grades game.gfl in whichever form it is written: a (game ...) form, or a cart with a moves.json table. */
-export function checkGFL(g: Game, source: string, table: Record<string, string[]> | null): SimResult {
-  return /\(\s*game\b/.test(source) ? checkRuleGame(g, source) : checkCart(g, source, table ?? {});
+export function checkGFL(g: Game, source: string, table: Record<string, string[]> | null, runs = moveRuns(g)): SimResult {
+  return /\(\s*game\b/.test(source) ? checkRuleGame(g, source, runs) : checkCart(g, source, table ?? {}, runs);
 }

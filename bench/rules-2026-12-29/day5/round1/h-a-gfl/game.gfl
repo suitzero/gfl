@@ -1,0 +1,4 @@
+(game h-a
+  (state x 0 y 0 :mod 5)
+  (move a x (+ x 1))
+  (move b y (+ y x)))
