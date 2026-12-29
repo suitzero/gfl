@@ -2,13 +2,23 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { answers } from './games';
+import { answers, type Game } from './games';
 import { ALL_GAMES as GAMES, findGame as gameById } from './catalog';
-import { cartRuleChars, checkGFL, checkPython, scoreAnswers, traceCart } from './judge';
+import { checkGFL, checkPython, scoreAnswers, traceCart } from './judge';
 import { applyMove, parseRuleGame, parseSequence, valueOf } from './lang';
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
-import { taskSheet } from './task';
-import { reportRuns, reportTable } from './report';
+import { hiddenSheet, setShowGaps, taskSheet } from './task';
+import { playTrace, PROBE_BUDGET, traces, TRAIN, type Trace } from './hidden';
+import { appendFileSync } from 'node:fs';
+
+/** The training traces plus the probes in ./probes.log, as move lists. */
+function trainingRuns(g: Game): string[][] {
+  const probes: Trace[] = existsSync('probes.log') ? readFileSync('probes.log', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+  return [...traces(g, TRAIN.runs, TRAIN.length, TRAIN.seed), ...probes].map((t) => t.moves);
+}
+import { gflRuleText, reportRuns, reportTable } from './report';
+import { expandMoves, gaps, shortMoves } from './gaps';
+import { lengthOf, stripPython } from './measure';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -34,11 +44,13 @@ export const RULES_USAGE = `Usage:
   gfl rules ask <game.gfl> reach "x=1 y=2" [--moves a,b]        can that position be reached (with only those moves)?
   gfl rules ask <game.gfl> reach "(= [p<k> :for k 1 12] [...])"  the position as an expression, as in a let
   gfl rules check <game> <dir>            grade game.gfl + moves.json, game.py and answers.json in <dir>
+  gfl rules traces <h-game> | probe <h-game> --moves a,b | fit <h-game> <file>   hidden games (day 5)
+  gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
   gfl rules report <dir> [--out results.json]   grade every <game>-gfl and <game>-py folder in <dir>`;
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, steps: { type: 'boolean' }, gaps: { type: 'boolean' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -47,6 +59,65 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   const json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
   if (sub === 'list') {
     for (const g of GAMES) log(`${g.id.padEnd(8)} ${g.title} (${g.moves.length} moves, ${g.observe.length} observed)`);
+    return 0;
+  }
+  if (sub === 'task' && positionals[0]?.startsWith('h-')) {
+    const g = game(positionals[0]);
+    setShowGaps(Boolean(values.gaps));
+    log(hiddenSheet(g, values.lang === 'py' ? 'py' : 'game', cli, PROBE_BUDGET, TRAIN));
+    return 0;
+  }
+  if (sub === 'traces') {
+    const g = game(positionals[0]);
+    if (!g.observeOnly) throw new Error('traces are for hidden games (h-...)');
+    const runs = traces(g, TRAIN.runs, TRAIN.length, TRAIN.seed);
+    if (values.steps) {
+      runs.forEach((t, r) => {
+        log(`run ${r + 1}\nstep move   ${g.observe.join(' ')}`);
+        t.observed.forEach((o, k) => log(`${String(k).padStart(4)} ${(k ? t.moves[k - 1] : 'start').padEnd(6)} ${o.join(' ')}`));
+      });
+      return 0;
+    }
+    log(JSON.stringify({ moves: g.moves, observe: g.observe, runs }));
+    return 0;
+  }
+  if (sub === 'probe') {
+    const g = game(positionals[0]);
+    if (!g.observeOnly) throw new Error('probes are for hidden games (h-...)');
+    const moves = expandMoves(values.moves ?? '', g.moves);
+    if (moves.length > 30) throw new Error(`A probe plays at most 30 moves (this one is ${moves.length})`);
+    const t = playTrace(g, moves);
+    appendFileSync('probes.log', `${JSON.stringify(t)}\n`);
+    const used = readFileSync('probes.log', 'utf8').split('\n').filter(Boolean).length;
+    log(`move   ${g.observe.join(' ')}`);
+    t.observed.forEach((o, k) => log(`${(k ? moves[k - 1] : 'start').padEnd(6)} ${o.join(' ')}`));
+    log(`(probe ${used} of ${PROBE_BUDGET})`);
+    return 0;
+  }
+  if (sub === 'fit') {
+    const g = game(positionals[0]);
+    const file = positionals[1];
+    if (!file) throw new Error(RULES_USAGE);
+    const runs = trainingRuns(g);
+    const src = readFileSync(file, 'utf8');
+    const r = file.endsWith('.py') ? checkPython(g, file, runs) : checkGFL(g, src, null, runs);
+    let tokens = '';
+    try { tokens = `\nyour rules: ${lengthOf(file.endsWith('.py') ? stripPython(src) : gflRuleText(src)).tokens} tokens`; } catch { /* does not parse */ }
+    log(r.error ? `ERROR ${r.error}` : `${r.matched}/${r.steps} moves match the traces and your probes${r.first ? `\nfirst mismatch ${r.first}` : ''}${tokens}`);
+    return r.ok ? 0 : 1;
+  }
+  if (sub === 'gaps') {
+    const g = game(positionals[0]);
+    const file = positionals[1];
+    if (!file || file.endsWith('.py')) throw new Error('gfl rules gaps <game> <game.gfl>');
+    const rg = parseRuleGame(readFileSync(file, 'utf8'));
+    const r = gaps(rg, trainingRuns(g), Number(values.limit ?? 200_000));
+    const show = (s: number[]) => g.observe.map((n) => `${n}=${+valueOf(rg, s, n).toFixed(6)}`).join(' ');
+    log(`your rules reach ${r.truncated ? `more than ${r.positions}` : r.positions} positions from the start${r.truncated ? ' (they set no bound here, and the traces cannot show one)' : ''}`);
+    log(`the traces and your probes tried ${r.tried} of their ${r.pairs} (position, move) pairs; on the other ${r.pairs - r.tried}, any outcome fits what you have seen`);
+    for (const u of r.untried.slice(0, 8)) log(`  untried: ${u.move} at ${show(u.position)}   (from the start: ${u.path.length ? shortMoves(u.path) : 'nothing'})`);
+    if (r.untried.length > 8) log(`  ... and ${r.untried.length - 8} more`);
+    if (r.probe.covers) log(`a probe that tries ${r.probe.covers} of them: --moves ${shortMoves(r.probe.moves)}`);
     return 0;
   }
   if (sub === 'task') {
@@ -82,7 +153,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
       const table = existsSync(join(dir, 'moves.json')) ? json(join(dir, 'moves.json')) : null;
       const sim = checkGFL(g, src, table);
       let chars: number | null = null;
-      try { chars = cartRuleChars(src); } catch { /* does not parse */ }
+      try { chars = gflRuleText(src).length; } catch { /* does not parse */ }
       out.gfl = { ...sim, ruleChars: chars };
     }
     if (existsSync(join(dir, 'game.py'))) {

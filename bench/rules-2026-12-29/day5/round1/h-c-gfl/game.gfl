@@ -1,0 +1,5 @@
+; p<k> toggles b<k> and its ring neighbour b<k+1> (b5 wraps to b1)
+(game hc
+  (state b<k> [1 0 0 1 0] :for k 1 5)
+  (move p<k> :for k 1 5
+     b<k> (not b<k>) b<k%5+1> (not b<k%5+1>)))

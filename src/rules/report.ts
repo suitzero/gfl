@@ -70,7 +70,7 @@ export function gradeRun(g: Game, dir: string, lang: 'gfl' | 'py', simulate: (g:
   let tool: ToolScore | undefined;
   if (lang === 'gfl' && existsSync(join(dir, 'game.gfl'))) {
     const src = readFileSync(join(dir, 'game.gfl'), 'utf8');
-    if (/\(\s*game\b/.test(src)) try { tool = toolScore(g, src); } catch { /* does not parse */ }
+    if (!g.observeOnly && /\(\s*game\b/.test(src)) try { tool = toolScore(g, src); } catch { /* does not parse */ }
   }
   return { game: g.id, lang, simOk: sim.ok, matched: sim.matched, steps: sim.steps, answersRight: ans.right, asked: ans.asked, rules, solver, tool };
 }

@@ -1,0 +1,9 @@
+; Hidden game J: a 6x6 grid, x and y in 0..5, starting at (0,0).
+; Cell (4,3) is a wall. A move off the edge or into the wall does nothing.
+; (and c d) is 1 when both hold, so each move steps by 1 or 0.
+(game j
+  (state x 0 y 0)
+  (move n y (+ y (and (< y 5) (!= [x y] [4 2]))))
+  (move s y (- y (and y (!= [x y] [4 4]))))
+  (move e x (+ x (and (< x 5) (!= [x y] [3 3]))))
+  (move w x (- x (and x (!= [x y] [5 3])))))

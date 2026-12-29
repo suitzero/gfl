@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone.
 
 ## The question
 
@@ -280,3 +280,63 @@ Friction that came up twice or more, and what changed for it:
 | the structure report read like a failure ("labels: no ...") | 2 | reworded: "rearrangements: not this kind", and it says which answers are exact |
 
 Single reports fixed as bugs: `ask winning` overflowed the stack on TopSpin; it now works back from the ended positions over the reachable ones and says when there are too many. A shortest path of 4,095 moves no longer prints on one line.
+
+## Day 5: finding the rules from play alone
+
+Days 1 to 4 gave the agent the rules in words. Day 5 gives only what happens: a hidden game (`src/rules/hidden.ts`), three runs of 40 random moves with what is observed after each (`gfl rules traces`), and up to 20 probes of up to 30 moves the agent chooses (`gfl rules probe`). The agent writes rules that reproduce it, in GFL or in Python. The grade is held-out play the agent never sees, 100 runs of 200 random moves (20,000 moves) per game, and then the length of the rules: every observed value must match, and among rules that all match, shorter wins.
+
+### Round one: six games the traces pin down
+
+A two-dial counter, a lift that moves only with the door shut, five bulbs in a ring, four cups, a base-3 odometer, and a walker with a hidden facing.
+
+| game | GFL rules | Python game.py | GFL held-out | Python held-out |
+|---|---|---|---|---|
+| h-a dials | 29 | 76 | pass | pass |
+| h-b lift | 51 | 97 | pass | pass |
+| h-c ring | 57 | 90 | pass | pass |
+| h-d cups | 48 | 97 | pass | pass |
+| h-e odometer | 54 | 65 | pass | pass |
+| h-f walker | 30 | 67 | pass | pass |
+| total | 269 | 492 | 6/6 | 6/6 |
+
+All twelve agents got every game right in about a minute each, with one to three probes. GFL rules came out 45% shorter. The games were too easy to show anything else: random runs had already tried almost every case.
+
+The friction log, by how many runs reported it:
+
+| friction | runs | change |
+|---|---|---|
+| no way to tell what the traces have not tested yet ("something past 40 moves could differ", "when everything matches, fit gives no hint where unseen behaviour might differ") | 11 | `gfl rules gaps`, below |
+| `fit` gives no length, so a shorter version cannot be compared | 10 | `fit` prints the rules' length in tokens |
+| the probe rejects `a^30`, which the guide says works | 4 | probes take `a^30` and `(a b)^15` |
+| moves lined up one step off when reading traces.json by eye (runs briefly believed in a lag or hidden state that was not there) | 3 | `gfl rules traces <game> --steps` prints move and observation side by side |
+
+### What the traces leave open
+
+Traces fix a set of rules only on the (position, move) pairs that were actually played. On every other pair of the agent's own rules, any outcome fits what was seen equally well. `gfl rules gaps <game> game.gfl` explores the agent's rules from the start, replays the traces and probes through them, and lists the pairs never tried, each with how to get there, plus one probe of up to 30 moves that tries as many as it can (walk to the nearest untried pair, try it, repeat). If the rules set no bound, it says so: the traces cannot show where a counter stops.
+
+It reads the agent's rules, which is why it needs GFL: rules written as data can be explored, a Python function cannot. It also has a plain limit: it sees only the positions the agent's rules have, so hidden state the agent left out is invisible to it, as two agents noted.
+
+In mathematical terms, the traces give the rules on a part of the position-and-move graph, and every way of filling in the rest agrees with them; `gaps` is the list of places where those fillings can differ (where the smallest and largest extensions of the traces, the left and right Kan extensions along the inclusion of the tried part, disagree). The name came after the tool, and the tool after eleven of twelve runs asked for it.
+
+### Round two: six games the traces do not pin down
+
+A tank whose cap (15) the traces never reach, a combination lock that opens for good at 2 3 1 (one of nine dial settings the traces never visit), a switch that ignores every third press in a row, a 6 by 6 board with one blocked cell, a counter that wraps after 11 (the traces never pass 6), and a hidden clock that changes what a move adds. GFL agents had `gaps`; Python agents had everything else.
+
+| game | GFL rules | Python game.py | GFL probes | Python probes | GFL held-out | Python held-out |
+|---|---|---|---|---|---|---|
+| h-g tank | 29 | 49 | 3 | 3 | pass | pass |
+| h-h lock | 63 | 91 | 17 | 5 | pass | pass |
+| h-i switch | 35 | 66 | 2 | 5 | pass | pass |
+| h-j board | 84 | 78 | 7 | 8 | pass | pass |
+| h-k counter | 23 | 43 | 7 | 5 | pass | pass |
+| h-l clock | 37 | 57 | 6 | 5 | pass | pass |
+| total | 271 | 384 | 42 | 31 | 6/6 | 6/6 |
+
+- **Every agent found every hidden rule**, in both languages. A random 40-move run left the cap, the lock's combination and the wrap unseen, and every agent spent a probe on exactly those places before writing the rule.
+- **GFL rules were 29% shorter** (271 tokens against 384). The one loss is the board, where the Python agent stored the position as a complex number.
+- **`gaps` did not change who got it right.** What it changed is what an agent can say when it stops: each GFL agent ended with "every one of the N (position, move) pairs my rules reach has been tried against the hidden game" (381 of 381 on the lock), which is a check of its own rules against the game, not a guess. On the lock the agent bought that by following the tool's suggestions for 14 more probes than the Python agent used. Python agents found the untried settings by their own analysis of the traces.
+- **The doubt no tool here answers** came from nearly every agent: probes stop at 30 moves and the grade runs 200, so a rule that changes late in a run cannot be tested. None of these games has one; a game that did would need longer probes or a different kind of question.
+
+Round two's friction, twice or more: the probe cap printed a JavaScript stack trace (every `gfl rules` error now prints one line), and naming moves x, y, z themselves in an `:each` family needs `(move <m> :each [m ...] ...)`, which the guide now shows. Reported once and left as is: no way to test the position after a move inside a guard, no clamp operator, and no notation for walls on a grid.
+
+Day 5's runs are in `bench/rules-2026-12-29/day5/round1` and `round2`, each with `table.md` and `results.json`.

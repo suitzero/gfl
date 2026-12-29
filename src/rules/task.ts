@@ -96,7 +96,7 @@ Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.
 - Operators: + - * / mod min max abs floor sqrt sin cos, (if c a b), (cond c1 v1 c2 v2 ... otherwise), (= a b ...) (!= a b) (< a b) (> a b) (<= a b) (>= a b), (and ...) (or ...) (not a) (xor ...). Comparisons give 1 or 0.
 - Reductions over a family inside an expression: (sum e :for k 1 9), and likewise count all any min max; :where c keeps the members where c is not 0 and may read the position; :else v is the value of an empty min or max. Example: (min i :for i 1 3 :where (= d<i> p) :else 4).
 - (in x a b c) is 1 if x equals one of them; (at i v0 v1 v2) picks the value at index i, from 0. Tuples in brackets compare whole: (= [t1 t2 t3] [1 2 3]), (in [x y] [1 0] [3 1]).
-- :each [v w] [1 x] [2 y] ... repeats over listed rows; a value may be a number, a name or an expression, and a name can be used where a state name goes: (move take<h> :each [h s] [a x] [b y] s (- s 1)).
+- :each [v w] [1 x] [2 y] ... repeats over listed rows; a value may be a number, a name or an expression, and a name can be used where a state name goes: (move take<h> :each [h s] [a x] [b y] s (- s 1)). A family's name needs a <...>: to name moves x and y themselves, write (move <m> :each [m v] [x a] [y b] v (+ v 1)).
 - A name whose <...> reads the position is computed when the move runs: with (let b ...) the cell of the blank, t<b> reads that cell and (move m ... t<b> 5) sets it. Inside <...>, % is a remainder that is never negative: w<i%8+1>.
 - Family tuples: (= [p<k> :for k 1 12] [...]). (state w<k> 0 :for k 1 8 :mod 12) makes those names wrap at 12 after every move; :mod applies to every name in that (state ...) form. A list gives a family its start values in order: (state c<r><k> [2 2 0 1] :for r 1 2 k 1 2).
 - % works in any built name, loop variables included: (for k 1 20 p<k> p<k%20+1>) rotates a ring.
@@ -120,4 +120,51 @@ Commands:
 Every answer says how it was found. When the moves only rearrange values (copying them and comparing them for equality or with constants) or only add fixed amounts modulo fixed numbers, same, laws, reachable and reach are proved for any size, and so is shortest for added amounts; otherwise searches stop after 300000 positions and say so (--limit N changes that).
 
 Work the way a GFL user would: use GFL and the gfl command only. Do not write or run Python, JavaScript or any other language.`;
+}
+
+/** The task sheet for a hidden game (day 5): traces instead of rules. */
+let showGaps = false;
+/** Whether GFL hidden-game sheets list `rules gaps` (day 5, round two). */
+export function setShowGaps(on: boolean) { showGaps = on; }
+const gapsLine = (g: Game, cli: string) => (showGaps ? `
+  node ${cli} rules gaps ${g.id} game.gfl                 the (position, move) pairs of your rules that no trace or probe has tried, and a probe that tries as many as it can` : '');
+
+export function hiddenSheet(g: Game, lang: 'game' | 'py', cli: string, budget: number, train: { runs: number; length: number }): string {
+  const common = `# ${g.title}
+
+You do not get the rules of this game. You get what happens when it is played, and you write rules that reproduce it.
+
+Moves: ${g.moves.join(' ')}
+Observed: ${g.observe.join(' ')} (numbers)
+
+traces.json in this folder holds ${train.runs} runs of ${train.length} random moves from the start: for each run, the moves, and what is observed at the start and after every move.
+
+You may also run up to ${budget} probes, each one a list of up to 30 moves played from the start:
+  node ${cli} rules probe ${g.id} --moves ${g.moves.slice(0, 2).join(',')},...
+prints what is observed after each move. ${g.moves[0]}^5 repeats a move and (${g.moves.slice(0, 2).join(' ')})^3 a group. Every call counts as one probe and is written to probes.log in this folder.
+
+To read the traces move by move:
+  node ${cli} rules traces ${g.id} --steps
+
+You are graded on runs you never see: 100 runs of 200 random moves, so parts of the game that short runs rarely reach count too. The score is the fraction of moves after which every observed value matches the hidden game, then the length of your rules (tokens; comments and layout are free). Rules that match everything beat shorter ones that do not; among rules that match everything, shorter is better.
+
+Check your rules against traces.json and your probes with:
+  node ${cli} rules fit ${g.id} <your file>
+It prints the first mismatch, if any, and your rules' length in tokens.
+
+Also write friction.md: a short list of every place where the language or the tools got in the way, or where you wanted something they do not have. Include where the traces left you unsure what the rules are and how you decided. One line each, concrete.`;
+  if (lang === 'py') {
+    return `${common}
+
+## Write the rules in Python
+
+Write game.py in this folder with three functions:
+  start()            -> a state (any Python value you like)
+  move(state, name)  -> the next state
+  observe(state)     -> a dict from each observed name to a number
+You may use Python freely to study the traces.`;
+  }
+  return `${common}
+
+${gameGuide(g, cli).replace(/Your game must have[^\n]*/, `Your game must have a move with each of the move names above, and a state or let named for each observed value (${g.observe.join(' ')}). It needs no won.`)}${gapsLine(g, cli)}`;
 }

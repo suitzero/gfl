@@ -1,0 +1,4 @@
+(game d
+  (state q1 1 q2 2 q3 3 q4 4)
+  (move s q2 q3 q3 q2)                 ; swap the middle two
+  (move c q1 q2 q2 q3 q3 q4 q4 q1))    ; rotate left

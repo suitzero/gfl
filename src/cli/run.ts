@@ -251,7 +251,7 @@ export async function run(argv: string[], options: Partial<Io> = {}): Promise<nu
     return 0;
   } catch (e) {
     const { code } = e as NodeJS.ErrnoException;
-    const expected = e instanceof UsageError || code?.startsWith('ERR_PARSE_ARGS') || code === 'ENOENT' || code === 'EEXIST';
+    const expected = e instanceof UsageError || command === 'rules' || code?.startsWith('ERR_PARSE_ARGS') || code === 'ENOENT' || code === 'EEXIST';
     logError(expected ? `gfl: ${(e as Error).message}` : e);
     return 1;
   }

@@ -25,6 +25,8 @@ export interface Game<S = number[]> {
   pairs: [string[], string[]][];
   /** A position (as observed numbers) and the moves allowed for "can it be reached from the start?". */
   reach: { target: number[]; moves?: string[] };
+  /** Hidden games (day 5): the agent is graded on the observed values only, not on won. */
+  observeOnly?: boolean;
   /** For two-player games: ask for a first move that wins against any reply. */
   winningMove?: { won: (s: S) => boolean; mover: (s: S) => number };
 }
