@@ -10,6 +10,21 @@ A coding agent's job, in the long run, is less to win games than to write games 
 
 The method is bottom up. Agents write small games in GFL first and keep a list of every place the language got in the way. A feature goes into GFL only when the same trouble shows up in more than one game. Names from mathematics, if any fit, are given afterwards.
 
+## The week in short
+
+About 120 agent runs over six days, every GFL run matched by a Python run of the same task. Rule lengths are in tokens, answers are graded against brute force or held-out play.
+
+| day | task | GFL | Python | what came out of the friction log |
+|---|---|---|---|---|
+| 1 | write 8 small games and answer 4 designer questions | 3,851 (carts) | 1,708 + 3,240 search code | the list of what GFL lacked |
+| 2 | the same, with a rule-game form | 1,833, every answer from a command | 1,708 + 3,240 | `(game ...)`: named moves, lets, families, laws, `gfl rules ask` |
+| 3 | the same plus 4 games too big to search | 887 | 891 + 3,290 | reductions, tuples, computed names |
+| 4 | 7 big games, 3 new to the tool | 1,240, 63/63 answers from the tool, 56 proved | 1,587 + 5,111 | structure analysis: rearrangements (Schreier-Sims) and shifts (Hermite normal form) |
+| 5 | find 12 hidden games' rules from play alone | 540, 12/12 exact | 876, 12/12 exact | `gfl rules gaps`: what the traces leave open |
+| 6 | design games with short rules and long solutions | lost round one, matched round two | won round one on bit tricks | a depth measure that held up against gaming, half way |
+
+What held: rules written as data can be questioned, proved and explored by a tool, and agents use that. From day 2 on, every GFL answer came from a command, while Python agents wrote between 3,000 and 5,000 tokens of search code per day to answer the same questions. What did not hold: on day 6, when the score was only rule length, Python's integer tricks beat GFL, and every simple measure of depth was gamed within an hour.
+
 ## The games
 
 Eight small games, each with a reference implementation in TypeScript (`src/rules/games.ts`): a start position, named moves (a move that is not allowed changes nothing), a few observed numbers, and a won test.
@@ -405,3 +420,7 @@ Still not enough. The dial wins with one real decision (snap first), and side po
 - **Language:** with the token score, Python won round one (bit tricks on an integer) and GFL held its own in round two, where the rules had to describe real structure (one-way Hanoi: GFL 71 tokens, Python 61 to 76). The tokenizer, not the language, drove much of the golf: some six-digit numbers cost one token and others three, and several agents chose their goal by its token cost.
 
 Runs: `bench/rules-2026-12-29/day6/round1` and `round2`, each with `table.md` and `results.json`; `table-round2-rules.md` scores round two by its own rules.
+
+## For a one-page portfolio
+
+**GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.

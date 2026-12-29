@@ -123,13 +123,11 @@ Work the way a GFL user would: use GFL and the gfl command only. Do not write or
 }
 
 /** The task sheet for a hidden game (day 5): traces instead of rules. */
-let showGaps = false;
-/** Whether GFL hidden-game sheets list `rules gaps` (day 5, round two). */
-export function setShowGaps(on: boolean) { showGaps = on; }
-const gapsLine = (g: Game, cli: string) => (showGaps ? `
+/** The `rules gaps` line, which day 5's round-two GFL sheets list. */
+const gapsLine = (g: Game, cli: string, show: boolean) => (show ? `
   node ${cli} rules gaps ${g.id} game.gfl                 the (position, move) pairs of your rules that no trace or probe has tried, and a probe that tries as many as it can` : '');
 
-export function hiddenSheet(g: Game, lang: 'game' | 'py', cli: string, budget: number, train: { runs: number; length: number }): string {
+export function hiddenSheet(g: Game, lang: 'game' | 'py', cli: string, budget: number, train: { runs: number; length: number }, gaps = false): string {
   const common = `# ${g.title}
 
 You do not get the rules of this game. You get what happens when it is played, and you write rules that reproduce it.
@@ -166,7 +164,7 @@ You may use Python freely to study the traces.`;
   }
   return `${common}
 
-${gameGuide(g, cli).replace(/Your game must have[^\n]*/, `Your game must have a move with each of the move names above, and a state or let named for each observed value (${g.observe.join(' ')}). It needs no won.`)}${gapsLine(g, cli)}`;
+${gameGuide(g, cli).replace(/Your game must have[^\n]*/, `Your game must have a move with each of the move names above, and a state or let named for each observed value (${g.observe.join(' ')}). It needs no won.`)}${gapsLine(g, cli, gaps)}`;
 }
 
 /** Day 6's themes: one per pair of agents, so the designs differ. */

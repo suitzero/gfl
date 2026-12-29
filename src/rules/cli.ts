@@ -7,7 +7,7 @@ import { ALL_GAMES as GAMES, findGame as gameById } from './catalog';
 import { checkGFL, checkPython, scoreAnswers, traceCart } from './judge';
 import { applyMove, parseRuleGame, parseSequence, valueOf } from './lang';
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
-import { DESIGN_THEMES, designSheet, hiddenSheet, setShowGaps, taskSheet } from './task';
+import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
 import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, whyNot } from './depth';
 import { playTrace, PROBE_BUDGET, traces, TRAIN, type Trace } from './hidden';
 import { appendFileSync } from 'node:fs';
@@ -68,8 +68,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   }
   if (sub === 'task' && positionals[0]?.startsWith('h-')) {
     const g = game(positionals[0]);
-    setShowGaps(Boolean(values.gaps));
-    log(hiddenSheet(g, values.lang === 'py' ? 'py' : 'game', cli, PROBE_BUDGET, TRAIN));
+    log(hiddenSheet(g, values.lang === 'py' ? 'py' : 'game', cli, PROBE_BUDGET, TRAIN, Boolean(values.gaps)));
     return 0;
   }
   if (sub === 'traces') {
@@ -162,7 +161,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     const rows = readdirSync(dir).filter((d) => /-(gfl|py)$/.test(d)).sort().map((d) => {
       const file = join(dir, d, d.endsWith('-py') ? 'game.py' : 'game.gfl');
       const r = existsSync(file) ? depthOf(file) : null;
-      return { run: d, ...(r ? { positions: r.positions, tooBig: r.tooBig, shortest: r.shortest, randomWins: r.randomWins, tokens: r.tokens, branching: r.branching, offPath: r.offPath, wrongTurns: r.wrongTurns, wrongTurnCost: r.wrongTurnCost, unused: r.unused, score: depthScore(r, round), counts: !whyNot(r, round), why: whyNot(r, round) ?? undefined } : { missing: true }) };
+      return { run: d, ...(r ? { positions: r.positions, tooBig: r.tooBig, shortest: r.shortest, randomWins: r.randomWins, tokens: r.tokens, offPath: r.offPath, wrongTurns: r.wrongTurns, wrongTurnCost: r.wrongTurnCost, unused: r.unused, score: depthScore(r, round), counts: !whyNot(r, round), why: whyNot(r, round) ?? undefined } : { missing: true }) };
     });
     log('| run | rules (tokens) | positions | fewest moves to win | off every shortest win | wrong turns ahead of the start (average extra moves) | score | why it does not count |\n|---|---|---|---|---|---|---|---|');
     for (const r of rows) {

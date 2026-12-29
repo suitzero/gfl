@@ -5,9 +5,6 @@
  */
 import { spawnSync } from 'node:child_process';
 import { BUTTONS, parseCart, stepCart, type Cart, type Input } from '../game/cart';
-import { minifyGFL } from '../inverse/charCount';
-import { readForms } from '../gfl/reader';
-import { printForm } from '../game/cart';
 import { answers, runMoves, type Answers, type Game } from './games';
 import { applyMove, parseRuleGame, valueOf, type RuleGame } from './lang';
 
@@ -42,11 +39,6 @@ export interface SimResult {
 const eq = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
 /** Length of a cart's rules alone: the (state ...) and (step ...) forms, minified. The picture is not counted. */
-export function cartRuleChars(source: string): number {
-  const forms = readForms(source).filter((f) => f.kind === 'list' && f.items[0]?.kind === 'symbol' && ['state', 'step'].includes(f.items[0].value));
-  return minifyGFL(forms.map(printForm).join('\n')).length;
-}
-
 export function parseMoveTable(g: Game, table: Record<string, string[]>): Map<string, Input> {
   const out = new Map<string, Input>();
   for (const m of g.moves) {

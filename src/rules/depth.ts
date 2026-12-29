@@ -32,8 +32,6 @@ export interface Depth {
   moves: string[];
   /** Moves that appear in no shortest win. */
   unused: string[];
-  /** Share of positions with three or more distinct neighbours (by any move, either way). */
-  branching: number;
   /** Share of positions that lie on no shortest win: places a player can go wrong. */
   offPath: number;
   /** Share of positions off every shortest win that can still win without going back through the start (wrong turns ahead of the start, not the corridor behind it). */
@@ -71,14 +69,12 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   }
   const solution: string[] = [];
   for (let t = goal; t > 0; t = Math.floor(via[t] / M)) solution.unshift(moves[via[t] % M]);
-  // distance to a won position, over reversed edges, and the distinct neighbours of each position
+  // distance to a won position, over reversed edges
   const preds: number[][] = Array.from({ length: count }, () => []);
-  const nbrs: Set<number>[] = Array.from({ length: count }, () => new Set());
   for (let s = 0; s < count; s++) for (let m = 0; m < M; m++) {
     const t = edges[s * M + m];
     if (t < 0) continue;
     preds[t].push(s * M + m);
-    if (t !== s) { nbrs[s].add(t); nbrs[t].add(s); }
   }
   let unused = moves.slice();
   let onPath = 0;
@@ -124,8 +120,6 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
     }
     wrongCost = wrong ? costSum / wrong : 0;
   }
-  let branchy = 0;
-  for (let s = 0; s < count; s++) if (nbrs[s].size >= 3) branchy++;
   const rand = mulberry(PLAYOUTS.seed);
   let randomWins = 0;
   for (let r = 0; r < PLAYOUTS.runs; r++) {
@@ -135,10 +129,10 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
       s = edges[s * M + Math.floor(rand() * M)];
     }
   }
-  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, branching: count ? branchy / count : 0, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost };
+  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost };
 }
 
-const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], branching: 0, offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
+const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
 
 export function depthGFL(source: string, limit = DEPTH_LIMIT): Depth {
   const text = gflRuleText(source);
