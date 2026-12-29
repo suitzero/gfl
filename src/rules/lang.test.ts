@@ -56,6 +56,32 @@ describe('rule-game language', () => {
     }
   });
 
+  it('reductions, tuples, :each and computed names (day 3)', () => {
+    const slide = parseRuleGame(`(game slide
+      (state t1 4 t2 1 t3 3 t4 0 t5 2 t6 5)
+      (let b (sum (* k (= t<k> 0)) :for k 1 6))
+      (move <m> :each [m dk ok] [u -3 (> b 3)] [d 3 (<= b 3)] [l -1 (!= (mod b 3) 1)] [r 1 (!= (mod b 3) 0)]
+         :if ok  t<b> t<b+dk>  t<b+dk> 0)
+      (won (= [t1 t2 t3 t4 t5 t6] [1 2 3 4 5 0])))`);
+    expect(checkRuleGame(gameById('slide')!, slide.source).ok).toBe(true);
+    expect(shortest(slide, isWon(slide))!.moves).toEqual(['u', 'r', 'd', 'r']);
+    const hanoi = parseRuleGame(`(game hanoi
+      (state d<i> 1 :for i 1 3)
+      (let top<p> (min i :for i 1 3 :where (= d<i> p) :else 4) :for p 1 3)
+      (move m<a><b> :for a 1 3 b 1 3 :where (!= a b) :if (< top<a> top<b>) d<top<a>> b)
+      (won (all (= d<i> 3) :for i 1 3)))`);
+    expect(checkRuleGame(gameById('hanoi')!, hanoi.source).ok).toBe(true);
+    const nim = parseRuleGame(`(game nim
+      (state x 3 y 4 z 5 turn 1 winner 0)
+      (move <h><k> :each [h s n] [a x 3] [b y 4] [c z 5] :for k 1 5 :where (<= k n)
+         :if (and (= winner 0) (>= s k)) s (- s k) turn (- 3 turn) winner (if (= (+ x y z) k) turn 0))
+      (won (!= winner 0)))`);
+    expect(winningMoves(nim)).toEqual(['a2']);
+    const t = parseRuleGame('(game t (state x 1 y 0) (let w (in [x y] [1 0] [3 1])) (let a (at x 10 20 30)) (move m x 3 y 1))');
+    expect([valueOf(t, t.start, 'w'), valueOf(t, t.start, 'a')]).toEqual([1, 20]);
+    expect(() => valueOf(t, applyMove(t, t.start, 'm'), 'a')).toThrow(/out of range/);
+  });
+
   it('reports mistakes in the rules', () => {
     expect(() => parseRuleGame('(game g (state a 0) (move m b 1))')).toThrow(RuleError);
     expect(() => parseRuleGame('(game g (state a 0) (let x y) (let y x) (move m a x))')).toThrow(/depends on itself/);

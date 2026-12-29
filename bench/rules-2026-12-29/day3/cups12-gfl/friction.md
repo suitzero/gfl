@@ -1,0 +1,9 @@
+# Friction (cups12 in GFL)
+
+- reachable: the state space is 12! = 479,001,600; `ask reachable` only says "300000 or more" (also with --limit 3000000). I got the number by reasoning (s is the adjacent transposition (1 2), r is a 12-cycle, together they generate all of S12), not from the tool. Wanted: a way to tell GFL "the state is a permutation of 1..12 / moves are position permutations" so it could compute the group order (Schreier-Sims) instead of enumerating.
+- same 1-3 (s s = -, r q = -, r^12 = -): the tool answers "true (search stopped early: not a proof)". They are obviously true because every move is a fixed rearrangement of positions that never reads the values, but GFL has no way to know or say that; I had to argue it by hand. Wanted: recognising data-independent (permutation) moves, so composition can be checked symbolically on one generic position.
+- `rules laws` likewise prints "holds" with the not-a-proof caveat for the three laws I added; the law form can't be proved for this game.
+- Writing r^12 and (s r)^11 meant typing "r r r r r r r r r r r r" and a 22-token sequence by hand; wanted repetition syntax in sequences, e.g. "r^12" or "(s r)*11", both in `ask same` and in (law ...).
+- won: had to list all 12 values as a tuple literal [12 1 2 ...] against [p1 ... p12]; wanted a family tuple like [p<k> :for k 1 12] so I wouldn't spell p1..p12 out. (Spelling them out was fine but repetitive.)
+- rotations needed a separate wrap-around assignment (p12 p1 / p1 p12) beside the (for ...) loop; an index-modulo form like p<(k mod 12)+1> would say "cyclic shift" in one line. Minor.
+- Nothing else got in the way: the state family, parallel assignment and the three moves were short and the sim passed 1200/1200 on the first try; shortest (14) and canReach (false, r,q only reach 12 rotations, search complete) came straight from `ask`.

@@ -1,0 +1,126 @@
+[
+ {
+  "game": "lights9",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 1200,
+  "steps": 1200,
+  "answersRight": 9,
+  "asked": 9,
+  "rules": {
+   "chars": 369,
+   "tokens": 170
+  },
+  "solver": null
+ },
+ {
+  "game": "lights9",
+  "lang": "py",
+  "simOk": true,
+  "matched": 1200,
+  "steps": 1200,
+  "answersRight": 9,
+  "asked": 9,
+  "rules": {
+   "chars": 743,
+   "tokens": 288
+  },
+  "solver": {
+   "chars": 2238,
+   "tokens": 809
+  }
+ },
+ {
+  "game": "slide15",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 1200,
+  "steps": 1200,
+  "answersRight": 8,
+  "asked": 9,
+  "rules": {
+   "chars": 653,
+   "tokens": 349
+  },
+  "solver": null
+ },
+ {
+  "game": "slide15",
+  "lang": "py",
+  "simOk": true,
+  "matched": 1200,
+  "steps": 1200,
+  "answersRight": 9,
+  "asked": 9,
+  "rules": {
+   "chars": 609,
+   "tokens": 264
+  },
+  "solver": {
+   "chars": 2809,
+   "tokens": 1138
+  }
+ },
+ {
+  "game": "ring8",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 1200,
+  "steps": 1200,
+  "answersRight": 9,
+  "asked": 9,
+  "rules": {
+   "chars": 387,
+   "tokens": 220
+  },
+  "solver": null
+ },
+ {
+  "game": "ring8",
+  "lang": "py",
+  "simOk": true,
+  "matched": 1200,
+  "steps": 1200,
+  "answersRight": 9,
+  "asked": 9,
+  "rules": {
+   "chars": 417,
+   "tokens": 176
+  },
+  "solver": {
+   "chars": 1785,
+   "tokens": 718
+  }
+ },
+ {
+  "game": "cups12",
+  "lang": "gfl",
+  "simOk": true,
+  "matched": 1200,
+  "steps": 1200,
+  "answersRight": 9,
+  "asked": 9,
+  "rules": {
+   "chars": 277,
+   "tokens": 148
+  },
+  "solver": null
+ },
+ {
+  "game": "cups12",
+  "lang": "py",
+  "simOk": true,
+  "matched": 1200,
+  "steps": 1200,
+  "answersRight": 9,
+  "asked": 9,
+  "rules": {
+   "chars": 461,
+   "tokens": 163
+  },
+  "solver": {
+   "chars": 1889,
+   "tokens": 625
+  }
+ }
+]

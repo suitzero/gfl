@@ -4,7 +4,7 @@ import type { Game } from './games';
 export function questions(g: Game): string {
   const lines = [
     `1. shortest: the fewest moves that take the start position to a won position${g.winningMove ? ' (here: to the end of the game, whoever wins)' : ''}.`,
-    `2. reachable: how many different positions (different observed values) can be reached from the start, the start included.`,
+    `2. reachable: how many different positions (different observed values) can be reached from the start, the start included (an exact whole number; write it as a JSON string if it is too big for a JSON number to hold exactly).`,
     `3. same: for each pair below, true if the two move sequences always end in the same position from every position reachable from the start, else false. ("-" is the empty sequence.)`,
     ...g.pairs.map(([u, v], i) => `   ${i + 1}. ${u.join(' ') || '-'}   vs   ${v.join(' ') || '-'}`),
     `4. canReach: can the position ${g.observe.map((n, k) => `${n}=${g.reach.target[k]}`).join(' ')} be reached from the start${g.reach.moves ? ` using only the moves ${g.reach.moves.join(' ')}` : ''}? true or false.`,
@@ -94,6 +94,10 @@ Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.
 - (move name [:if guard] name expr ...) is a named move. Its assignments are all computed from the position before the move and happen at once, so (move a p1 p2 p2 p1) swaps two values. A name it does not assign keeps its value. If the guard is 0 the move does nothing.
 - Families: :for v low high ... (inclusive, several variables allowed) repeats a state, let, move or law for every value; :where cond keeps only the members where cond is not 0. A name with <...> is built from loop variables, with + - * allowed inside: c<r><c>, t<k+3>. Inside a move, (for v low high ... [:where cond] name expr ...) repeats assignments. Loop variables read as numbers anywhere in the form.
 - Operators: + - * / mod min max abs floor sqrt sin cos, (if c a b), (cond c1 v1 c2 v2 ... otherwise), (= a b ...) (!= a b) (< a b) (> a b) (<= a b) (>= a b), (and ...) (or ...) (not a) (xor ...). Comparisons give 1 or 0.
+- Reductions over a family inside an expression: (sum e :for k 1 9), and likewise count all any min max; :where c keeps the members where c is not 0 and may read the position; :else v is the value of an empty min or max. Example: (min i :for i 1 3 :where (= d<i> p) :else 4).
+- (in x a b c) is 1 if x equals one of them; (at i v0 v1 v2) picks the value at index i, from 0. Tuples in brackets compare whole: (= [t1 t2 t3] [1 2 3]), (in [x y] [1 0] [3 1]).
+- :each [v w] [1 x] [2 y] ... repeats over listed rows; a value may be a number, a name or an expression, and a name can be used where a state name goes: (move take<h> :each [h s] [a x] [b y] s (- s 1)).
+- A name whose <...> reads the position is computed when the move runs: with (let b ...) the cell of the blank, t<b> reads that cell and (move m ... t<b> 5) sets it.
 - (law name (moves...) (moves...)) claims that the two sequences end in the same position from every position reachable from the start; () is the empty sequence.
 
 Your game must have a move with each of the move names above, and a state or let named for each observed value (${g.observe.join(' ')}) and won.
@@ -104,7 +108,9 @@ Commands:
   node ${cli} rules laws game.gfl                       check every (law ...) from every reachable position
   node ${cli} rules ask game.gfl shortest | reachable | winning
   node ${cli} rules ask game.gfl same "a b a" "b a b"   ("-" for the empty sequence)
+  node ${cli} rules ask game.gfl same "a b a = b a b; a a = -"   (several pairs, prints a list)
   node ${cli} rules ask game.gfl reach "x=1 y=2" [--moves a,b]
+Searches stop after 300000 positions and say so; --limit N changes that.
 
 Work the way a GFL user would: use GFL and the gfl command only. Do not write or run Python, JavaScript or any other language.`;
 }

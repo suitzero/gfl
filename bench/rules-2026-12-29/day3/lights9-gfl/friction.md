@@ -1,0 +1,14 @@
+# Friction (lights9, GFL)
+
+- Inner `(for i (- r 1) (+ r 1) ...)` inside a move failed with only "ERROR (for name low high ... name expr ...)": loop bounds must be literal numbers. Wanted the neighbourhood range r-1..r+1 straight; had to write `(for i 1 9 :where (<= (abs (- i r)) 1) ...)` and scan the whole row/column. The error message does not say which part was wrong.
+- No neighbourhood / grid primitive: "flip self + up/down/left/right, clipped to the board" took two filtered inner loops; a `:for [dr dk] [0 0] [1 0] [-1 0] [0 1] [0 -1] :where in-bounds` over offsets, or an in-bounds helper, is what I wanted to say.
+- No toggle shorthand: every flip is `c<i><k> (- 1 c<i><k>)`, the name written twice.
+- No way to give the start position as a list of lit cells: wrote `(state c<r><k> (in (+ (* 10 r) k) 11 12 14 ...) :for ...)`, i.e. re-encoded the cell name as the number 10r+k by hand. It worked, but only because names happen to be decimal digits.
+- Name building is ambiguous when an index reaches 10: `p<r><k>` with r=1,k=10 and r=11,k=0 both give `p110`. Had to invent separators (`p<r>_<k>`) for the helper.
+- Boundary cells needed explicit zero lets (`p0_<k>`, `p<r>_0`, `p<r>_10`) because an out-of-range name cannot default to 0; `play` then prints all 31 of these junk columns.
+- `ask shortest`, `ask reachable` and `laws`/`same` (for the true pairs) are plain BFS capped at 300000 positions; on a 2^81 board they give nothing ("no won position found", "300000 or more", "true ... not a proof"). The language has no notion that every move here is an XOR of a fixed pattern (moves commute and are involutions), so no linear-algebra answer: reachable (2^73, kernel of the 9x9 lights-out matrix has dimension 8) had to come from my own reasoning, and the two `true` same-answers from the commute/involution argument, not from the tool.
+- To get `shortest` and `canReach` I wrote a second, different game (chase.gfl: light chasing, 9 first-row bits + an "add c11" bit = 1024 positions) and used `ask reach "won=1 x=0 total=K"` once per K (0..60 in a shell loop) to find the minimum 21. Wanted: `ask min total :where won` (optimise a let over reachable positions) and a count of positions matching a query.
+- `ask reach` only answers true/false, never the position or move path that reaches it; to recover the 21 presses I bisected the first-row bits with 9 more reach queries (`... f1=0`, ...) and then read 81 values off a 300-column `play` table by eye.
+- `play` prints every state and let in one huge row with no filter (`--show p<r>_<k>` or similar); finding the forced presses meant hand-counting columns in a 330-column line.
+- No way to ask BFS-free "does this move sequence win?" except reading the last column of `play`; a `rules check --moves ... won` would have been nicer.
+- Reductions over two loop variables `(sum c<r><k> :for r 1 9 k 1 9)` worked, which was good, but the docs only show one variable.
