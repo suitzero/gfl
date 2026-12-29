@@ -146,3 +146,22 @@ describe('surreal and perturbation pages', () => {
     expect(root.querySelector('#bnum')!.textContent).toContain('1번');
   });
 });
+
+describe('cutting an edge by clicking the GFL picture', () => {
+  test('a click on the lower blue edge cuts it, and the computer answers', async () => {
+    const root = document.createElement('div');
+    mountHack(root, L11_ROUNDS, 'test', () => {});
+    click(root.querySelector('[data-opt="RR"]'));
+    click(root.querySelector('#me'));
+    const canvas = root.querySelector<HTMLCanvasElement>('#hb')!;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 192, height: 144, right: 192, bottom: 144, x: 0, y: 0, toJSON: () => ({}) });
+    // World point on the first edge of the blue stalk, mapped back to a pixel with the page's own camera.
+    const { edgeFor } = await import('./surrealUI');
+    const half = 40 * Math.tan((3 * Math.PI) / 180);
+    const xs = [-0.62 * 1.8 / 2, 0.62 * 1.8 / 2];
+    const wx = xs[0], wy = -1.85 + 0.5 * edgeFor(2);
+    const px = (wx / (2 * half)) * 144 + 96, py = 72 - (wy / (2 * half)) * 144;
+    canvas.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: px, clientY: py }));
+    expect(root.querySelector('#hgame')!.textContent).toContain('생각 중');
+  });
+});
