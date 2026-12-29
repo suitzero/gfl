@@ -1,0 +1,9 @@
+- (min ... :where ...) with no match is a hard error for the whole game ("is empty and has no :else") even when only one reachable position hits it; I had to pay 2 tokens for ":else 1".
+- Assigning to a built name that doesn't exist (b<f> with f=19) kills the whole game ("sets 'b19', which is not a state name") instead of acting as a no-op or naming the position that triggered it.
+- How tokens are counted inside names isn't documented: b<k-1> costs 2 more than b<k>, and swapping (- 1 b1) for (not b1) saved a token in one move but not in the other (both forms show 10 for move a). "rules tokens" breaks down only by form, not by token.
+- The one-third rule doesn't stop corridors: a disguised counter (x -> -x and x -> 1-x mod 299999, start in the middle) passes every check at 33 tokens and scores 6060, even though task.md says a corridor like a counter does not count. My submission (Chinese rings) is also a single path. I didn't submit the counter.
+- The share is printed as a rounded "33.3%", so you can't see how close you are to the 1/3 line. I needed the exact off/positions counts and had to work them out by hand (87381/262141).
+- No integer bit operations (bitwise xor, lowest set bit), so a Gray code can't be written on one integer. It has to be 18 separate state names.
+- When the state space is too large, depth and "ask reachable" only say ">300000" and never give the declared-domain size (e.g. 3*2^17). That would have caught my miscount on the ternary-first-ring variant sooner.
+- :mod applies to every name in a (state ...) form. To give one name a different modulus you need a separate form, which costs tokens.
+- Other designs I tried: a two-move Tower of Hanoi (branching graph, 11 disks, 3071 moves / 85 tokens = 36.1) and a ternary first ring (over 300k positions).

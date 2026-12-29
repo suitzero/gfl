@@ -1,0 +1,10 @@
+; Combination lock: eight wheels of six symbols (0-5). Turning the crank
+; advances wheel 1; a wheel advances only when every wheel below it shows 5
+; (an odometer carry). The lock springs open when the eighth wheel moves.
+; "zero" snaps wheel 1 back to 0 (never helps). Once open, the crank jams.
+(game lock
+  (state d<k> 0 :for k 1 8 :mod 6)
+  (move turn :if (not won)
+     (for k 1 8 d<k> (+ d<k> (all (= d<j-1> 5) :for j 2 k))))
+  (move zero d1 0)
+  (won d8))

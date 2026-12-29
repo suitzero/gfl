@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { join } from 'node:path';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { depthGFL, depthPython, depthScore, whyNot } from './depth';
+
+const HANOI = `(game hanoi
+  (state p<k> 0 :for k 1 4)
+  (let t<a> (min k :for k 1 4 :where (= p<k> a) :else 5) :for a 0 2)
+  (won (all (= p<k> 2) :for k 1 4))
+  (move m<a><b> :for a 0 2 b 0 2 :where (!= a b) :if (< t<a> t<b>) p<t<a>> b))`;
+
+const HANOI_PY = `MOVES = ['m01', 'm02', 'm10', 'm12', 'm20', 'm21']
+def start(): return (0, 0, 0, 0)
+def move(p, m):
+    a, b = int(m[1]), int(m[2])
+    on = [k for k in range(4) if p[k] == a]
+    if not on: return p
+    k = min(on)
+    if any(p[j] == b for j in range(k)): return p
+    q = list(p); q[k] = b; return tuple(q)
+def won(p): return p == (2, 2, 2, 2)
+`;
+
+describe('depth', () => {
+  it('measures the tower of Hanoi', () => {
+    const d = depthGFL(HANOI);
+    expect(d.positions).toBe(81);
+    expect(d.shortest).toBe(15);
+    expect(d.unused).toEqual([]);
+    expect(d.wrongTurns).toBeGreaterThan(0.5);
+    expect(whyNot(d)).toBeNull();
+    expect(depthScore(d)).toBeCloseTo(15 / d.tokens);
+  });
+
+  it('measures GFL and Python the same way', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depth-'));
+    writeFileSync(join(dir, 'game.py'), HANOI_PY);
+    const p = depthPython(join(dir, 'game.py'));
+    const g = depthGFL(HANOI);
+    expect(p.error).toBeUndefined();
+    expect([p.positions, p.shortest, p.randomWins, p.offPath, p.wrongTurns]).toEqual([g.positions, g.shortest, g.randomWins, g.offPath, g.wrongTurns]);
+  });
+
+  it('does not count a corridor, even with the start in its middle', () => {
+    // a chain 0..9 that needs both moves, like a Gray code
+    const chain = (start: number) => depthGFL(`(game c (state n ${start}) (move a n (+ n (if (= (mod n 2) 0) 1 -1))) (move b n (max 0 (min 9 (+ n (if (= (mod n 2) 1) 1 -1))))) (won (= n 9)))`);
+    const whole = chain(0);
+    expect(whole.shortest).toBe(9);
+    expect(whole.unused).toEqual([]);
+    expect(whyNot(whole)).toMatch(/wrong turns/);
+    const middle = chain(4);
+    expect(middle.offPath).toBeGreaterThan(1 / 3); // the round-two test passed it
+    expect(whyNot(middle, 2)).toBeNull();
+    expect(whyNot(middle)).toMatch(/behind the start/);
+  });
+
+  it('stops at won positions and flags a move no shortest win uses', () => {
+    const d = depthGFL('(game c (state n 0) (move u n (+ n 1)) (move z n n) (won (= n 5)))');
+    expect(d.positions).toBe(6);
+    expect(d.unused).toEqual(['z']);
+  });
+});

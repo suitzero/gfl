@@ -1,0 +1,7 @@
+- Token cost of numbers is opaque and irregular: 65536 and 100000 cost 1 token, 99999 and 100003 cost 2, 299990 costs 3, 299989 costs 2; I had to find good constants by a shell loop writing throwaway files and grepping `rules tokens`.
+- There is no command to price one expression or number; `rules tokens` only breaks the count down per form, not per token, so I could not see whether `:mod` or the digits were costing me.
+- `rules depth` prints the off-path share rounded to 33.3%, so a passing game and a game rejected for being exactly at one third print the same figure; it does not print the exact count of off-path positions, so I had to work the boundary out by hand.
+- The same rounding shows "100.0%" off for a game where some positions are on shortest wins (the shear design).
+- The score and the one-third rule are satisfied by a counter with a reset move; nothing in the tools measures real branching (how many distinct shortest wins, or decisions per win), so the metric pushes toward degenerate designs rather than puzzles.
+- I wanted the search to report the frontier depth reached vs. the 300000 cap directly (positions per distance), to tune the dial size without trial runs.
+- Each design needs its own file on disk; I could not pass a game form on the command line to compare variants.

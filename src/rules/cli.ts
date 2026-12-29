@@ -1,5 +1,5 @@
 /** `gfl rules ...`: small rule games written by agents in GFL and in Python. See docs/rules.md. */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { answers, type Game } from './games';
@@ -7,7 +7,8 @@ import { ALL_GAMES as GAMES, findGame as gameById } from './catalog';
 import { checkGFL, checkPython, scoreAnswers, traceCart } from './judge';
 import { applyMove, parseRuleGame, parseSequence, valueOf } from './lang';
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
-import { hiddenSheet, setShowGaps, taskSheet } from './task';
+import { DESIGN_THEMES, designSheet, hiddenSheet, setShowGaps, taskSheet } from './task';
+import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, whyNot } from './depth';
 import { playTrace, PROBE_BUDGET, traces, TRAIN, type Trace } from './hidden';
 import { appendFileSync } from 'node:fs';
 
@@ -16,7 +17,7 @@ function trainingRuns(g: Game): string[][] {
   const probes: Trace[] = existsSync('probes.log') ? readFileSync('probes.log', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
   return [...traces(g, TRAIN.runs, TRAIN.length, TRAIN.seed), ...probes].map((t) => t.moves);
 }
-import { gflRuleText, reportRuns, reportTable } from './report';
+import { gflRuleText, reportRuns, reportTable, ruleParts } from './report';
 import { expandMoves, gaps, shortMoves } from './gaps';
 import { lengthOf, stripPython } from './measure';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -46,11 +47,15 @@ export const RULES_USAGE = `Usage:
   gfl rules check <game> <dir>            grade game.gfl + moves.json, game.py and answers.json in <dir>
   gfl rules traces <h-game> | probe <h-game> --moves a,b | fit <h-game> <file>   hidden games (day 5)
   gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
+  gfl rules design --theme two|three|grid|row|wrap|free --lang game|py   day 6 task sheet
+  gfl rules depth <game.gfl|game.py>      positions, fewest moves to win, random play, tokens, score
+  gfl rules designreport <dir> [--out f] [--round 1]  score every <name>-gfl and <name>-py design
+  gfl rules tokens <game.gfl|game.py>     the rules' length in tokens, form by form (line by line for Python)
   gfl rules report <dir> [--out results.json]   grade every <game>-gfl and <game>-py folder in <dir>`;
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, steps: { type: 'boolean' }, gaps: { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -105,6 +110,67 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     try { tokens = `\nyour rules: ${lengthOf(file.endsWith('.py') ? stripPython(src) : gflRuleText(src)).tokens} tokens`; } catch { /* does not parse */ }
     log(r.error ? `ERROR ${r.error}` : `${r.matched}/${r.steps} moves match the traces and your probes${r.first ? `\nfirst mismatch ${r.first}` : ''}${tokens}`);
     return r.ok ? 0 : 1;
+  }
+  if (sub === 'design') {
+    const theme = values.theme ?? 'free';
+    if (!DESIGN_THEMES[theme]) throw new Error(`themes: ${Object.keys(DESIGN_THEMES).join(' ')}`);
+    log(designSheet(theme, values.lang === 'py' ? 'py' : 'game', cli, DEPTH_LIMIT, PLAYOUTS));
+    return 0;
+  }
+  if (sub === 'depth') {
+    const file = positionals[0];
+    if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1]');
+    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : 3;
+    const d = depthOf(file);
+    if (d.error) { log(`ERROR ${d.error}`); return 1; }
+    log(`positions: ${d.tooBig ? `more than ${DEPTH_LIMIT.toLocaleString('en-US')} (too big to count)` : d.positions} (the search stops at won positions)`);
+    log(`fewest moves to win: ${d.shortest ?? 'no won position is reachable'}`);
+    if (d.solution.length) {
+      const shown = values.solution ? d.solution : d.solution.slice(0, 60);
+      log(`one solution: ${shortMoves(shown)}${shown.length < d.solution.length ? ` ... (${d.solution.length} moves; --solution prints all)` : ''}`);
+    }
+    if (!d.tooBig) {
+      log(`moves no shortest win uses: ${d.unused.length ? d.unused.join(' ') : 'none'}`);
+      log(`positions on no shortest win: ${(100 * d.offPath).toFixed(2)}%`);
+      log(`wrong turns ahead of the start (off every shortest win, can still win without going back through the start): ${Math.round(d.wrongTurns * d.positions)} of ${d.positions} (${(100 * d.wrongTurns).toFixed(2)}%), costing ${d.wrongTurnCost.toFixed(1)} extra moves on average`);
+      log(`random play: ${d.randomWins} of ${PLAYOUTS.runs} games of ${PLAYOUTS.length} moves won`);
+    }
+    log(`your rules: ${d.tokens} tokens`);
+    const why = whyNot(d, round);
+    log(`score: ${depthScore(d, round).toFixed(3)} (fewest moves to win / tokens)${why ? ` - this game does not count: ${why}` : ''}`);
+    return 0;
+  }
+  if (sub === 'tokens') {
+    const file = positionals[0];
+    if (!file) throw new Error('gfl rules tokens <game.gfl|game.py>');
+    const src = readFileSync(file, 'utf8');
+    if (file.endsWith('.py')) {
+      const text = stripPython(src);
+      log(`${lengthOf(text).tokens} tokens in all (comments and docstrings removed); by line:`);
+      for (const line of text.split('\n').filter((l) => l.trim())) log(`${String(lengthOf(line).tokens).padStart(4)}  ${line}`);
+    } else {
+      const text = gflRuleText(src);
+      log(`${lengthOf(text).tokens} tokens in all (comments and layout removed); by form:`);
+      for (const part of ruleParts(src)) log(`${String(lengthOf(part).tokens).padStart(4)}  ${part}`);
+    }
+    return 0;
+  }
+  if (sub === 'designreport') {
+    const dir = positionals[0];
+    if (!dir) throw new Error('gfl rules designreport <dir> [--round 1]');
+    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : 3;
+    const rows = readdirSync(dir).filter((d) => /-(gfl|py)$/.test(d)).sort().map((d) => {
+      const file = join(dir, d, d.endsWith('-py') ? 'game.py' : 'game.gfl');
+      const r = existsSync(file) ? depthOf(file) : null;
+      return { run: d, ...(r ? { positions: r.positions, tooBig: r.tooBig, shortest: r.shortest, randomWins: r.randomWins, tokens: r.tokens, branching: r.branching, offPath: r.offPath, wrongTurns: r.wrongTurns, wrongTurnCost: r.wrongTurnCost, unused: r.unused, score: depthScore(r, round), counts: !whyNot(r, round), why: whyNot(r, round) ?? undefined } : { missing: true }) };
+    });
+    log('| run | rules (tokens) | positions | fewest moves to win | off every shortest win | wrong turns ahead of the start (average extra moves) | score | why it does not count |\n|---|---|---|---|---|---|---|---|');
+    for (const r of rows) {
+      if (!('tokens' in r)) { log(`| ${r.run} | - | - | - | - | - | - | missing |`); continue; }
+      log(`| ${r.run} | ${r.tokens} | ${r.tooBig ? 'too many' : r.positions} | ${r.shortest ?? '-'} | ${(100 * (r.offPath as number)).toFixed(1)}% | ${(100 * (r.wrongTurns as number)).toFixed(1)}% (${(r.wrongTurnCost as number).toFixed(1)}) | ${(r.score as number).toFixed(1)} | ${r.why ?? ''} |`);
+    }
+    if (values.out) { mkdirSync(dirname(values.out), { recursive: true }); writeFileSync(values.out, JSON.stringify(rows, null, 1)); }
+    return 0;
   }
   if (sub === 'gaps') {
     const g = game(positionals[0]);

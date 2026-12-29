@@ -92,7 +92,7 @@ Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.
 
 - (state name value ...) declares the position. (let name expr ...) names a value computed from the current position whenever it is read; lets can use other lets. (won expr) is (let won expr).
 - (move name [:if guard] name expr ...) is a named move. Its assignments are all computed from the position before the move and happen at once, so (move a p1 p2 p2 p1) swaps two values. A name it does not assign keeps its value. If the guard is 0 the move does nothing.
-- Families: :for v low high ... (inclusive, several variables allowed) repeats a state, let, move or law for every value; :where cond keeps only the members where cond is not 0. A name with <...> is built from loop variables, with + - * allowed inside: c<r><c>, t<k+3>. Inside a move, (for v low high ... [:where cond] name expr ...) repeats assignments. Loop variables read as numbers anywhere in the form.
+- Families: :for v low high ... (inclusive, several variables allowed; a bound may be an expression of numbers, like (* 2 9)) repeats a state, let, move or law for every value; :where cond keeps only the members where cond is not 0. A name with <...> is built from loop variables, with + - * allowed inside: c<r><c>, t<k+3>. Inside a move, (for v low high ... [:where cond] name expr ...) repeats assignments. Loop variables read as numbers anywhere in the form.
 - Operators: + - * / mod min max abs floor sqrt sin cos, (if c a b), (cond c1 v1 c2 v2 ... otherwise), (= a b ...) (!= a b) (< a b) (> a b) (<= a b) (>= a b), (and ...) (or ...) (not a) (xor ...). Comparisons give 1 or 0.
 - Reductions over a family inside an expression: (sum e :for k 1 9), and likewise count all any min max; :where c keeps the members where c is not 0 and may read the position; :else v is the value of an empty min or max. Example: (min i :for i 1 3 :where (= d<i> p) :else 4).
 - (in x a b c) is 1 if x equals one of them; (at i v0 v1 v2) picks the value at index i, from 0. Tuples in brackets compare whole: (= [t1 t2 t3] [1 2 3]), (in [x y] [1 0] [3 1]).
@@ -167,4 +167,57 @@ You may use Python freely to study the traces.`;
   return `${common}
 
 ${gameGuide(g, cli).replace(/Your game must have[^\n]*/, `Your game must have a move with each of the move names above, and a state or let named for each observed value (${g.observe.join(' ')}). It needs no won.`)}${gapsLine(g, cli)}`;
+}
+
+/** Day 6's themes: one per pair of agents, so the designs differ. */
+export const DESIGN_THEMES: Record<string, string> = {
+  two: 'The game has at most two moves.',
+  three: 'The position is at most three numbers.',
+  grid: 'The game is played on a two-dimensional board.',
+  row: 'The game is played on a single row of cells.',
+  wrap: 'Every number in the position wraps around (counts modulo something).',
+  free: 'Any game you like.',
+};
+
+/** Day 6: design a game whose rules are short and whose shortest win is long. */
+export function designSheet(theme: string, lang: 'game' | 'py', cli: string, limit: number, playouts: { runs: number; length: number }): string {
+  const file = lang === 'py' ? 'game.py' : 'game.gfl';
+  const common = `# Design a deep game
+
+Design a one-player puzzle whose rules are as short as you can make them and whose shortest win is as long as you can make it.
+
+Theme: ${DESIGN_THEMES[theme]}
+
+Your score is the fewest moves needed to win, divided by the length of your rules in tokens (comments and layout are free). The game counts only if:
+- a breadth-first search from the start reaches at most ${limit.toLocaleString('en-US')} positions, so the whole game can be searched (the search does not go past a won position: the game ends there);
+- a won position can be reached, and the start is not won;
+- every move is used by at least one shortest win;
+- at least a third of the positions lie on no shortest win, so a player can take wrong turns (a game that is one long corridor, like a counter, does not count);
+- it follows the theme.
+
+Measure your game with:
+  node ${cli} rules depth ${file}
+It prints the number of positions, the fewest moves to win and the start of one solution (--solution prints it all), the moves no shortest win uses, the share of positions on no shortest win, how many of ${playouts.runs} random games of ${playouts.length} moves happened to win, your rules' length in tokens, and the score. To see where the tokens go:
+  node ${cli} rules tokens ${file}
+
+Submit the best design you find, in ${file} in this folder. You may try as many designs as you like; keep drafts in other files if you wish, but only ${file} is graded.
+
+Also write design.md (three lines: what the game is, why its solutions are long, its score) and friction.md: a short list of every place where the language or the tools got in the way, or where you wanted something they do not have. One line each, concrete.`;
+  if (lang === 'py') {
+    return `${common}
+
+## Write it in Python
+
+game.py defines:
+  MOVES = [...]          the move names
+  start()                -> the start position, a hashable value (a tuple, a number, a string)
+  move(position, name)   -> the next position (return the position unchanged when a move is not allowed)
+  won(position)          -> True or False
+You may use Python freely.`;
+  }
+  return `${common}
+
+## Write it in GFL
+
+${gameGuide({ id: '', moves: ['a', 'b', 'c'], observe: [] } as unknown as Game, cli).replace(/Your game must have[^\n]*\n?/, 'Your game needs a (won ...).\n').split('\n').filter((l) => !l.includes('rules sim')).join('\n')}`;
 }

@@ -1,0 +1,3 @@
+Domino Lamps: on a 6x3 board of lamps, either flip the vertical domino (a lamp and the one below it) at the top-left corner, or flip the domino that starts on the cell after the first lit lamp; start all dark, win with only the bottom-right lamp lit.
+Solutions are long because the two moves trace a single Gray-code-like path (a 2D Chinese-rings puzzle): every one of the 2^18 board states lies on one chain with the start and the goal at its two ends, so the only solution visits every state (262,143 moves).
+Score: 262143 moves / 44 tokens = 5957.795 (positions 262,144; 0 of 200 random games won).

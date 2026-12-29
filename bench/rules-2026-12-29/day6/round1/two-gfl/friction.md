@@ -1,0 +1,10 @@
+- The token rule is not documented: I had to probe it with tiny games (names with digits cost extra (d1 = 2 tokens, d<k> = 4), ")" is free, each top-level form adds 1); `rules depth` could print a per-form token breakdown.
+- `:for` bounds in (state ...) must be literal numbers: (state c<k> 0 :for k 1 (+ 9 9)) is rejected, so 18 cells needed two state forms plus index arithmetic c<k+9*i>.
+- Numbers are capped at 9 but the cap is easy to dodge with products like (* 9 9 9 9 9); the rule doesn't say if such expressions count as a "large constant" (I didn't use them).
+- A move's built name is checked against every value its index could take: (move b c<f+1> ...) fails with "sets 'c19'" even though that index is never reached in play, so I had to add a dummy cell / sentinel.
+- `:where` inside a move's (for ...) can't read lets ("Unknown name 'f' in (for ...)"), so I couldn't write (for k 1 7 :where (<= k f) ...) and used arithmetic on a 0/1 comparison instead.
+- An empty (min ...) with no :else is an error, not a usable default; I used a sentinel state to avoid paying for :else.
+- BFS expands won positions too, so "win on overflow into an extra digit" blew the position count; a way to make won positions terminal (or saying so in task.md) would help.
+- Families can't be declared with a duplicate name (c9 twice); fine, but the overlapping-range trick fails late, at load time.
+- `rules depth` prints the whole solution on one huge line (a,b,a,b,...) for Gray-code designs; run-length compression like a^400 only kicks in for some shapes.
+- No way to say a move is "useless": a two-move theme with a counter rewards a dummy second move; the tools can't flag a move that never appears in any shortest solution.

@@ -1,0 +1,12 @@
+; Chinese-rings lamps on a 2 x 9 board.
+; Row r (0 or 1), column k (1..9); the lamp at (r,k) has number k-9r,
+; so the top row holds lamps 1..9 and the bottom row lamps -8..0.
+(game rings
+  (state c<k-9*r> 0 :for r 0 1 k 1 9)
+  ; l = the lamp just below the highest lit lamp (lamp -8 is never counted);
+  ; with nothing counted, l is lamp 9
+  (let l (max p :for p -8 8 :where c<p+1> :else 9))
+  (move a c9 (not c9))          ; flip lamp 9 (top-right corner)
+  (move b c<l> (not c<l>))      ; flip the lamp just below the highest lit one
+  ; won: only the bottom-left lamp (-8) is lit
+  (won (> (+ l c-8) 9)))

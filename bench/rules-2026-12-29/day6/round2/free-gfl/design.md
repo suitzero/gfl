@@ -1,0 +1,3 @@
+What: 17 Chinese rings (flip the free ring, or flip the ring just after the first lit one) plus a pocket switch that turns every ring move into a dead-end jiggle; start pocket-on with all rings off, win with pocket off and only the top ring on.
+Why long: the ring rules make the 2^17 ring settings one Gray-code chain, so lighting the top ring alone means walking the whole chain (131071 ring moves + 1 pocket move); the pocket layer gives a side branch at every step (50% of positions are wrong turns), and the start and goal are the two ends of the chain, so it is not a corridor entered in the middle.
+Score: 131072 moves / 77 tokens = 1702.234 (262144 positions).

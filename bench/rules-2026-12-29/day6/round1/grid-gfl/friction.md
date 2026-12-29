@@ -1,0 +1,8 @@
+- Tokens are not documented: I had to find out by probing that `:for`/`:if`/`:else` cost 2, `c1` costs 2 and `c<k-9*r>` costs 8, which pushed the design toward a linear scan over cell numbers.
+- The theme pays a token tax: a 1-D strip `(state c<p> 0 :for p -8 9)` scores 3591 (73 tokens); declaring the same cells as a 2x9 board costs 5 more tokens. Only the declaration stays 2-D; the rule itself only sees a linear order.
+- `:for` bounds have to be literal numbers, so `(state c<p> 0 :for p 1 (* 2 9))` fails, and with the 9 cap that rules out an 18-cell 1-based family; I worked around it with negative cell numbers (-8..9).
+- A move that sets a computed name that does not exist (`c19`) is a hard error with no "do nothing" option, so a guard or a smaller scan domain is needed; I used the `:else` of an empty `max` to send the edge case onto move a.
+- When a duplicate state name came up (`c<r+k>`) it got a clear error, which was fine, but there's no way to tell beforehand which families will collide.
+- `rules ask ... reach` prints the whole 262143-move witness with no way to cut it short, so one call flooded the output (about 256 KB).
+- Reductions iterate only over integer ranges, not over a family's names, so the cell-number formula has to be written twice (in the state and again in the scan) unless the cells are numbered consecutively.
+- A literal name like `c-8` is accepted, but the docs never say whether it's legal; I found out by trying it.

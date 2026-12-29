@@ -1,0 +1,8 @@
+- The token counter is a BPE-style tokenizer, not Python's lexer, and there is no doc for it: I had to probe it line by line to learn that `MOVES` is 2 tokens, `.__eq__` is 3, and that 100000/1000000/65536 are 1 token while 200000/199996 are 2 and 800004 is 3.
+- Number tokenization drove the design more than the game did: I gave up 16 moves of depth (target 800004 -> 800020) because 800020 is one token cheaper; picking constants by tokenizer luck feels like noise in the score.
+- `rules tokens` reports per-line counts that don't add up to the total (3 tokens of line breaks are counted but not shown on any line); a "show tokens" view with the actual pieces would have saved several probe runs.
+- The score rewards golfing idioms (`lambda`, `N .__eq__`, `~-p`) over readable `def` rules; a design-length measure that ignored such idioms would compare designs more fairly.
+- Loophole I noticed but did not use: a string or bytes literal seems to cost few tokens however long it is (e.g. `MOVES = b"\x01\x00"`, or a whole game in one string passed to exec), so the token measure can be gamed.
+- The 1/3 wrong-turn test sits exactly at the boundary for optimal designs; the tool prints "33.3%" without saying whether the test passed or by how much, so I had to trust that "score" printed means it counted.
+- The depth bound (depth <= 2/3 of 300000) makes the best designs "counter plus a reset" shapes; the corridor rule doesn't stop that, it only fixes the dead-end share, so the theme/judging of "not a corridor" is left unclear.
+- No way to run my own BFS analysis through the tool on tiny instances (e.g. a --param to shrink constants), so I wrote a separate Python brute-force searcher to explore families of rules.

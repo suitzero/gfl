@@ -1,0 +1,14 @@
+; Lamp rings on a 2x10 board. Cell names c<row><col>: row 1 = c10..c19, row 2 = c20..c29,
+; read in reading order (so c19 is followed by c20).
+; c10 = "latch" cell, c11..c28 = 18 lamps (Chinese-rings rule), c29 = goal lamp.
+(game lamps
+ ; start: every cell lit except columns 8 and 9 (c18 c19 c28 c29)
+ (state c<r><k> (< k 8) :for r 1 2 k 0 9)
+ ; g = the cell just after the first lit cell (reading order, latch included)
+ (let g (min k :for k 11 29 :where c<k-1> :else 11))
+ ; a: toggle the first lamp; the latch closes exactly when the first lit cell is c14
+ (move a c11 (not c11) c10 (= g 15))
+ ; b: toggle the cell right after the first lit cell
+ (move b c<g> (not c<g>))
+ ; win: light the goal lamp (possible only when c28 is the one lit lamp)
+ (won c29))

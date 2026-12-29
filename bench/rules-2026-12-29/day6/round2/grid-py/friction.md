@@ -1,0 +1,8 @@
+- The token counter's per-line numbers add up to 58 but the total says 61; nothing says where the other 3 tokens go (newlines? end of file?), so I could not aim at them.
+- The tokenizer's rules are undocumented: I had to probe with scratch files to learn that '000000000000' costs fewer tokens than 'a' * 12 or 'aaaaaaaaaaaa', that '01201' and '201201' cost the same, and that '01 12 20'.split() beats a list literal.
+- The score rewards pure syntax golf that does not make the rules simpler: lambda instead of def saved 5 tokens, and start = '000000000000'.strip would save one more (I did not use that trick because it only obscures the rule).
+- My best trick, p.replace(a, b, <bool>) with False meaning "replace nothing", is token-cheap but hard to read; the metric pushes toward such idioms.
+- `rules depth` takes a single file and gives no way to sweep a parameter (disc count, goal suffix); I wrote my own Python BFS (explore*.py) to scan about 150 variants, which duplicated the tool's logic and may differ from it in edge cases.
+- No time or progress output from the tool on big searches, and my own Python BFS took 3-5 s per 260k-position variant, so with a 10-minute command limit I could only scan goal suffixes in small parallel batches and some batches timed out partway.
+- The "not one long corridor" rule is checked only by the one-third-off-path share: a pure path (linear Hanoi, start in the middle) would pass it, so I had to police the spirit myself (I checked that linear Hanoi's graph is a path and rejected it).
+- The theme check ("a two-dimensional board") is not measured, so it is unclear whether columns-of-stacked-discs counts; I described it as a board of columns.

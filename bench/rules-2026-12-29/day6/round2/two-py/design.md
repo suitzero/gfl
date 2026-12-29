@@ -1,0 +1,3 @@
+What: a one-way (cyclic) Tower of Hanoi with 11 disks encoded as one base-3 integer; move 1 steps the smallest disk one peg "down" (2->1->0->2), move 3 makes the only other disk move, refused when it would go the wrong way; go from all disks on peg 2 to all on peg 0.
+Why long: with every disk restricted to one direction, moving a tower two pegs needs the smaller tower moved two pegs twice and one peg once (R(n) = 2R(n-1) + Q(n-1) + 2), so the optimum grows like 2.73^n: 68,191 moves out of 177,147 positions, while 61.5% of positions lie off every shortest win and every position branches (degree 3, not a corridor).
+Score: 68191 / 76 tokens = 897.250.

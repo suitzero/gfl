@@ -1,0 +1,3 @@
+Clockwise Tower of Hanoi on a board of three columns in a ring (0->1->2->0): 12 discs start on column 0; a disc moves only to the next column clockwise, never onto a smaller disc; you win when the six largest discs stand on columns 2,0,1,2,0,1 (largest on 1).
+One-way moves make each tower transfer recurse into several sub-transfers (growth about 2.73x per disc instead of 2x), and the six-disc goal is placed deep inside the 12-disc transfer, so the search stays under 300,000 positions (265,357) while 59.6% of positions are wrong turns and all three moves are needed.
+Fewest moves 107,304 / 61 tokens = score 1759.082.

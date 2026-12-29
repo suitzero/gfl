@@ -1,0 +1,3 @@
+Game: a countdown lock of seven wheels, each counting mod 6 and starting at 5; "down" turns back the last wheel that isn't 0, and the 0-wheels after it wrap round to 5 (a borrow). "z" spins the units wheel back to 5. You win when every wheel shows 0.
+Why long: wrapping makes each borrow refill every lower wheel, so reaching all zeros means counting down through every one of the 6^7 settings. "z" only ever adds to the count, so the shortest win is all "down" moves: 6^7 - 1 = 279,935 moves, and it visits all 279,936 positions.
+Score: 279935 moves / 69 tokens = 4057.0 (positions 279,936; 0 of 200 random games won).

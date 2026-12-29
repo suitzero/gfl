@@ -1,0 +1,3 @@
+Game: a row of 9 cells, each holding one of four values (read in order 0, 1, -1, 2); move a changes the first cell (0<->1, -1<->2); move b changes the first non-0 cell (1<->-1), or, if that cell holds 2, the cell after it (0<->1, -1<->2); win when the last cell holds 2 and all others are 0. It is a four-state version of the Chinese rings puzzle.
+Why long: a and b are both undo-able swaps, and every position has at most one a-neighbour and one b-neighbour, so the 4^9 positions form one single chain (a four-valued reflected Gray code) with the start at one end and the win at the other; you can't skip anything, so the shortest win visits every position: 262,143 moves.
+Score: 262143 moves / 79 tokens = 3318.266 (262,144 positions, 0 of 200 random games won).

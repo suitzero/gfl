@@ -1,0 +1,10 @@
+; Chinese rings (baguenaudier), 18 rings. b<k> = 1: ring k is on the bar.
+; Ring 1 can always be toggled (move a). The only other legal move (c) toggles
+; the ring just above the lowest ring that is on. Start: all rings on.
+; Goal: clear rings 3..18. The two moves alternate along a Gray-code path.
+(game rings
+  (state b<k> 1 :for k 1 18)
+  (let f (min k :for k 2 18 :where b<k-1> :else 1))   ; ring above the lowest on-ring
+  (move a b1 (not b1))
+  (move c b<f> (not b<f>))
+  (won (not (sum b<k> :for k 3 18))))

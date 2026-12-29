@@ -1,0 +1,7 @@
+- The token counter is not Python's tokenizer: it adds one per line, counts `3 .__eq__` as 1 fewer than `(3).__eq__`, and counts a bytes literal b'\1\2' as several tokens, so I had to probe by trial to learn the cost model.
+- No documented way to see the token breakdown; I wrote my own count.py and calibrated against the CLI's total.
+- The CLI explores the whole reachable graph (not just until the first win), and only says "more than 300,000" — an unbounded line with a threshold win was rejected without saying how far it got; a bound (`% 4**9`) costs 4 tokens.
+- Searching designs needs a fast BFS; the CLI prints the full 262,143-move solution every run (huge output) and has no flag to skip it or to batch-score many candidate files, so I reimplemented BFS in Python (slow: a brute-force expression search over ~6k bodies did not finish and was abandoned).
+- The "no number above 9" rule pushes constants into forms like 4**9, which cost 3 tokens; a single-token way to say "row length 18" would help.
+- Score rewards Python tricks (`start = int`, `won = 3 .__eq__`, lambdas) over readable rules, which works against the theme's readability.
+- Positions are capped at 300,000 but a binary row gives 2^18 = 262,144, so ~12% of the budget is unusable without much costlier mixed-radix rules.

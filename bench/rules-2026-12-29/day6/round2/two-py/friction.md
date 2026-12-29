@@ -1,0 +1,9 @@
+- How `rules tokens` counts is undocumented: I had to probe it with scratch files (a 6-digit number is 2 tokens, `"ab"` is 6, `def start(): return 0` is 5, a lambda saves 1 over a def), so golfing was trial and error.
+- `rules depth` takes one file at a time with no parameters, so I could not sweep disk counts, starts and targets; I wrote my own BFS/reverse-BFS evaluator in Python to search rule families, then checked the winner with the CLI.
+- The "not a corridor" rule is checked only as "at least 1/3 of positions off every shortest win", so a bidirectional counter or a Gray-code path started in its middle would pass; I had to add my own branching (degree >= 3) check to stay inside the spirit.
+- The theme ("at most two moves") is not machine-checked; nothing tells you whether a design "follows the theme".
+- The output gives no graph shape (degrees, number of branch points, dead ends), which is what I needed to judge "wrong turns".
+- Scoring by tokens pushes towards unreadable Python: walrus inside `while`, using the move name as a loop start value (`MOVES = 1, 3`), and `won = 354294 .__eq__` all beat plain code.
+- Immutable tuples make "change one item" cost about 17 tokens (`p[:i] + (v,) + p[i + 1:]`), which forced a base-3 integer encoding instead of a readable tuple of pegs.
+- The integer encoding needs a fixed "wall" digit (digit 11 = 2) so the scan for the next disk stops; without it some all-on-one-peg positions loop forever or escape into a 12th disk and blow the 300,000-position limit. This makes the start/target numbers (531440, 354294) opaque.
+- The 300,000 cap sits between 3^11 and 3^12, so the disk count is pinned at 11 and the only remaining lever is token count.

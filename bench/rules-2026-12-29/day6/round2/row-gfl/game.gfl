@@ -1,0 +1,15 @@
+; Ring Row: a row of 11 cells.
+; Cells 1..10 each show a colour 0,1,2 that only ever steps forward (0->1->2->0).
+; Cell 11 is a step counter (0,1,2,...); its colour is its count mod 3.
+; Move k steps cell k forward by one, allowed only when every cell to its left
+; shows the colour one behind cell k's colour (i.e. (c_k - c_j) mod 3 = 1).
+; (This is cyclic Tower of Hanoi: cell = disc, colour = peg, discs move clockwise only.)
+; Win: cell 11 has stepped 5 times, so the 10-cell "tower" must be carried
+; part-way round the ring five times.
+(game ring
+  (state c<k> 0 :for k 1 10 :mod 3)
+  (state c11 0)
+  (move <k> :for k 1 11
+     :if (all (= (mod (- c<k> c<j>) 3) 1) :for j 1 (- k 1))
+     c<k> (+ c<k> 1))
+  (won (= c11 5)))
