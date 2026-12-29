@@ -307,7 +307,8 @@ export interface Answers {
   /** Fewest moves from the start to a won position (or, in two-player games, to the end of the game). */
   shortest: number;
   /** Number of positions reachable from the start (distinct observations). */
-  reachable: number;
+  /** Exact; a bigint when it is too large for a number. */
+  reachable: number | bigint;
   /** For each pair: do the two sequences give the same position from every reachable position? */
   same: boolean[];
   /** Can the reach target be reached from the start (with only the given moves, if any)? */

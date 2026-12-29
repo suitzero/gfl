@@ -102,7 +102,7 @@ At the start these lights are lit: ${lit.join(' ')}; all others are off. Won whe
       const rank = n * n - k;
       return {
         shortest: best,
-        reachable: 2 ** rank,
+        reachable: 2n ** BigInt(rank),
         same: pairs.map(([u, v]) => inKernel(xorv(parity(u), parity(v)))),
         canReach: solveGF2(cols, xorv(start, reach)) !== null,
       };
@@ -191,9 +191,9 @@ Won when the board reads ${goal}.`,
         const z = s.indexOf(0);
         return w % 2 === 1 ? inv % 2 : (inv + (h - 1 - Math.floor(z / w))) % 2;
       };
-      let fact = 1;
-      for (let k = 2; k <= N; k++) fact *= k;
-      return { shortest: length, reachable: fact / 2, same, canReach: parity(reach) === parity(start) };
+      let fact = 1n;
+      for (let k = 2n; k <= BigInt(N); k++) fact *= k;
+      return { shortest: length, reachable: fact / 2n, same, canReach: parity(reach) === parity(start) };
     },
   };
   return g;
@@ -286,8 +286,8 @@ Observed: p1 ... p${n}, the number of the cup at each position. Won when the row
       }
       // Moves act on positions, so two sequences are the same exactly when they move every cup alike.
       const run = (seq: string[]) => seq.reduce(apply, start).join();
-      let fact = 1;
-      for (let k = 2; k <= n; k++) fact *= k;
+      let fact = 1n;
+      for (let k = 2n; k <= BigInt(n); k++) fact *= k;
       // With only some moves: the swap and a rotation reach every order; rotations alone reach n.
       const reachOk = reach.moves.includes('s') && (reach.moves.includes('r') || reach.moves.includes('q'))
         ? true
@@ -334,3 +334,200 @@ export const BIG_GAMES: readonly BigGame[] = [
     [words('s r'), words('q s q q')],
   ], { target: [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1], moves: ['r', 'q'] }),
 ];
+
+// ---------- lights out with three states, over GF(3) ----------
+
+/** Solves A x = b over the integers mod a prime p (A by columns); one solution and a null-space basis, or null. */
+export function solveGFp(columns: number[][], b: number[], p: number): { x: number[]; nullBasis: number[][] } | null {
+  const n = columns.length, m = b.length;
+  const inv = (a: number) => { for (let x = 1; x < p; x++) if ((a * x) % p === 1) return x; throw new Error('no inverse'); };
+  const rows = Array.from({ length: m }, (_, i) => [...columns.map((col) => ((col[i] % p) + p) % p), ((b[i] % p) + p) % p]);
+  const pivots: number[] = [];
+  let rank = 0;
+  for (let c = 0; c <= n && rank < m; c++) {
+    const r0 = rows.findIndex((r, i) => i >= rank && r[c] !== 0);
+    if (r0 < 0) continue;
+    [rows[rank], rows[r0]] = [rows[r0], rows[rank]];
+    const f = inv(rows[rank][c]);
+    rows[rank] = rows[rank].map((v) => (v * f) % p);
+    for (let i = 0; i < m; i++) if (i !== rank && rows[i][c]) { const g = rows[i][c]; rows[i] = rows[i].map((v, k) => (((v - g * rows[rank][k]) % p) + p) % p); }
+    pivots.push(c);
+    rank++;
+  }
+  if (pivots.includes(n)) return null;
+  const x = Array(n).fill(0);
+  pivots.forEach((c, i) => { x[c] = rows[i][n]; });
+  const free = [...Array(n).keys()].filter((c) => !pivots.includes(c));
+  const nullBasis = free.map((f) => {
+    const v = Array(n).fill(0);
+    v[f] = 1;
+    pivots.forEach((c, i) => { v[c] = (p - rows[i][f]) % p; });
+    return v;
+  });
+  return { x, nullBasis };
+}
+
+export function lights3Game(n: number, id: string, startPresses: string[], pairs: [string[], string[]][], reach: number[]): BigGame {
+  const p = 3;
+  const moves: string[] = [], observe: string[] = [];
+  for (let r = 1; r <= n; r++) for (let c = 1; c <= n; c++) { moves.push(`t${r}${c}`); observe.push(`c${r}${c}`); }
+  const effect = (m: string) => lightsEffect(n, Number(m[1]) - 1, Number(m[2]) - 1);
+  const apply = (s: number[], m: string) => { const e = effect(m); return s.map((v, k) => (v + e[k]) % p); };
+  const start = startPresses.reduce(apply, Array(n * n).fill(0));
+  return {
+    id,
+    title: `Three-color lights, ${n} by ${n}`,
+    text: `A ${n} by ${n} grid of lamps, rows 1-${n} from the top, columns 1-${n} from the left. Each lamp shows 0, 1 or 2; lamp at row r, column c is observed as c<r><c>.
+Move t<r><c> adds 1 to that lamp and to the up to four lamps directly above, below, left and right of it; a lamp at 2 goes back to 0.
+At the start the lamps read, row by row: ${[...Array(n).keys()].map((r) => start.slice(r * n, r * n + n).join(' ')).join(' / ')}. Won when every lamp shows 0.`,
+    moves, observe, start, apply,
+    look: (s) => s,
+    won: (s) => s.every((v) => v === 0),
+    pairs, reach: { target: reach },
+    solve() {
+      const cols = moves.map(effect);
+      const counts = (seq: string[]) => moves.map((m) => seq.filter((x) => x === m).length % p);
+      const effectOf = (c: number[]) => cols.reduce((acc, col, i) => acc.map((v, k) => (v + c[i] * col[k]) % p), Array(n * n).fill(0));
+      const need = start.map((v) => (p - v) % p);
+      const sol = solveGFp(cols, need, p)!;
+      const k = sol.nullBasis.length;
+      let best = Infinity;
+      for (let code = 0; code < p ** k; code++) {
+        let x = sol.x.slice();
+        let cc = code;
+        for (let j = 0; j < k; j++) { const t = cc % p; cc = Math.floor(cc / p); if (t) x = x.map((v, i) => (v + t * sol.nullBasis[j][i]) % p); }
+        best = Math.min(best, x.reduce((a, b) => a + b, 0));
+      }
+      return {
+        shortest: best,
+        reachable: BigInt(p) ** BigInt(n * n - k),
+        same: pairs.map(([u, v]) => effectOf(counts(u)).join() === effectOf(counts(v)).join()),
+        canReach: solveGFp(cols, reach.map((v, i) => v - start[i]), p) !== null,
+      };
+    },
+  };
+}
+
+// ---------- TopSpin: discs on a ring, rotate either way, reverse four in the turnstile ----------
+
+export function topSpinGame(n: number, k: number, id: string, seed: number, scrambleLength: number, pairs: [string[], string[]][], reach: { target: number[]; moves?: string[] }): BigGame {
+  const apply = (s: number[], m: string) => {
+    if (m === 'r') return [...s.slice(1), s[0]];
+    if (m === 'l') return [s[n - 1], ...s.slice(0, n - 1)];
+    return [...s.slice(0, k).reverse(), ...s.slice(k)];
+  };
+  const start = [...Array(n).keys()].map((i) => i + 1);
+  const rand = mulberry(seed);
+  let goal = start;
+  for (let i = 0; i < scrambleLength; i++) goal = apply(goal, 'rlt'[Math.floor(rand() * 3)]);
+  return {
+    id,
+    title: `TopSpin, ${n} discs`,
+    text: `${n} discs numbered 1-${n} sit in a ring of positions 1-${n}, disc i at position i at the start. Positions 1-${k} are inside a turnstile.
+Move r moves every disc one position back (the disc at position 1 goes to position ${n}); move l moves every disc one position forward (the disc at position ${n} goes to position 1); move t turns the turnstile over, reversing the order of the discs at positions 1-${k}.
+Observed: p1 ... p${n}, the disc at each position. Won when the ring reads ${goal.join(' ')}.`,
+    moves: ['r', 'l', 't'], observe: start.map((i) => `p${i}`), start, apply,
+    look: (s) => s,
+    won: (s) => s.join() === goal.join(),
+    pairs, reach: { target: reach.target, moves: reach.moves },
+    solve() {
+      // The moves are permutations of positions: build them and use Schreier-Sims.
+      const asPerm = (m: string) => {
+        const moved = apply(start.map((_, i) => i), m); // moved[pos] = which position's disc lands here
+        const p = new Int32Array(n);
+        moved.forEach((from, to) => { p[from] = to; });
+        return p;
+      };
+      const allowed = reach.moves ?? ['r', 'l', 't'];
+      const group = new PermGroup(n, ['r', 'l', 't'].map(asPerm));
+      const sub = new PermGroup(n, allowed.map(asPerm));
+      const run = (seq: string[]) => seq.reduce(apply, start).join();
+      // Target position as a permutation: disc d sits at position target.indexOf(d).
+      const tp = new Int32Array(n);
+      reach.target.forEach((d, pos) => { tp[d - 1] = pos; });
+      // Shortest by search from both ends.
+      const inverse: Record<string, string> = { r: 'l', l: 'r', t: 't' };
+      const fwd = new Map([[start.join(), 0]]), back = new Map([[goal.join(), 0]]);
+      let fq = [start], bq = [goal], df = 0, db = 0, shortest = start.join() === goal.join() ? 0 : -1;
+      while (shortest < 0 && df + db < 40) {
+        const forward = fq.length <= bq.length;
+        const [q, mine, other] = forward ? [fq, fwd, back] : [bq, back, fwd];
+        const d = forward ? ++df : ++db;
+        const next: number[][] = [];
+        for (const s of q) { for (const m of 'rlt') {
+          const t = apply(s, forward ? m : inverse[m]);
+          const kk = t.join();
+          if (other.has(kk)) { shortest = d + other.get(kk)!; break; }
+          if (!mine.has(kk)) { mine.set(kk, d); next.push(t); }
+        } if (shortest >= 0) break; }
+        if (forward) fq = next; else bq = next;
+      }
+      return { shortest, reachable: group.order(), same: pairs.map(([u, v]) => run(u) === run(v)), canReach: sub.has(tp) };
+    },
+  };
+}
+
+// ---------- Hanoi with many discs: no structure the tool sees, and just too many positions for its default search ----------
+
+export function hanoiGame(discs: number, id: string): Game {
+  const move = (s: number[], m: string) => {
+    const from = Number(m[1]), to = Number(m[2]);
+    const d = s.findIndex((q) => q === from);
+    if (d < 0) return s;
+    const t = s.findIndex((q) => q === to);
+    if (t >= 0 && t < d) return s;
+    const b = s.slice();
+    b[d] = to;
+    return b;
+  };
+  const observe = [...Array(discs).keys()].map((i) => `d${i + 1}`);
+  return {
+    id,
+    title: `Tower of Hanoi, ${discs} discs`,
+    text: `Three pegs 1, 2, 3 and ${discs} discs of sizes 1 (smallest) to ${discs}, all on peg 1 at the start, largest at the bottom.
+Move m<a><b> (m12 m13 m21 m23 m31 m32) takes the top disc of peg a and puts it on peg b. If peg a is empty, or the top disc of peg b is smaller than that disc, the move does nothing.
+Observed: ${observe.join(' ')}, the peg of each disc. Won when every disc is on peg 3.`,
+    moves: ['m12', 'm13', 'm21', 'm23', 'm31', 'm32'],
+    observe,
+    start: Array(discs).fill(1),
+    apply: move,
+    look: (s) => s,
+    won: (s) => s.every((p) => p === 3),
+    pairs: [
+      [words('m12 m12'), words('m12')],
+      [words('m13 m31'), []],
+      [words('m12 m23 m31'), words('m13 m32 m21')],
+      [words('m12 m13 m12 m13'), words('m12 m13')],
+      [words('m12 m21 m12'), words('m12')],
+      [words('m13 m12 m32'), words('m12 m13 m23')],
+    ],
+    reach: { target: [2, ...Array(discs - 1).fill(3)] },
+  };
+}
+
+import { PermGroup } from './perm';
+
+export const UNSEEN_GAMES: readonly Game[] = [
+  lights3Game(6, 'lights3', words('t12 t12 t23 t34 t45 t56 t61 t16 t33 t44 t44 t25 t52 t66'), [
+    [words('t11 t11 t11'), []],
+    [words('t11 t22'), words('t22 t11')],
+    [words('t11 t11'), words('t11 t11 t11 t11 t11')],
+    [words('t11 t12'), words('t21 t22')],
+    [words('t11 t13 t15 t31 t33 t35 t51 t53 t55'), words('t22 t24 t26 t42 t44 t46 t62 t64 t66')],
+    [words('t12 t21'), words('t11 t11 t22 t22')],
+  ], Array.from({ length: 36 }, (_, k) => (k === 0 ? 1 : 0))),
+  topSpinGame(20, 4, 'topspin', 13, 14, [
+    [words('t t'), []],
+    [words('r l'), []],
+    [words('r^20'), []],
+    [words('t r t l'), words('r t l t')],
+    [words('t r^4 t l^4'), words('r^4 t l^4 t')],
+    [words('r t'), words('t r')],
+  ].map(([u, v]) => [u.flatMap(expandPow), v.flatMap(expandPow)] as [string[], string[]]), { target: [2, 1, ...Array.from({ length: 18 }, (_, i) => i + 3)] }),
+  hanoiGame(12, 'hanoi12'),
+];
+
+function expandPow(w: string): string[] {
+  const m = /^(\w+)\^(\d+)$/.exec(w);
+  return m ? Array(Number(m[2])).fill(m[1]) : [w];
+}

@@ -32,6 +32,7 @@ export const RULES_USAGE = `Usage:
   otherwise searches stop after 300000 positions (--limit N) and say so.
   --guide names a let that never overestimates the moves left, for shortest by guided search.
   gfl rules ask <game.gfl> reach "x=1 y=2" [--moves a,b]        can that position be reached (with only those moves)?
+  gfl rules ask <game.gfl> reach "(= [p<k> :for k 1 12] [...])"  the position as an expression, as in a let
   gfl rules check <game> <dir>            grade game.gfl + moves.json, game.py and answers.json in <dir>
   gfl rules report <dir> [--out results.json]   grade every <game>-gfl and <game>-py folder in <dir>`;
 
@@ -53,7 +54,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     return 0;
   }
   if (sub === 'answers') {
-    log(JSON.stringify(answers(game(positionals[0]))));
+    log(JSON.stringify(answers(game(positionals[0])), (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
     return 0;
   }
   if (sub === 'run') {
@@ -120,11 +121,17 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     const st = structureOf(rg);
     if (st.labels.kind === 'labels') {
       const L = st.labels;
-      log(`labels: moves only copy values and compare them with ${L.specials.length ? L.specials.join(' ') : 'nothing'}; ${L.labels.length} label(s), ${L.reps.length} pattern(s)${L.truncated ? ' (stopped)' : ''}`);
-      log(L.group ? `  the rearrangements of the labels reachable at the start make a group of order ${L.group.order()}${L.group.allEven() ? ', all even' : ''}` : '  some pattern cannot get back to the start, so no group');
-    } else log(`labels: no (${st.labels.why})`);
-    if (st.shifts.kind === 'shifts') log(`shifts: every move adds fixed amounts to ${st.shifts.vars.length} name(s), modulo ${[...new Set(st.shifts.mods)].join(' or ')}`);
-    else log(`shifts: no (${st.shifts.why})`);
+      const special = L.specials.length ? `compare values only for equality and with ${L.specials.join(' ')}` : 'never compare a value with a constant';
+      log(`rearrangements: yes. The moves only copy values and ${special} (won and other lets the moves do not read are not counted).`);
+      if (!L.labels.length) log(`  Every value is special, so a pattern is a whole position: this is plain search (${L.reps.length}${L.truncated ? '+, stopped' : ''} positions).`);
+      else {
+        log(`  The other values are ${L.labels.length} labels; positions fall into ${L.reps.length}${L.truncated ? '+ (stopped)' : ''} pattern(s) of where the special values are.`);
+        log(L.group ? `  The label rearrangements reachable at the start make a group of order ${L.group.order()}${L.group.allEven() ? ', all even (so a parity is kept)' : ''}: same, laws, reachable and reach are exact.` : '  Some pattern cannot get back to the start, so only same and laws are exact.');
+      }
+    } else log(`rearrangements: not this kind (${st.labels.why})`);
+    if (st.shifts.kind === 'shifts') log(`fixed amounts: yes. Every move adds fixed amounts to ${st.shifts.vars.length} name(s), modulo ${[...new Set(st.shifts.mods)].join(' or ')}: same, laws, reachable, reach and shortest are exact.`);
+    else log(`fixed amounts: not this kind (${st.shifts.why})`);
+    if (st.labels.kind !== 'labels' && st.shifts.kind !== 'shifts') log('Neither kind: answers come from search, which stops after the --limit.');
     return 0;
   }
   if (sub === 'ask') {
@@ -135,7 +142,9 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     const note = (r: { how: string; proof: boolean }) => `(${r.how})`;
     if (q === 'shortest') {
       const r = askShortest(rg, limit, values.guide);
-      log(r.value ? `${r.value.length}: ${r.value.moves.join(' ') || '(already won)'}  ${note(r)}` : `none  ${note(r)}`);
+      const ms = r.value?.moves ?? [];
+      const shown = ms.length > 60 ? `${ms.slice(0, 30).join(' ')} ... (${ms.length - 60} more) ... ${ms.slice(-30).join(' ')}` : ms.join(' ');
+      log(r.value ? `${r.value.length}: ${shown || '(already won)'}  ${note(r)}` : `none  ${note(r)}`);
     } else if (q === 'reachable') {
       const r = askReachable(rg, limit);
       log(`${r.value}${r.proof ? '' : ' or more'}  ${note(r)}`);
@@ -154,8 +163,8 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
       const r = askReach(rg, a, values.moves ? values.moves.split(',') : undefined, limit);
       log(`${r.value === null ? 'unknown' : r.value}  ${note(r)}`);
     } else if (q === 'winning') {
-      const w = winningMoves(rg);
-      log(w.length ? w.join(' ') : 'none');
+      const w = winningMoves(rg, limit);
+      log(w === null ? `too many positions to work back from (more than ${limit}; --limit N)` : w.length ? w.join(' ') : 'none');
     } else throw new Error(RULES_USAGE);
     return 0;
   }

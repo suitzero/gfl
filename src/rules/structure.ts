@@ -29,7 +29,7 @@
  * that proves a position is not, and the shortest win by trying every way to write zero.
  */
 import type { List, SExpr } from '../gfl/reader';
-import { applyMove, isReduction, reductionMembers, tupleItems, valueOf, type RuleGame } from './lang';
+import { applyMove, evaluateIn, isReduction, reductionMembers, staticNumber, tupleItems, type RuleGame } from './lang';
 import { inverse, isIdentity, PermGroup, type Perm } from './perm';
 
 const key = (s: readonly number[]) => s.join(',');
@@ -493,7 +493,11 @@ export function analyze(g: RuleGame, moves?: string[]): Structure {
  */
 export function wonPosition(g: RuleGame): number[] | null {
   const src = g.letSrc.get('won');
-  if (!src) return null;
+  return src ? positionOf(g, src) : null;
+}
+
+/** The single position an expression names, when it is a list of name = constant tests; else null. */
+export function positionOf(g: RuleGame, src: SExpr): number[] | null {
   const fixed = new Map<string, number>();
   const take = (e: SExpr): boolean => {
     const h = head(e);
@@ -507,8 +511,8 @@ export function wonPosition(g: RuleGame): number[] | null {
       if (tuples.some((t) => t.length !== len)) return false;
       for (let i = 0; i < len; i++) {
         const col = tuples.map((t) => t[i]);
-        const consts = col.filter((x) => x.kind === 'number') as { value: number }[];
         const names = col.filter((x) => x.kind === 'symbol' && g.names.includes(x.value)) as { value: string }[];
+        const consts = col.filter((x) => !(x.kind === 'symbol' && g.names.includes(x.value))).map((x) => staticNumber(x)).filter((v): v is number => v !== null).map((value) => ({ value }));
         const sumAt = col.findIndex((x) => head(x) === 'sum' && isReduction(x));
         if (col.length === 2 && sumAt >= 0 && col[1 - sumAt].kind === 'number' && (col[1 - sumAt] as { value: number }).value === 0) {
           // (= (sum x<k> :for ...) 0) over names that only take 0 and 1
@@ -527,5 +531,5 @@ export function wonPosition(g: RuleGame): number[] | null {
   if (!take(src)) return null;
   if (!g.names.every((n) => fixed.has(n))) return null;
   const pos = g.names.map((n) => fixed.get(n)!);
-  return valueOf(g, pos, 'won') ? pos : null;
+  return evaluateIn(g, pos, g.compile(src)) ? pos : null;
 }

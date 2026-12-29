@@ -151,6 +151,13 @@ export interface AnswerScore {
   asked: number;
 }
 
+/** Exact comparison of a count given as a number or a decimal string with the reference. */
+function sameInteger(v: unknown, ref: number | bigint): boolean {
+  const text = typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isInteger(v) ? (Math.abs(v) <= Number.MAX_SAFE_INTEGER ? String(v) : null) : null;
+  if (text === null || !/^-?\d+$/.test(text)) return typeof v === 'number' && v === Number(ref);
+  return BigInt(text) === BigInt(ref);
+}
+
 /** Scores answers.json. A missing answer counts as wrong; `null` in marks means the question was not answered. */
 export function scoreAnswers(g: Game, given: Partial<Answers> & { winningMove?: string }): AnswerScore {
   const ref = answers(g);
@@ -158,7 +165,7 @@ export function scoreAnswers(g: Game, given: Partial<Answers> & { winningMove?: 
   const mark = (k: string, v: unknown, ok: (v: unknown) => boolean) => { marks[k] = v === undefined || v === null ? null : ok(v); };
   const num = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? Number(v) : v);
   mark('shortest', given.shortest, (v) => num(v) === ref.shortest);
-  mark('reachable', given.reachable, (v) => num(v) === ref.reachable);
+  mark('reachable', given.reachable, (v) => sameInteger(v, ref.reachable));
   ref.same.forEach((s, i) => mark(`same${i + 1}`, given.same?.[i], (v) => v === s));
   mark('canReach', given.canReach, (v) => v === ref.canReach);
   if (ref.winningMoves) mark('winningMove', given.winningMove, (v) => ref.winningMoves!.includes(String(v)));

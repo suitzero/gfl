@@ -1,0 +1,9 @@
+(game ring8
+  (state w<k> 0 :for k 1 8 :mod 12)
+  (move a<i> :for i 1 8
+     w<i> (+ w<i> 1) w<i%8+1> (+ w<i%8+1> 1))
+  (won (= [w<k> :for k 1 8] [3 9 1 0 7 11 5 8]))
+  (law commute (a1 a2) (a2 a1))
+  (law odd-even (a1 a3 a5 a7) (a2 a4 a6 a8))
+  (law order12 (a1^12) ())
+  (law all-vs-doubles (a1 a2 a3 a4 a5 a6 a7 a8) (a1 a1 a3 a3 a5 a5 a7 a7)))

@@ -1,0 +1,9 @@
+(game topspin
+  (state p<k> k :for k 1 20)
+  (move r (for k 1 19 p<k> p<k+1>) p20 p1)
+  (move l (for k 2 20 p<k> p<k-1>) p1 p20)
+  (move t p1 p4 p2 p3 p3 p2 p4 p1)
+  (won (= [p<k> :for k 1 20] [5 1 2 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 3 4]))
+  (law tt (t t) ())
+  (law rl (r l) ())
+  (law r20 (r^20) ()))

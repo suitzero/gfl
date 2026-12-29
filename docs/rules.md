@@ -249,3 +249,34 @@ The day 3 agents' own files, unchanged, asked every question through the tool (`
 | cups12 | 5 of 9 | 9 of 9 |
 
 On the eight small games the tool proves all 72 answers, as before. What the agents had to know (the rank of a matrix over two values, the parity of a permutation, that a swap and a 12-cycle generate every order) is now something the tool works out from rules written without it in mind.
+
+### Checking it with fresh agents and three games it was not built on
+
+Ten fresh agents with the day-4 tool and guide: the four big games again in GFL, and three games added after the tool was written, in GFL and Python. Lights out with three colors on 6 by 6 (adding 1 mod 3; 3^36 positions), TopSpin with 20 discs (rotate the ring either way, reverse the four in the turnstile; 20! positions), and the Tower of Hanoi with 12 discs (531,441 positions, and no structure the tool can use). Python for the four old games is day 3's.
+
+| game | GFL rules | Python game.py | Python question code | GFL answers | Python answers | tool on the GFL rules: right / proved |
+|---|---|---|---|---|---|---|
+| lights9 | 149 | 288 | 809 | 9/9 | 9/9 | 9/9 / 9/9 |
+| slide15 | 288 | 264 | 1,138 | 9/9 | 9/9 | 8/9 / 8/9 |
+| ring8 | 171 | 176 | 718 | 9/9 | 9/9 | 9/9 / 9/9 |
+| cups12 | 124 | 163 | 625 | 9/9 | 9/9 | 9/9 / 9/9 |
+| lights3 (new) | 220 | 290 | 899 | 9/9 | 9/9 | 9/9 / 9/9 |
+| topspin (new) | 140 | 175 | 593 | 9/9 | 9/9 | 9/9 / 9/9 |
+| hanoi12 (new) | 148 | 231 | 329 | 9/9 | 9/9 | 6/9 / 3/9 |
+| total | 1,240 | 1,587 | 5,111 | 63/63 | 63/63 | 59/63 / 56/63 |
+
+- **Every GFL answer came from a `gfl` command**, on all seven games; on day 3 most came from the agents' own mathematics. The rules are 22% shorter than Python's (1,240 tokens against 1,587), and the Python agents wrote 5,111 tokens more to answer the questions: Gaussian elimination mod 2 and mod 3, IDA*, a bidirectional search, and for TopSpin a Schreier-Sims from a library they had to install.
+- **The new games behaved as predicted.** Three-color lights came out as shifts mod 3 and TopSpin as rearrangements with a group of order 20!, both proved in full. Hanoi has neither kind: every value is compared with a constant, so the tool falls back to search, and its default stop at 300,000 positions is below the game's 531,441. The agent raised the limit and got every answer by exhaustive search. The last column counts only what the tool proves at its default settings.
+- **The 15 puzzle's shortest** came from `ask shortest --guide h` with a Manhattan-distance let the agent wrote. The guided search now also checks the guide on every move it tries (it drops by at most 1 on all 2,964,152, and is 0 at the end), which is what a guide that never overestimates must do; that is a check, not a proof.
+
+Friction that came up twice or more, and what changed for it:
+
+| friction | games | change |
+|---|---|---|
+| `reach` wants every name typed as `name=value` | 4 | `reach` takes an expression, as a let would: `"(all (= c<r><k> (if (= [r k] [1 1]) 1 0)) :for r 1 9 k 1 9)"`, and still finds the exact answer |
+| no grid literal for a family's start | 3 | `(state c<r><k> [2 2 0 1 ...] :for r 1 6 k 1 6)` |
+| neighbors written as a scan of every cell with a distance filter | 2 | inner `(for :each [i j] [r k] [(+ r 1) k] ... :where in-bounds ...)` |
+| "same" pairs typed again although the file has laws; no way to record a pair expected to differ | 2 | left as is; `laws` prints a list of every law's truth |
+| the structure report read like a failure ("labels: no ...") | 2 | reworded: "rearrangements: not this kind", and it says which answers are exact |
+
+Single reports fixed as bugs: `ask winning` overflowed the stack on TopSpin; it now works back from the ended positions over the reachable ones and says when there are too many. A shortest path of 4,095 moves no longer prints on one line.

@@ -98,7 +98,9 @@ Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.
 - (in x a b c) is 1 if x equals one of them; (at i v0 v1 v2) picks the value at index i, from 0. Tuples in brackets compare whole: (= [t1 t2 t3] [1 2 3]), (in [x y] [1 0] [3 1]).
 - :each [v w] [1 x] [2 y] ... repeats over listed rows; a value may be a number, a name or an expression, and a name can be used where a state name goes: (move take<h> :each [h s] [a x] [b y] s (- s 1)).
 - A name whose <...> reads the position is computed when the move runs: with (let b ...) the cell of the blank, t<b> reads that cell and (move m ... t<b> 5) sets it. Inside <...>, % is a remainder that is never negative: w<i%8+1>.
-- Family tuples: (= [p<k> :for k 1 12] [...]). (state w<k> 0 :for k 1 8 :mod 12) makes those names wrap at 12 after every move.
+- Family tuples: (= [p<k> :for k 1 12] [...]). (state w<k> 0 :for k 1 8 :mod 12) makes those names wrap at 12 after every move; :mod applies to every name in that (state ...) form. A list gives a family its start values in order: (state c<r><k> [2 2 0 1] :for r 1 2 k 1 2).
+- % works in any built name, loop variables included: (for k 1 20 p<k> p<k%20+1>) rotates a ring.
+- Inner loops take :each too, with expressions over outer loop variables: (for :each [i j] [r k] [(+ r 1) k] [(- r 1) k] [r (+ k 1)] [r (- k 1)] :where (and (>= i 1) (<= i 9) (>= j 1) (<= j 9)) c<i><j> (- 1 c<i><j>)) flips a cell and its neighbours.
 - Move sequences may repeat: r^12 repeats a move, (s r)^11 a group, in laws and on the command line.
 - (law name (moves...) (moves...)) claims that the two sequences end in the same position from every position reachable from the start; () is the empty sequence.
 
@@ -112,6 +114,7 @@ Commands:
   node ${cli} rules ask game.gfl same "a b a" "b a b"   ("-" for the empty sequence)
   node ${cli} rules ask game.gfl same "a b a = b a b; a a = -"   (several pairs, prints a list)
   node ${cli} rules ask game.gfl reach "x=1 y=2" [--moves a,b]
+  node ${cli} rules ask game.gfl reach "(all (= c<r><k> (if (= [r k] [1 1]) 1 0)) :for r 1 9 k 1 9)"   (a position as an expression)
   node ${cli} rules structure game.gfl                  what the tool sees in your moves
   node ${cli} rules ask game.gfl shortest --guide h      guided search, if (let h ...) never overestimates the moves left
 Every answer says how it was found. When the moves only rearrange values (copying them and comparing them for equality or with constants) or only add fixed amounts modulo fixed numbers, same, laws, reachable and reach are proved for any size, and so is shortest for added amounts; otherwise searches stop after 300000 positions and say so (--limit N changes that).
