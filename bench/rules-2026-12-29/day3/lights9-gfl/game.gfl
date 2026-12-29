@@ -1,0 +1,7 @@
+(game lights9
+  (state c<r><k> (in (+ (* 10 r) k) 11 12 14 15 16 19 25 27 28 32 33 36 38 41 43 45 46 47 49 51 52 55 56 58 59 61 63 64 69 72 74 76 77 82 83 85 87 89 91 94 95 96 99)
+     :for r 1 9 k 1 9)
+  (move t<r><k> :for r 1 9 k 1 9
+     (for i 1 9 :where (<= (abs (- i r)) 1) c<i><k> (- 1 c<i><k>))
+     (for j 1 9 :where (= (abs (- j k)) 1) c<r><j> (- 1 c<r><j>)))
+  (won (= 0 (sum c<r><k> :for r 1 9 k 1 9))))

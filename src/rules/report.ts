@@ -1,7 +1,8 @@
 /** Grades a folder of agent runs (<game>-gfl and <game>-py) and prints the comparison table. */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { GAMES, type Game } from './games';
+import { type Game } from './games';
+import { ALL_GAMES as GAMES } from './catalog';
 import { checkGFL, checkPython, scoreAnswers } from './judge';
 import { lengthOf, stripPython, type Length } from './measure';
 import { readForms } from '../gfl/reader';
@@ -35,7 +36,9 @@ export function gradeRun(g: Game, dir: string, lang: 'gfl' | 'py', simulate: (g:
   let rules: Length | null = null, solver: Length | null = null;
   if (lang === 'gfl' && existsSync(join(dir, 'game.gfl'))) rules = lengthOf(gflRuleText(readFileSync(join(dir, 'game.gfl'), 'utf8')));
   if (lang === 'py' && existsSync(join(dir, 'game.py'))) rules = lengthOf(stripPython(readFileSync(join(dir, 'game.py'), 'utf8')));
-  if (lang === 'py' && existsSync(join(dir, 'solve.py'))) solver = lengthOf(stripPython(readFileSync(join(dir, 'solve.py'), 'utf8')));
+  // Everything else the Python agent wrote to answer the questions: solve.py and any helpers.
+  const helpers = lang === 'py' ? readdirSync(dir).filter((f) => f.endsWith('.py') && f !== 'game.py').sort() : [];
+  if (helpers.length) solver = lengthOf(helpers.map((f) => stripPython(readFileSync(join(dir, f), 'utf8'))).join('\n'));
   return { game: g.id, lang, simOk: sim.ok, matched: sim.matched, steps: sim.steps, answersRight: ans.right, asked: ans.asked, rules, solver };
 }
 
@@ -57,7 +60,7 @@ export function reportRuns(root: string, gflSim = cartSim): RunRow[] {
 }
 
 export function reportTable(rows: RunRow[]): string {
-  const lines = ['| game | GFL rules (tokens) | Python game.py (tokens) | Python solve.py (tokens) | GFL sim / answers | Python sim / answers |', '|---|---|---|---|---|---|'];
+  const lines = ['| game | GFL rules (tokens) | Python game.py (tokens) | Python question code (tokens) | GFL sim / answers | Python sim / answers |', '|---|---|---|---|---|---|'];
   for (const g of GAMES) {
     const a = rows.find((r) => r.game === g.id && r.lang === 'gfl');
     const b = rows.find((r) => r.game === g.id && r.lang === 'py');

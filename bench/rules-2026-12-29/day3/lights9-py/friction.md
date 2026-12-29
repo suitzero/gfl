@@ -1,0 +1,5 @@
+- Questions are about the whole move algebra (minimum solution, reachable count, sequence equality), but game.py only exposes step-by-step move/observe; I had to re-derive each move's effect as a bit vector (move applied to the empty state) and write my own GF(2) Gaussian elimination in solve.py.
+- "reachable" = 2^73 is far beyond any search; Python has no built-in linear-algebra-over-GF(2), so rank/kernel/membership were hand-written bitmask elimination.
+- "same" relies on facts (moves commute and are self-inverse) that the rules imply but the language can't state or check; I compared XOR-of-effects and argued correctness outside the code.
+- Shortest needed enumerating 2^8 kernel combinations on top of a particular solution — again hand-written, no solver/optimizer primitive.
+- Moves and observations are listed as 81 names each; had to write the name grid (r,c -> "rc") and neighbour bounds check by hand rather than declaring "9x9 grid, plus-shaped toggle".

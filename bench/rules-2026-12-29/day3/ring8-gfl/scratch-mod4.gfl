@@ -1,0 +1,6 @@
+(game ring8mod4
+  (state w<k> 0 :for k 1 8)
+  (move a<i> :for i 1 7
+     w<i> (mod (+ w<i> 1) 4) w<i+1> (mod (+ w<i+1> 1) 4))
+  (move a8 w8 (mod (+ w8 1) 4) w1 (mod (+ w1 1) 4))
+  (won 0))

@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search.
 
 ## The question
 
@@ -144,3 +144,76 @@ The third column of the first table is a tool problem. The second, third, fifth 
 ### Candidates not yet demanded by a game
 
 - **Merging REFINE results in StreetVM as a join** (order, grouping and repeats do not matter, as in CRDTs), so late, reordered or duplicated worker results always end in the same answer and "the scheduler never waits" is guaranteed rather than hoped for. Related: a monad's bind sequences steps, an applicative's steps can run side by side. To be built if the distributed runs hit reordering or duplicates, and then tested by delivering results shuffled and repeated.
+
+## Day 3: day 2's frictions, then games too big to search
+
+### What went in from day 2's log
+
+| friction (day 2) | change |
+|---|---|
+| one command per "same" question | `ask same "a b a = b a b; a a = -"` answers a list; `laws` ends with a JSON line of results |
+| no reductions over a family | `(sum e :for k 1 9 :where c :else v)`, and `count all any min max`; the `:where` may read the position |
+| no table or set | `(in x a b c)`, `(at i v0 v1 ...)`, tuples `(= [t1 t2] [1 2])`, `(in [x y] [1 0] [3 1])` |
+| no family over listed items | `:each [h s n] [a x 3] [b y 4] [c z 5]`; a value may be a name or an expression |
+| no computed names | a name whose brackets read the position, `t<b>` with `b` a let, can be read and assigned |
+
+Hanoi and the 2 by 3 sliding puzzle in the new form, as tests write them (`src/rules/lang.test.ts`):
+
+```lisp
+(game hanoi
+  (state d<i> 1 :for i 1 3)
+  (let top<p> (min i :for i 1 3 :where (= d<i> p) :else 4) :for p 1 3)
+  (move m<a><b> :for a 1 3 b 1 3 :where (!= a b) :if (< top<a> top<b>) d<top<a>> b)
+  (won (all (= d<i> 3) :for i 1 3)))
+
+(game slide
+  (state t1 4 t2 1 t3 3 t4 0 t5 2 t6 5)
+  (let b (sum (* k (= t<k> 0)) :for k 1 6))
+  (move <m> :each [m dk ok] [u -3 (> b 3)] [d 3 (<= b 3)] [l -1 (!= (mod b 3) 1)] [r 1 (!= (mod b 3) 0)]
+     :if ok  t<b> t<b+dk>  t<b+dk> 0)
+  (won (= [t1 t2 t3 t4 t5 t6] [1 2 3 4 5 0])))
+```
+
+The sliding puzzle was day 2's longest game (452 tokens); this is 4 lines. Value ranges came up twice more and are still left out.
+
+### Four big games
+
+Day 2's games are small enough to search, so they cannot show what a search cannot do. Day 3 adds four games of the same kinds with between 35 million and 10 trillion positions (`src/rules/big.ts`). Their reference answers come from each game's structure, and `big.test.ts` checks every structural method against brute force on smaller sizes of the same game.
+
+| game | positions | how the reference answers |
+|---|---|---|
+| lights9: lights out on 9 by 9 | 2^73 reachable | linear algebra over two values: rank 73, a null space of 8 |
+| slide15: the 15 puzzle | 16!/2 | permutation parity; exact shortest (40) by iterative deepening with the Manhattan bound |
+| ring8: 8 wheels mod 12, each move turns two neighbors | 12^7 | one free count per solution |
+| cups12: 12 cups, swap the first two, rotate either way | 12! | permutations compared directly; shortest by search from both ends |
+
+The searches in `gfl rules ask` now stop after 300,000 positions and say so; a `true` from a stopped search says "not a proof".
+
+| game | GFL rules | Python game.py | Python question code | GFL sim / answers | Python sim / answers |
+|---|---|---|---|---|---|
+| lights9 | 170 | 288 | 809 | pass / 9/9 | pass / 9/9 |
+| slide15 | 349 | 264 | 1,138 | pass / 8/9 | pass / 9/9 |
+| ring8 | 220 | 176 | 718 | pass / 9/9 | pass / 9/9 |
+| cups12 | 148 | 163 | 625 | pass / 9/9 | pass / 9/9 |
+| total | 887 | 891 | 3,290 | | |
+
+("Question code" is every Python file but game.py: solve.py and helpers such as an IDA* search.)
+
+- **The rules are now as short as Python's** (887 tokens against 891), and shorter on the two games with arithmetic on many cells.
+- **The answers were right, but mostly not from the tool.** Of the GFL agents' 36 answers, 35 were right (the 15 puzzle's shortest was left out after a search of 3 million positions found nothing). But "reachable" in all four games, and every "true" for a pair of sequences, came from the agents' own mathematics: the rank of the lights matrix, the parity of the 15 puzzle, the alternating sum of the lock, the fact that a swap and a 12-cycle generate every order. The lights agent got its shortest by writing a second game (light chasing, 1,024 positions) and asking `reach` once for each total from 0 to 60. Python agents wrote linear algebra, IDA* and a group argument, 3,290 tokens of it, and also rested `reachable` on mathematics stated outside the code in three games of four.
+
+### Day 3's friction log
+
+| friction | games | in the agents' words |
+|---|---|---|
+| every search stops, so nothing is proved on a big game | 4 | "on a 2^81 board they give nothing" |
+| the tool cannot see that moves are fixed rearrangements or fixed shifts, which would make one position enough to check a law | 4 | "every move is a fixed rearrangement of positions that never reads the values, but GFL has no way to know or say that" (cups); "for translation moves one start position is a proof" (lock); "each [law] depends only on where the blank is (16 classes), not on the tile values" (15 puzzle); "every move here is an XOR of a fixed pattern" (lights) |
+| no way to declare an invariant and have it checked move by move | 3 | "which would make 'false' a proof" (15 puzzle) |
+| no family tuple, `[p<k> :for k 1 12]` | 3 | `won` spells out all 12 or 16 names |
+| no repetition in move sequences, `r^12` | 2 | 22-move laws typed by hand, move lists built with a shell loop |
+| no wrap-around in a built name, `w<i mod 8 + 1>` | 2 | the lock's last move and the cups' rotations written apart from their families |
+| `reach` and `shortest` give no path to check | 2 | the lights agent bisected with nine more queries |
+| a search cannot be guided by a lower bound, or minimise a value | 2 | the Manhattan distance written as a let, and nothing uses it |
+| a wheel's range cannot be declared once | 1 (4 over three days) | `(mod ... 12)` on every assignment |
+
+The second row is the one every game asked for, each in its own words. It names three kinds of structure: moves that only rearrange cells (cups), moves that only add a fixed amount (lights, lock), and moves that rearrange cells according to where a few special values are (the blank in the 15 puzzle). Day 4 builds the tool that sees them.

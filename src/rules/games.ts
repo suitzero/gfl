@@ -321,8 +321,8 @@ const key = (g: Game, s: number[]) => g.look(s).join(',');
 export function reachableStates(g: Game, moves = g.moves): Map<string, number[]> {
   const seen = new Map<string, number[]>([[key(g, g.start), g.start]]);
   const queue = [g.start];
-  while (queue.length) {
-    const s = queue.shift()!;
+  for (let i = 0; i < queue.length; i++) {
+    const s = queue[i];
     for (const m of moves) {
       const t = g.apply(s, m);
       const k = key(g, t);
@@ -335,8 +335,8 @@ export function reachableStates(g: Game, moves = g.moves): Map<string, number[]>
 export function shortestWin(g: Game): number {
   const dist = new Map([[key(g, g.start), 0]]);
   const queue = [g.start];
-  while (queue.length) {
-    const s = queue.shift()!;
+  for (let i = 0; i < queue.length; i++) {
+    const s = queue[i];
     const d = dist.get(key(g, s))!;
     if (g.won(s)) return d;
     for (const m of g.moves) {
@@ -366,7 +366,14 @@ function winsFor(g: Game, s: number[], memo: Map<string, boolean>): boolean {
   return win;
 }
 
+/** The reference answers: from the game's own solver if it has one (big games), else by brute force. */
 export function answers(g: Game): Answers {
+  const solver = (g as { solve?: () => Answers }).solve;
+  return solver ? solver.call(g) : bruteAnswers(g);
+}
+
+/** Answers by visiting every reachable position. */
+export function bruteAnswers(g: Game): Answers {
   const states = [...reachableStates(g).values()];
   const same = g.pairs.map(([u, v]) => states.every((s) => key(g, runMoves(g, s, u)) === key(g, runMoves(g, s, v))));
   const target = g.reach.target.join(',');

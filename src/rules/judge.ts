@@ -156,8 +156,9 @@ export function scoreAnswers(g: Game, given: Partial<Answers> & { winningMove?: 
   const ref = answers(g);
   const marks: Record<string, boolean | null> = {};
   const mark = (k: string, v: unknown, ok: (v: unknown) => boolean) => { marks[k] = v === undefined || v === null ? null : ok(v); };
-  mark('shortest', given.shortest, (v) => v === ref.shortest);
-  mark('reachable', given.reachable, (v) => v === ref.reachable);
+  const num = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? Number(v) : v);
+  mark('shortest', given.shortest, (v) => num(v) === ref.shortest);
+  mark('reachable', given.reachable, (v) => num(v) === ref.reachable);
   ref.same.forEach((s, i) => mark(`same${i + 1}`, given.same?.[i], (v) => v === s));
   mark('canReach', given.canReach, (v) => v === ref.canReach);
   if (ref.winningMoves) mark('winningMove', given.winningMove, (v) => ref.winningMoves!.includes(String(v)));

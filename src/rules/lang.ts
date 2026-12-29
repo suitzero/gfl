@@ -2,24 +2,24 @@
  * GFL rule games: turn-based games as named moves over a few numbers.
  *
  *   (game hanoi
- *     (state d1 1 d2 1 d3 1)                       ; names and starting values
- *     (let free1 (and (!= d1 1) (!= d2 1)))         ; derived names, from the current position
- *     (move m12 :if ... d1 2)                       ; a named move: a guard, then simultaneous assignments
- *     (move m<a><b> :for a 1 3 b 1 3 :where (!= a b) ...)   ; a family of moves
- *     (won (= d1 d2 d3 3))
- *     (law undo (m12 m21) ()))                       ; two move sequences that always do the same thing
+ *     (state d<i> 1 :for i 1 3)                     ; names and starting values
+ *     (let top<p> (min i :for i 1 3 :where (= d<i> p) :else 4) :for p 1 3)   ; derived names
+ *     (move m<a><b> :for a 1 3 b 1 3 :where (!= a b) ; a family of moves
+ *        :if (< top<a> top<b>)                       ; a guard
+ *        d<top<a>> b)                                ; assignments, all at once; a computed name
+ *     (won (all (= d<i> 3) :for i 1 3))
+ *     (law twice (m12 m12) (m12)))                    ; two move sequences that always do the same thing
  *
- * Every frustration in day 1's friction log that showed up in two or more games
- * has a form here (docs/rules.md):
- *   - moves have names, and a move's assignments happen at once, so a swap is `p1 p2 p2 p1`;
- *   - `let` names are computed from the current position whenever they are read, so they serve
- *     as local names inside moves and as observed values (`won` is a `let`) that never lag;
- *   - `:for` makes families of names, moves, lets and assignments; `c<r><c>` builds a name from
- *     loop variables, with + - * inside the brackets (`t<k+3>`), and `:where` filters the family;
- *   - `law` states that two move sequences end in the same position from every reachable one;
- *     `gfl rules laws` checks it and `gfl rules ask` answers the designer's questions;
- *   - `cond`, `!=`, `xor`; no picture is needed.
- * A move whose guard is false changes nothing, and so does a move to a name not assigned.
+ * Each form answers frictions that agents logged while writing games (docs/rules.md):
+ *   day 1: named moves with simultaneous assignments; `let` names computed from the current
+ *     position whenever read (so `won` never lags); families with `:for`, `:where` and names
+ *     built from loop variables (`c<r><c>`, `t<k+3>`); `law`; `cond`, `!=`, `xor`; no picture.
+ *   day 2: reductions over a family inside an expression, `(sum e :for k 1 9 [:where c] [:else v])`
+ *     and likewise `all any count min max`, where :where may read the position; `(in x a b ...)`
+ *     and `(at i v0 v1 ...)`; tuples in brackets for `=`, `!=` and `in`, as in `(in [x y] [1 0] [3 1])`;
+ *     `:each [h s n] [a x 3] [b y 4]` for families over listed items, whose values may be names;
+ *     computed names, read or assigned, whose brackets read the position: `t<b>` with `b` a let.
+ * A move whose guard is 0 changes nothing.
  */
 import { readForms, type List, type SExpr } from '../gfl/reader';
 import { OPS, CONSTANTS } from '../gfl/expr';
@@ -27,11 +27,13 @@ import { printForm } from '../game/cart';
 
 export class RuleError extends Error {}
 
-export interface MoveDef { name: string; guard: Compiled | null; assigns: [number, Compiled][] }
-export interface Law { name: string; left: string[]; right: string[] }
-
 interface Ctx { s: readonly number[]; memo: Float64Array; busy: Uint8Array }
 export type Compiled = (c: Ctx) => number;
+
+/** An assignment target: a fixed state index, or one computed from the position. */
+type Target = number | ((c: Ctx) => number);
+export interface MoveDef { name: string; guard: Compiled | null; assigns: [Target, Compiled][] }
+export interface Law { name: string; left: string[]; right: string[] }
 
 export interface RuleGame {
   name: string;
@@ -51,36 +53,51 @@ const head = (f: SExpr) => (f.kind === 'list' && f.items[0]?.kind === 'symbol' ?
 
 // ---- families: loop variables and name templates ----
 
-type Env = Map<string, number>;
+/** A loop variable's value: a number, a name (from :each), or any expression (from :each). */
+type Val = number | string | SExpr;
+type Env = Map<string, Val>;
 
-/** Evaluates the tiny infix language inside <...>: names, integers, + - *. */
-function infix(text: string, env: Env, where: string): number {
+const IDENT = /[A-Za-z_][A-Za-z0-9_]*/g;
+
+/** Evaluates the tiny infix language inside <...>: names, integers, + - *. Names are looked up by `get`. */
+function infixWith(text: string, get: (name: string) => number, where: string): number {
   const toks = text.match(/[A-Za-z_][A-Za-z0-9_]*|\d+|[-+*]/g);
   if (!toks || toks.join('') !== text.replace(/\s/g, '')) throw new RuleError(`Cannot read <${text}> in ${where}`);
   let i = 0;
   const atom = (): number => {
     const t = toks[i++];
+    if (t === undefined) throw new RuleError(`Cannot read <${text}> in ${where}`);
     if (t === '-') return -atom();
     if (/^\d+$/.test(t)) return Number(t);
-    const v = env.get(t);
-    if (v === undefined) throw new RuleError(`'${t}' in <${text}> is not a loop variable (${where})`);
-    return v;
+    return get(t);
   };
   const term = (): number => { let v = atom(); while (toks[i] === '*') { i++; v *= atom(); } return v; };
   let v = term();
   while (toks[i] === '+' || toks[i] === '-') { const op = toks[i++]; const w = term(); v = op === '+' ? v + w : v - w; }
+  if (i !== toks.length) throw new RuleError(`Cannot read <${text}> in ${where}`);
   return v;
 }
 
+/** Fills each <...> whose names are all loop variables; leaves the rest (they read the position). */
 function expandName(name: string, env: Env, where: string): string {
-  return name.replace(/<([^<>]*)>/g, (_, body: string) => String(infix(body, env, where)));
+  return name.replace(/<([^<>]*)>/g, (_whole, body: string) => {
+    const ids = body.match(IDENT) ?? [];
+    if (ids.length === 1 && body.trim() === ids[0] && typeof env.get(ids[0]) === 'string') return String(env.get(ids[0]));
+    if (ids.every((id) => typeof env.get(id) === 'number')) {
+      return String(infixWith(body, (id) => env.get(id) as number, where));
+    }
+    // Substitute the loop variables that are known, keep the rest for later.
+    return `<${body.replace(IDENT, (id) => (typeof env.get(id) === 'number' ? String(env.get(id)) : id))}>`;
+  });
 }
 
-/** Substitutes loop variables (as numbers) and fills name templates. */
+/** Substitutes loop variables (numbers, or names for :each) and fills name templates. */
 function substitute(f: SExpr, env: Env, where: string): SExpr {
   if (f.kind === 'symbol') {
     const v = env.get(f.value);
-    if (v !== undefined) return { ...f, kind: 'number', value: v };
+    if (typeof v === 'number') return { ...f, kind: 'number', value: v };
+    if (typeof v === 'string') return { ...f, value: v };
+    if (v !== undefined) return v;
     if (f.value.includes('<')) return { ...f, value: expandName(f.value, env, where) };
     return f;
   }
@@ -88,38 +105,72 @@ function substitute(f: SExpr, env: Env, where: string): SExpr {
   return f;
 }
 
-/** Splits `:for v lo hi ... :where c :if g` off the front of a form's arguments. */
-function options(items: SExpr[], where: string, allowed: string[]): { rest: SExpr[]; loops: [string, number, number][]; whereC: SExpr | null; guard: SExpr | null } {
-  const rest: SExpr[] = [];
-  const loops: [string, number, number][] = [];
-  let whereC: SExpr | null = null, guard: SExpr | null = null;
+/** One loop: a numeric range, or listed tuples for :each. */
+type Loop = { vars: string[]; values: Val[][] };
+
+interface Options { rest: SExpr[]; loops: Loop[]; whereC: SExpr | null; guard: SExpr | null; otherwise: SExpr | null }
+
+const atomValue = (f: SExpr): Val => (f.kind === 'number' ? f.value : f.kind === 'symbol' ? f.value : f);
+
+/** Reads `v lo hi ...` triples starting at items[i]; returns the loops and the index after them. */
+function rangeLoops(items: SExpr[], i: number): [Loop[], number] {
+  const loops: Loop[] = [];
+  while (items[i]?.kind === 'symbol' && items[i + 1]?.kind === 'number' && items[i + 2]?.kind === 'number') {
+    const lo = (items[i + 1] as { value: number }).value, hi = (items[i + 2] as { value: number }).value;
+    const values: Val[][] = [];
+    for (let k = lo; k <= hi; k++) values.push([k]);
+    loops.push({ vars: [(items[i] as { value: string }).value], values });
+    i += 3;
+  }
+  return [loops, i];
+}
+
+/** Splits `:for v lo hi ... :each [vars] [vals] ... :where c :if g :else v` off a form's arguments. */
+function options(items: SExpr[], where: string, allowed: string[]): Options {
+  const out: Options = { rest: [], loops: [], whereC: null, guard: null, otherwise: null };
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    if (it.kind !== 'keyword') { rest.push(it); continue; }
+    if (it.kind !== 'keyword') { out.rest.push(it); continue; }
     if (!allowed.includes(it.value)) throw new RuleError(`:${it.value} is not allowed in ${where}`);
     if (it.value === 'for') {
-      let j = i + 1;
-      while (j + 2 < items.length + 0 && items[j]?.kind === 'symbol' && items[j + 1]?.kind === 'number' && items[j + 2]?.kind === 'number') {
-        loops.push([(items[j] as { value: string }).value, (items[j + 1] as { value: number }).value, (items[j + 2] as { value: number }).value]);
-        j += 3;
-      }
-      if (j === i + 1) throw new RuleError(`:for takes name low high ... (inclusive) in ${where}`);
+      const [loops, j] = rangeLoops(items, i + 1);
+      if (!loops.length) throw new RuleError(`:for takes name low high ... (inclusive) in ${where}`);
+      out.loops.push(...loops);
       i = j - 1;
-    } else if (it.value === 'where') whereC = items[++i];
-    else if (it.value === 'if') guard = items[++i];
-    else if (it.value === 'else') rest.push(it);
+    } else if (it.value === 'each') {
+      const vars = items[i + 1];
+      if (vars?.kind !== 'list' || !vars.items.every((v) => v.kind === 'symbol')) throw new RuleError(`:each takes [names] then [values] ... in ${where}`);
+      const names = vars.items.map((v) => (v as { value: string }).value);
+      const values: Val[][] = [];
+      let j = i + 2;
+      while (items[j]?.kind === 'list' && (items[j] as List).open === '[') {
+        const row = (items[j] as List).items.map(atomValue);
+        if (row.length !== names.length) throw new RuleError(`:each [${names.join(' ')}] got a row of ${row.length} in ${where}`);
+        values.push(row);
+        j++;
+      }
+      if (!values.length) throw new RuleError(`:each [${names.join(' ')}] needs rows of values in ${where}`);
+      out.loops.push({ vars: names, values });
+      i = j - 1;
+    } else if (it.value === 'where') out.whereC = items[++i];
+    else if (it.value === 'if') out.guard = items[++i];
+    else if (it.value === 'else') out.otherwise = items[++i];
   }
-  return { rest, loops, whereC, guard };
+  return out;
 }
 
-function* product(loops: [string, number, number][], env: Env): Generator<Env> {
+function* product(loops: Loop[], env: Env): Generator<Env> {
   if (!loops.length) { yield env; return; }
-  const [[v, lo, hi], ...more] = loops;
-  for (let k = lo; k <= hi; k++) yield* product(more, new Map(env).set(v, k));
+  const [first, ...more] = loops;
+  for (const row of first.values) {
+    const next = new Map(env);
+    first.vars.forEach((v, k) => next.set(v, row[k]));
+    yield* product(more, next);
+  }
 }
 
-/** Expands a family: yields the loop environment for each member that passes :where. */
-function* family(loops: [string, number, number][], whereC: SExpr | null, outer: Env, where: string): Generator<Env> {
+/** Expands a family: yields the loop environment for each member that passes a static :where. */
+function* family(loops: Loop[], whereC: SExpr | null, outer: Env, where: string): Generator<Env> {
   for (const env of product(loops, outer)) {
     if (whereC && staticValue(substitute(whereC, env, where), where) === 0) continue;
     yield env;
@@ -127,7 +178,7 @@ function* family(loops: [string, number, number][], whereC: SExpr | null, outer:
 }
 
 function staticValue(f: SExpr, where: string): number {
-  const fn = compileExpr(f, () => null, where);
+  const fn = compileExpr(f, { read: () => null, dynamic: () => null }, where);
   return fn({ s: [], memo: new Float64Array(0), busy: new Uint8Array(0) });
 }
 
@@ -139,40 +190,85 @@ const EXTRA: Record<string, (a: number[]) => number> = {
   '>': ([a, b]) => truth(a > b),
   '<=': ([a, b]) => truth(a <= b),
   '>=': ([a, b]) => truth(a >= b),
-  '=': (a) => truth(a.every((x) => x === a[0])),
-  '!=': ([a, b]) => truth(a !== b),
-  and: (a) => truth(a.every((x) => x !== 0)),
-  or: (a) => truth(a.some((x) => x !== 0)),
   not: ([a]) => truth(a === 0),
   xor: (a) => a.reduce((p, q) => truth((p !== 0) !== (q !== 0)), 0),
 };
 
-type Lookup = (name: string) => Compiled | null;
+interface Names {
+  /** A fixed state or let name. */
+  read(name: string): Compiled | null;
+  /** A name with <...> left that reads the position: returns its reader. */
+  dynamic(template: string, where: string): Compiled | null;
+}
 
-function compileExpr(f: SExpr, lookup: Lookup, where: string): Compiled {
+const REDUCERS: Record<string, { start: number; step: (acc: number, x: number) => number; empty?: number }> = {
+  sum: { start: 0, step: (a, x) => a + x },
+  count: { start: 0, step: (a, x) => a + truth(x !== 0) },
+  all: { start: 1, step: (a, x) => truth(a !== 0 && x !== 0) },
+  any: { start: 0, step: (a, x) => truth(a !== 0 || x !== 0) },
+  min: { start: Infinity, step: (a, x) => Math.min(a, x), empty: NaN },
+  max: { start: -Infinity, step: (a, x) => Math.max(a, x), empty: NaN },
+};
+
+/** A tuple ([a b ...]) compiles to several readers; a plain expression to one. */
+function compileTuple(f: SExpr, names: Names, where: string): Compiled[] {
+  if (f.kind === 'list' && f.open === '[') return f.items.map((x) => compileExpr(x, names, where));
+  return [compileExpr(f, names, where)];
+}
+
+function compileExpr(f: SExpr, names: Names, where: string): Compiled {
   switch (f.kind) {
     case 'number': { const v = f.value; return () => v; }
     case 'symbol': {
-      const got = lookup(f.value);
+      const got = names.read(f.value);
       if (got) return got;
       const c = CONSTANTS[f.value];
       if (c !== undefined) return () => c;
+      if (f.value.includes('<')) {
+        const d = names.dynamic(f.value, where);
+        if (d) return d;
+      }
       throw new RuleError(`Unknown name '${f.value}' in ${where}`);
     }
     case 'list': {
+      if (f.open === '[') throw new RuleError(`A tuple [...] can only be compared with = != or in, in ${where}`);
       const name = head(f);
-      if (!name || f.open !== '(') throw new RuleError(`Expected (operator ...), got ${printForm(f)} in ${where}`);
-      const args = f.items.slice(1).map((a) => compileExpr(a, lookup, where));
+      if (!name) throw new RuleError(`Expected (operator ...), got ${printForm(f)} in ${where}`);
+      const raw = f.items.slice(1);
+      if (raw.some((x) => x.kind === 'keyword' && (x.value === 'for' || x.value === 'each'))) return compileReduction(name, raw, names, where);
       if (name === 'if') {
-        if (args.length !== 3) throw new RuleError(`(if c a b) takes 3 arguments in ${where}`);
-        const [c, a, b] = args;
+        if (raw.length !== 3) throw new RuleError(`(if c a b) takes 3 arguments in ${where}`);
+        const [c, a, b] = raw.map((x) => compileExpr(x, names, where));
         return (x) => (c(x) !== 0 ? a(x) : b(x));
       }
+      if (name === '=' || name === '!=' || name === 'in') {
+        const parts = raw.map((x) => compileTuple(x, names, where));
+        if (parts.length < 2) throw new RuleError(`(${name} ...) takes at least 2 arguments in ${where}`);
+        if (parts.some((p) => p.length !== parts[0].length)) throw new RuleError(`(${name} ...) compares tuples of different lengths in ${where}`);
+        const eqAt = (x: Ctx, p: Compiled[], q: number[]) => p.every((e, k) => e(x) === q[k]);
+        const [first, ...others] = parts;
+        if (name === '!=') {
+          if (others.length !== 1) throw new RuleError(`(!= a b) takes 2 arguments in ${where}`);
+          return (x) => truth(!eqAt(x, others[0], first.map((e) => e(x))));
+        }
+        if (name === '=') return (x) => { const v = first.map((e) => e(x)); return truth(others.every((p) => eqAt(x, p, v))); };
+        return (x) => { const v = first.map((e) => e(x)); return truth(others.some((p) => eqAt(x, p, v))); };
+      }
+      const args = raw.map((a) => compileExpr(a, names, where));
       if (name === 'cond') {
         if (args.length % 2 === 0) throw new RuleError(`(cond c1 v1 c2 v2 ... otherwise) takes an odd number of arguments in ${where}`);
         return (x) => {
           for (let i = 0; i + 1 < args.length; i += 2) if (args[i](x) !== 0) return args[i + 1](x);
           return args[args.length - 1](x);
+        };
+      }
+      if (name === 'at') {
+        if (args.length < 2) throw new RuleError(`(at i v0 v1 ...) takes an index and values in ${where}`);
+        const [i, ...vals] = args;
+        return (x) => {
+          const k = i(x);
+          if (!Number.isInteger(k) || k < 0 || k >= vals.length) throw new RuleError(`(at ${k} ...) is out of range 0..${vals.length - 1} in ${where}`);
+          return vals[k](x);
         };
       }
       if (name === 'and') return (x) => truth(args.every((a) => a(x) !== 0));
@@ -189,6 +285,34 @@ function compileExpr(f: SExpr, lookup: Lookup, where: string): Compiled {
   }
 }
 
+/** (sum e :for k 1 9 [:where c] [:else v]): :where may read the position; :else is the value of an empty min or max. */
+function compileReduction(name: string, raw: SExpr[], names: Names, where: string): Compiled {
+  const red = REDUCERS[name];
+  if (!red) throw new RuleError(`(${name} ... :for ...) is not a reduction; use sum count all any min max, in ${where}`);
+  const o = options(raw, `(${name} ...)`, ['for', 'each', 'where', 'else']);
+  if (o.rest.length !== 1) throw new RuleError(`(${name} expr :for ...) takes one expression in ${where}`);
+  const members: [Compiled, Compiled | null][] = [];
+  for (const env of product(o.loops, new Map())) {
+    const body = compileExpr(substitute(o.rest[0], env, where), names, where);
+    const cond = o.whereC ? compileExpr(substitute(o.whereC, env, where), names, where) : null;
+    members.push([body, cond]);
+  }
+  const otherwise = o.otherwise ? compileExpr(o.otherwise, names, where) : null;
+  return (x) => {
+    let acc = red.start, any = false;
+    for (const [body, cond] of members) {
+      if (cond && cond(x) === 0) continue;
+      acc = red.step(acc, body(x));
+      any = true;
+    }
+    if (!any && red.empty !== undefined) {
+      if (otherwise) return otherwise(x);
+      throw new RuleError(`(${name} ...) is empty and has no :else, in ${where}`);
+    }
+    return acc;
+  };
+}
+
 // ---- the game form ----
 
 export function parseRuleGame(source: string): RuleGame {
@@ -198,38 +322,42 @@ export function parseRuleGame(source: string): RuleGame {
   const name = game.items[1]?.kind === 'symbol' ? game.items[1].value : 'game';
   const body = game.items.slice(game.items[1]?.kind === 'symbol' ? 2 : 1).filter((f) => f.kind !== 'string');
   const names: string[] = [];
-  const start: number[] = [];
+  const startForms: SExpr[] = [];
   const letForms: [string, SExpr][] = [];
   const moveForms: List[] = [];
   const lawForms: List[] = [];
   const empty: Env = new Map();
+  const FAMILY = ['for', 'each', 'where'];
 
   for (const f of body) {
     const h = head(f);
     if (!h) throw new RuleError(`Unexpected ${printForm(f)} in (game ...)`);
     const items = (f as List).items.slice(1);
     if (h === 'state') {
-      const o = options(items, '(state ...)', ['for', 'where']);
+      const o = options(items, '(state ...)', FAMILY);
       if (o.rest.length % 2) throw new RuleError('(state ...) takes name value pairs');
       for (const env of family(o.loops, o.whereC, empty, '(state ...)')) {
         for (let i = 0; i < o.rest.length; i += 2) {
           const n = o.rest[i];
           if (n.kind !== 'symbol') throw new RuleError(`In (state ...), expected a name, got ${printForm(n)}`);
           const nm = expandName(n.value, env, '(state ...)');
+          if (nm.includes('<')) throw new RuleError(`State name ${nm} uses a name that is not a loop variable`);
           if (names.includes(nm)) throw new RuleError(`State '${nm}' is named twice`);
           names.push(nm);
-          start.push(staticValue(substitute(o.rest[i + 1], env, '(state ...)'), `(state ${nm} ...)`));
+          startForms.push(substitute(o.rest[i + 1], env, '(state ...)'));
         }
       }
     } else if (h === 'let' || h === 'won') {
-      const o = options(items, `(${h} ...)`, ['for', 'where']);
+      const o = options(items, `(${h} ...)`, FAMILY);
       const parts = h === 'won' ? [{ kind: 'symbol', value: 'won', line: f.line, column: f.column } as SExpr, ...o.rest] : o.rest;
       if (parts.length % 2) throw new RuleError(`(${h} ...) takes name expression pairs`);
       for (const env of family(o.loops, o.whereC, empty, `(${h} ...)`)) {
         for (let i = 0; i < parts.length; i += 2) {
           const n = parts[i];
           if (n.kind !== 'symbol') throw new RuleError(`In (let ...), expected a name, got ${printForm(n)}`);
-          letForms.push([expandName(n.value, env, '(let ...)'), substitute(parts[i + 1], env, '(let ...)')]);
+          const nm = expandName(n.value, env, '(let ...)');
+          if (nm.includes('<')) throw new RuleError(`Let name ${nm} uses a name that is not a loop variable`);
+          letForms.push([nm, substitute(parts[i + 1], env, '(let ...)')]);
         }
       }
     } else if (h === 'move') moveForms.push(f as List);
@@ -242,7 +370,7 @@ export function parseRuleGame(source: string): RuleGame {
   if (new Set(lets).size !== lets.length) throw new RuleError('A let name is defined twice');
 
   const letCode: Compiled[] = [];
-  const lookup: Lookup = (n) => {
+  const read = (n: string): Compiled | null => {
     const k = names.indexOf(n);
     if (k >= 0) return (c) => c.s[k];
     const j = lets.indexOf(n);
@@ -260,50 +388,93 @@ export function parseRuleGame(source: string): RuleGame {
     }
     return null;
   };
-  letForms.forEach(([n, e]) => letCode.push(compileExpr(e, lookup, `(let ${n} ...)`)));
+  /** Turns a template like t<b+1> into a function from the position to a name. */
+  const templateName = (template: string, where: string): ((c: Ctx) => string) | null => {
+    const pieces: ((c: Ctx) => string)[] = [];
+    let last = 0;
+    for (const m of template.matchAll(/<([^<>]*)>/g)) {
+      const text = template.slice(last, m.index);
+      pieces.push(() => text);
+      const body = m[1];
+      const readers = new Map<string, Compiled>();
+      for (const id of body.match(IDENT) ?? []) {
+        const r = read(id);
+        if (!r) return null;
+        readers.set(id, r);
+      }
+      pieces.push((c) => String(infixWith(body, (id) => readers.get(id)!(c), where)));
+      last = m.index! + m[0].length;
+    }
+    const tail = template.slice(last);
+    pieces.push(() => tail);
+    return (c) => pieces.map((p) => p(c)).join('');
+  };
+  const readerCache = new Map<string, Compiled | null>();
+  const scope: Names = {
+    read,
+    dynamic(template, where) {
+      const nameAt = templateName(template, where);
+      if (!nameAt) return null;
+      return (c) => {
+        const n = nameAt(c);
+        let r = readerCache.get(n);
+        if (r === undefined) { r = read(n); readerCache.set(n, r); }
+        if (!r) throw new RuleError(`${template} names '${n}', which is not a state or let, in ${where}`);
+        return r(c);
+      };
+    },
+  };
+  letForms.forEach(([n, e]) => letCode.push(compileExpr(e, scope, `(let ${n} ...)`)));
+  const start = startForms.map((f, k) => staticValue(f, `(state ${names[k]} ...)`));
 
   const moves: MoveDef[] = [];
   for (const f of moveForms) {
     const items = f.items.slice(1);
     const nameForm = items[0];
     if (nameForm?.kind !== 'symbol') throw new RuleError('(move name ...) needs a name first');
-    const o = options(items.slice(1), `(move ${nameForm.value} ...)`, ['for', 'where', 'if']);
+    const o = options(items.slice(1), `(move ${nameForm.value} ...)`, [...FAMILY, 'if']);
     for (const env of family(o.loops, o.whereC, empty, `(move ${nameForm.value} ...)`)) {
       const mname = expandName(nameForm.value, env, '(move ...)');
+      if (mname.includes('<')) throw new RuleError(`Move name ${mname} uses a name that is not a loop variable`);
       const where = `(move ${mname} ...)`;
-      const assigns: [number, Compiled][] = [];
+      const assigns: [Target, Compiled][] = [];
       const addAssigns = (list: SExpr[], env2: Env) => {
         for (let i = 0; i < list.length; i++) {
           const it = list[i];
           if (head(it) === 'for') {
-            const inner = options((it as List).items.slice(1), `(for ...) in ${where}`, ['for', 'where']);
-            // (for v lo hi ... [:where c] name expr ...): the loops come first without :for
-            const loops: [string, number, number][] = [];
             const xs = (it as List).items.slice(1);
-            let j = 0;
-            while (xs[j]?.kind === 'symbol' && xs[j + 1]?.kind === 'number' && xs[j + 2]?.kind === 'number') {
-              loops.push([(xs[j] as { value: string }).value, (xs[j + 1] as { value: number }).value, (xs[j + 2] as { value: number }).value]);
-              j += 3;
-            }
+            const [loops, j] = rangeLoops(xs, 0);
             if (!loops.length) throw new RuleError(`(for name low high ... name expr ...) in ${where}`);
             const rest = options(xs.slice(j), `(for ...) in ${where}`, ['where']);
-            void inner;
             for (const e3 of family(loops, rest.whereC, env2, `(for ...) in ${where}`)) addAssigns(rest.rest, e3);
             continue;
           }
           const target = it, value = list[i + 1];
           i++;
           if (target.kind !== 'symbol' || value === undefined) throw new RuleError(`${where} takes name expression pairs after its options`);
-          const tn = expandName(target.value, env2, where);
+          const bound = env2.get(target.value);
+          const tn = typeof bound === 'string' ? bound : expandName(target.value, env2, where);
+          const code = compileExpr(substitute(value, env2, where), scope, where);
+          if (tn.includes('<')) {
+            const nameAt = templateName(tn, where);
+            if (!nameAt) throw new RuleError(`${where}: cannot read the name ${tn}`);
+            assigns.push([(c) => {
+              const n = nameAt(c);
+              const k = names.indexOf(n);
+              if (k < 0) throw new RuleError(`${where} sets '${n}', which is not a state name`);
+              return k;
+            }, code]);
+            continue;
+          }
           const k = names.indexOf(tn);
           if (k < 0) throw new RuleError(`${where} sets '${tn}', which is not a state name`);
           if (assigns.some(([q]) => q === k)) throw new RuleError(`${where} sets '${tn}' twice`);
-          assigns.push([k, compileExpr(substitute(value, env2, where), lookup, where)]);
+          assigns.push([k, code]);
         }
       };
       addAssigns(o.rest, env);
       if (moves.some((m) => m.name === mname)) throw new RuleError(`Move '${mname}' is defined twice`);
-      moves.push({ name: mname, guard: o.guard ? compileExpr(substitute(o.guard, env, where), lookup, where) : null, assigns });
+      moves.push({ name: mname, guard: o.guard ? compileExpr(substitute(o.guard, env, where), scope, where) : null, assigns });
     }
   }
   if (!moves.length) throw new RuleError('A rule game needs at least one (move ...)');
@@ -320,16 +491,17 @@ export function parseRuleGame(source: string): RuleGame {
     const items = f.items.slice(1);
     const lname = items[0]?.kind === 'symbol' ? items[0].value : `law${laws.length + 1}`;
     const rest = items[0]?.kind === 'symbol' ? items.slice(1) : items;
-    const o = options(rest, `(law ${lname} ...)`, ['for', 'where']);
+    const o = options(rest, `(law ${lname} ...)`, FAMILY);
     for (const env of family(o.loops, o.whereC, empty, `(law ${lname} ...)`)) {
-      const where = `(law ${expandName(lname, env, '(law ...)')} ...)`;
-      laws.push({ name: expandName(lname, env, where), left: seq(substitute(o.rest[0], env, where), where), right: seq(substitute(o.rest[1], env, where), where) });
+      const ln = expandName(lname, env, '(law ...)');
+      const where = `(law ${ln} ...)`;
+      laws.push({ name: ln, left: seq(substitute(o.rest[0], env, where), where), right: seq(substitute(o.rest[1], env, where), where) });
     }
   }
-  const g: RuleGame = { name, names, start, lets, moves, laws, source, read: lookup };
+  const g: RuleGame = { name, names, start, lets, moves, laws, source, read };
   // Fail early on bad arithmetic and unknown names: read every let and try every move once.
   const ctx = context(g, start);
-  lets.forEach((_, j) => lookup(lets[j])!(ctx));
+  lets.forEach((n) => read(n)!(ctx));
   for (const m of moves) applyMove(g, start, m.name);
   return g;
 }
@@ -356,9 +528,14 @@ export function applyMove(g: RuleGame, s: readonly number[], move: string): numb
   const ctx = context(g, s);
   if (m.guard && m.guard(ctx) === 0) return s as number[];
   if (!m.assigns.length) return s as number[];
+  const targets = m.assigns.map(([t]) => (typeof t === 'number' ? t : t(ctx)));
   const vals = m.assigns.map(([, e]) => e(ctx));
+  if (new Set(targets).size !== targets.length) {
+    const dup = targets.find((t, i) => targets.indexOf(t) !== i)!;
+    throw new RuleError(`(move ${move} ...) sets '${g.names[dup]}' twice`);
+  }
   const out = s.slice();
-  m.assigns.forEach(([k], i) => {
+  targets.forEach((k, i) => {
     if (!Number.isFinite(vals[i])) throw new RuleError(`'${g.names[k]}' became ${vals[i]} after ${move}`);
     out[k] = vals[i];
   });
