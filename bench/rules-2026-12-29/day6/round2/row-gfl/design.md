@@ -1,0 +1,3 @@
+What: a row of 11 cells; cells 1-10 hold colours 0-2 that only step forward (cyclic Tower of Hanoi: cell k may step only if every cell to its left shows the colour one behind it), cell 11 counts its own steps, and you win once it has stepped 5 times.
+Why long: each step of cell 11 needs the whole 10-cell tower gathered on one colour, and with one-way (clockwise) moves a tower trip costs ~2.73^n moves (24959 for the first trip, 18271 for each of the next four), with real branching (66.8% of positions are wrong turns).
+Score: 98048 moves / 78 tokens = 1257.0 (pure 11-disc cyclic Hanoi with no counter, draft-pure-hanoi.gfl: 68192 / 70 = 974.2).

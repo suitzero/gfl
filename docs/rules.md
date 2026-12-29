@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions.
 
 ## The question
 
@@ -340,3 +340,68 @@ A tank whose cap (15) the traces never reach, a combination lock that opens for 
 Round two's friction, twice or more: the probe cap printed a JavaScript stack trace (every `gfl rules` error now prints one line), and naming moves x, y, z themselves in an `:each` family needs `(move <m> :each [m ...] ...)`, which the guide now shows. Reported once and left as is: no way to test the position after a move inside a guard, no clamp operator, and no notation for walls on a grid.
 
 Day 5's runs are in `bench/rules-2026-12-29/day5/round1` and `round2`, each with `table.md` and `results.json`.
+
+## Day 6: short rules, long solutions
+
+The last kind of work a game writer does is design: rules that fit on a card and still take long to solve. Each agent got a theme (at most two moves; at most three numbers; a board; a row; numbers that wrap; free) and a score: the fewest moves needed to win, found by a breadth-first search over the whole game, divided by the rules' length in tokens (`gfl rules depth`, the same searcher for GFL and for Python's `game.py`). The game had to be searchable whole (at most 300,000 positions). Each theme went to one GFL agent and one Python agent.
+
+### Round one: every design became a corridor
+
+Rules for round one: two or more moves, no number above 9 in the rules.
+
+| theme | GFL rules | GFL fewest moves | GFL score | Python rules | Python fewest moves | Python score |
+|---|---|---|---|---|---|---|
+| two moves | 69 | 279,935 | 4,057 | 93 | 235,296 | 2,530 |
+| three numbers | 49 | 277,115 | 5,655 | 44 | 262,143 | 5,958 |
+| board | 78 | 262,143 | 3,361 | 44 | 262,143 | 5,958 |
+| row | 79 | 262,143 | 3,318 | 41 | 262,143 | 6,394 |
+| wrap | 69 | 279,935 | 4,057 | 34 | 295,244 | 8,684 |
+| free | 67 | 279,936 | 4,178 | 41 | 262,142 | 6,394 |
+
+All twelve designs are one long corridor: an odometer, a countdown, or the Chinese rings puzzle (a Gray code), where the only win walks through every position. The search found nothing to choose: the best possible score is just the position limit divided by the shortest rules. Python won five of six with bit tricks on one integer (`p^(p^p-m)+1`), and wrote its big numbers as `4**9`, which the digit check could not see. Several agents said so themselves and flagged the second move that did nothing.
+
+Friction, twice or more, and what changed:
+
+| friction | runs | change |
+|---|---|---|
+| the score rewards a counter; nothing checks that the game has choices or that every move matters | 9 | round two's rules, below |
+| the search goes on past a won position, so a game had to stop itself after the win | 9 | the search stops at won positions: the game ends there |
+| how tokens are counted is undocumented; trial files to learn what costs what | 12 | `gfl rules tokens <file>`: the count form by form (line by line for Python) |
+| every run prints the whole solution, hundreds of thousands of moves | 4 | `depth` prints the first 60 moves; `--solution` prints all |
+| `:for` bounds must be written numbers | 4 | a bound may be an expression of numbers: `:for k 1 (* 2 9)` |
+
+### Round two: the corridor test was dodged too
+
+New rules: every move must be used by some shortest win, and at least a third of the positions must lie on no shortest win, so there are wrong turns to take. Every round-one design fails them. Fresh agents, same themes:
+
+| theme | GFL design | GFL score | Python design | Python score |
+|---|---|---|---|---|
+| two moves | Chinese rings, started two thirds along | 2,362 | one-way Tower of Hanoi, 11 discs | 897 |
+| three numbers | one-way Hanoi, 12 discs, deep partial goal | 1,423 | Hanoi with short side pockets | 2,530 |
+| board | Chinese rings with side pockets | 2,415 | one-way Hanoi, 12 discs, as a string | 1,759 |
+| row | one-way Hanoi plus a step counter | 1,257 | Chinese rings, started a third along | 5,607 |
+| wrap | a dial with a snap: turn 200,000 times | 6,896 | the same dial | 6,060 |
+| free | Chinese rings with a dead-end switch | 1,702 | Chinese rings, started a third along | 5,263 |
+
+Half the agents found the same way round the test: put the start a third of the way along a corridor, and the stretch behind the start counts as "wrong turns". The others built real choices, and they converged on one game: the Tower of Hanoi with discs that may only move one way round the pegs, whose shortest solution grows by a factor of about 2.7 per disc while every position has three neighbours. That is the honest answer to "short rules, long solution" at this size, around 900 to 1,760 by this score.
+
+The fix the log points to: a wrong turn is a position off every shortest win from which a player can still win without walking back through the start. With that rule (now the default), the three start-in-the-middle corridors drop out, and `depth` reports how much a wrong turn costs on average:
+
+| design | wrong turns ahead of the start | average extra moves | score |
+|---|---|---|---|
+| dial with a snap (wrap, both languages) | 33% | 50,000 | 6,896 / 6,060 |
+| Hanoi with side pockets (three, Python) | 33% | 1 | 2,530 |
+| Chinese rings with pockets (board, GFL) | 37% | 83,278 | 2,415 |
+| one-way Hanoi (four designs) | 60 to 67% | 4,489 to 9,938 | 897 to 1,759 |
+| Chinese rings with a dead-end switch (free, GFL) | 50% | 2 | 1,702 |
+
+Still not enough. The dial wins with one real decision (snap first), and side pockets pass with wrong turns that cost one or two moves.
+
+### What day 6 found
+
+- **The measure was the problem, not the language.** Each rule added in reply to gaming was gamed within the hour: depth by length rewards corridors, the wrong-turn share rewards a corridor entered in the middle, and the ahead-of-start share rewards one big decision or many tiny ones. Every number here is a property of the position graph, and an agent with a search loop will find the graph that maximizes it.
+- **In a game where every move can be undone, one wrong move costs at most two moves.** So depth is never in single moves; it is in plans: how long a wrong plan runs before it shows. The measures that separated the honest designs were the ones about plans: the share of positions that are wrong turns ahead of the start, and how many moves those wrong turns cost.
+- **What would measure depth** is a cheap player, not a graph property: how much worse a greedy or limited-lookahead player does than the optimal one. That is the next experiment, not built here.
+- **Language:** with the token score, Python won round one (bit tricks on an integer) and GFL held its own in round two, where the rules had to describe real structure (one-way Hanoi: GFL 71 tokens, Python 61 to 76). The tokenizer, not the language, drove much of the golf: some six-digit numbers cost one token and others three, and several agents chose their goal by its token cost.
+
+Runs: `bench/rules-2026-12-29/day6/round1` and `round2`, each with `table.md` and `results.json`; `table-round2-rules.md` scores round two by its own rules.

@@ -1,0 +1,3 @@
+Game: 12-disk Tower of Hanoi on a one-way ring of pegs (disks move only a->b->c->a); each peg is one number, a base-13 stack whose last digit is its top disk; win when peg a holds exactly disk 11 with disks 9 and 8 on it (a = 395).
+Why long: one-way moves turn Hanoi's 2^n doubling into a ~2.73^n recursion; reaching the goal needs the largest disk moved off a, then disk 11 carried a->b->c->a around it and a 9-disk sub-tower half rebuilt, chosen as the deepest cheap-to-state milestone whose search ball stays under 300,000 positions (253,693).
+Score: 101064 moves / 71 tokens = 1423.4 (60.2% of positions on no shortest win, all three moves used).

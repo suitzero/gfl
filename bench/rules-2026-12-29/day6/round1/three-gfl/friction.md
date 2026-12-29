@@ -1,0 +1,8 @@
+- The token count is not documented: I had to guess the rule by trying variants. `(> c a)` cost one more token than `(< a c)`, and `:if (not a)` cost 6 while `:if a` cost 3, so I picked wording by trial and error.
+- `rules depth` keeps searching past won positions, so a game has to freeze itself after the win (for example by guarding u with (< a c)). A "won positions are terminal" option, or a note in task.md, would have saved a draft.
+- With "> 300,000 positions" the output doesn't say how the reachable set grows. I couldn't tell whether a draft was infinite or just a bit too big without rerunning it with --limit.
+- No built-in parameter sweep. To try start values and constants I ran the CLI in a bash loop and grepped its text output. A `rules sweep` command, or JSON output, would have helped.
+- `:mod` belongs to the whole (state ...) form, so a wrapping counter next to an unbounded one needs a second state form (+1 token versus an inline (mod ...)).
+- There's no cheap "is zero" guard. `:if a` is cheap, but its opposite, `:if (not a)`, costs 3 more tokens. I wanted something like `:unless a`.
+- The "no number above 9" rule checks only literals, so (* 9 9 9) is allowed. That makes the "depth from the rules, not a constant" spirit a judgement call. I kept the depth coming from the factorial process rather than from a computed bound.
+- The `rules depth` solution line is cut off ("..."), and `play` prints every step, so it's hard to check a 277k-move solution without a summary mode.

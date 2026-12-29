@@ -1,0 +1,9 @@
+- The token count is not documented: I had to reverse-engineer it by probing (Python tokenize, comments/newlines free, about 6 tokens of fixed overhead, `8.5` counts as 3, `5 .__eq__` as 3) and my own counter was off by one for a while.
+- No way to get just the token count without running the full 300,000-position search; every probe of a big design cost a slow run.
+- `rules depth` has no "rules only" or "tokens only" flag, and no --limit like `rules ask`, so small-scale experiments needed a separate copy of each design.
+- I wrote my own BFS harness (bfs.py, search*.py) because the tool can't score many candidates in one call or rank a family of variants.
+- The validity checks are easy to game: a counter with a no-op second move (`x ^ (x ^ x - m) % 4**9`, 38 tokens, ~6898) and a one-button orbit (draft_plus1.py, 6096) both "count"; the checker doesn't test whether both moves are actually needed.
+- "No number above 9" doesn't stop large constants: `4 ** 9` writes 262144 in three tokens, so the bound on depth really comes from the 300,000-position cap, not from the rules.
+- The theme check gives no feedback on what it looks at (a bare int passed; I didn't know if a tuple was required).
+- I wanted a way to say "the BFS may stop at the first win" so an unbounded walk wouldn't need a bound in the rules; without it, the bound (`% 4 ** 9`) and the win constant cost about a quarter of the tokens.
+- My first full search was too slow for the 2-minute shell limit (it went to the background and I stopped it), and a later one hit its 10-minute timeout with no output; I had to add progress printing and cut the search space.

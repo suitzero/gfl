@@ -1,0 +1,9 @@
+; Factorial countdown. Three numbers: a = countdown, b = running product, c = level.
+; d counts a down to 0. When a is below c, u refills a from b, multiplies b by c
+; and lowers c. Once c is 0, u can never fire again, so the game is finite.
+; Win: a and c both 0, i.e. the last (largest) countdown is finished.
+(game factorial
+  (state a 9 b 4 c 8)
+  (move d :if a a (- a 1))
+  (move u :if (< a c) a b b (* b c) c (- c 1))
+  (won (= a c 0)))

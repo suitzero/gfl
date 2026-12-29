@@ -1,0 +1,10 @@
+- The token count isn't documented. I had to work it out by trial: `c0` counts as 2 tokens, `:for` as 2, but `(+ x 1)` added only 2 to a rule. A command that just prints the token count, and shows how a fragment splits into tokens, would help.
+- A file that doesn't parse prints no token count, so to price one fragment I had to wrap it in a complete, valid game.
+- In `(state ...)`, `:for` covers every name in the form, so `(state c0 1 c<k> 0 :for k 1 9)` fails with "named twice". A fixed cell needs a form of its own.
+- The bounds of `:for` inside a reduction must be plain numbers. `(any c<j> :for j 1 (- k 2))` is rejected, so I had to write `:where (< j (- k 1))` instead.
+- The name check is static. `c<p+1>` is rejected ("sets c10") whenever p's range could reach 9, even when a guard or the win stops that from happening. I had to wrap the index with `%9`.
+- `<...>` has no brackets, so `(p+q)%9` can't be written. I needed an extra let, `r = p+q`, just to wrap an index.
+- The search keeps going past won positions. A design with a separate goal cell doubled its positions after the win and went over 300,000. A way to mark won positions as final, or to count only up to the win, would have been simpler.
+- An empty `min` needs `:else`; there is no default. I worked around it with a sentinel: `(min (if c<k> k 8) ...)`.
+- With no number above 9, a `:for` row has at most 10 cells (0..9). A longer row needs two-index names, which undercuts the "single row" theme.
+- `rules depth` always prints the whole solution. Here that was 262,143 move names on one line, with no flag to turn it off, so I had to pipe it through grep.

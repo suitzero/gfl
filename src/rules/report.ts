@@ -52,6 +52,13 @@ export function toolScore(g: Game, source: string, limit = 300_000): ToolScore {
 }
 
 /** GFL text of everything but the picture: (state) (step) for carts; for games, the whole (game ...) form. */
+/** The rule text cut into its parts, as `rules tokens` shows them: each form inside (game ...), minified. */
+export function ruleParts(source: string): string[] {
+  const keep = new Set(['state', 'step', 'game']);
+  const forms = readForms(source).filter((f) => f.kind === 'list' && f.items[0]?.kind === 'symbol' && keep.has(f.items[0].value));
+  return forms.flatMap((f) => (f.kind === 'list' && f.items[0]?.kind === 'symbol' && f.items[0].value === 'game' ? f.items.slice(2) : [f]).map((x) => minifyGFL(printForm(x))));
+}
+
 export function gflRuleText(source: string): string {
   const keep = new Set(['state', 'step', 'game']);
   const forms = readForms(source).filter((f) => f.kind === 'list' && f.items[0]?.kind === 'symbol' && keep.has(f.items[0].value));

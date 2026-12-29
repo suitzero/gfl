@@ -1,0 +1,7 @@
+- The grader's token counter is not Python's tokenizer and is undocumented: slice colons are free, some commas are free and some are not, `-3` is one token after `(` but `-1` after `,` is two, `;` and indentation cost extra, lambda is one cheaper than def, and bytes/string literals are split; I had to probe it with ~10 throwaway files instead of counting locally.
+- A run of the CLI prints only one game; there is no way to score several candidate files in one call or to ask for just the token count, so each probe cost a full BFS run.
+- The CLI aborts without a token count when the game raises (e.g. a probe file whose move is not runnable), so measuring a rule fragment needed a dummy-game wrapper.
+- BFS does not stop at won positions, so an unbounded game (e.g. Chinese rings with no cap) fails even when the win is shallow; a cap must be written into the rules.
+- "No number above 9" only checks literals: 2**9-1, 4**9 or 7**7 (whose 11 set bits would give 11 Hanoi disks and depth 177146) all pass, so the rule does not really stop depth from coming from a large constant; I kept to plain size constants (7 pegs, 6 disks).
+- Python's `x, *r = p` fails on an empty tuple, so every recursive move needs an explicit base-case guard (`q and ... or p`), which is a big share of the tokens.
+- No way to tell the tool the move names are numbers vs labels; solutions print as long 0/1 strings that are hard to check by eye.

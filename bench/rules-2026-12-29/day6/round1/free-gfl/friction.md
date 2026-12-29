@@ -1,0 +1,10 @@
+- `:for` bounds must be literal numbers or loop names: `:for j 1 k-1` and `:for k 1 (* 2 9)` are rejected, so "all wheels below k" needed the `d<j-1> :for j 2 k` offset trick.
+- No number above 9 plus literal-only bounds means a family of 18 states (for 2^18 Chinese rings) can only be declared as `r<a*9+b> :for a 0 1 b 1 9`, and loops over it stay awkward; this pushed me off the Gray-code design.
+- No exclusive range and no "all members below index k" helper; the odometer carry is the most expensive part of the rules.
+- Positions reachable after a win count toward the 300,000 limit (a won position isn't terminal), so I had to spend 5 tokens on a guard `:if (not won)` to stop the crank.
+- You can't give one family member a different start value without writing out the whole list (e.g. an overflow wheel starting at 5), which ruled out guard-free variants.
+- task.md doesn't say how tokens are counted. By testing I found that each list costs 1, `d<k>` costs 4, `d1` costs 2 and `:for`/`:where` cost 2, so cutting tokens took a lot of trial and error.
+- A move with no assignments, `(move zero)`, is accepted and counts toward "two or more moves" (it would give 4306). That's a loophole, so I didn't use it and kept the real but useless `zero d1 0` move.
+- Nothing checks that the game is a puzzle rather than a counter: the score rewards a one-forward-move odometer, and the "depth from rules, not constants" check only looks at literals.
+- The error for an expression bound (":for takes name low high ... (inclusive)") doesn't say that expressions aren't allowed there.
+- `rules play` output has no column header near the end of a long run, so `tail` output is hard to read (which column is which state).

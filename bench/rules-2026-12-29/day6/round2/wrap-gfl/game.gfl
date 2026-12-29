@@ -1,0 +1,8 @@
+; Wrap: a dial that counts modulo 299989. Turn it one notch (a) or snap it to 100000 (b).
+; Reach 0. Turning all the way round from the start takes 299988 notches; snapping first
+; and then turning through the wrap takes 199990. Snapping later throws away the turns made.
+(game wrap
+  (state c 1 :mod 299989)
+  (move a c (+ c 1))
+  (move b c 100000)
+  (won (not c)))

@@ -1,0 +1,9 @@
+- Token counting is undocumented: c<k> costs 4, c11 costs 2, ":for"/":mod" cost 2, and "-2" costs 2; I only learned this by trial with `rules tokens`.
+- The (game name ...) wrapper isn't in the per-form token breakdown, but the name still counts ("ringrow" cost one more token than "ring"), so the total is one more than the forms add up to.
+- `:mod 3` wraps the stored value, but comparisons in guards don't wrap, so (= c<j> (+ c<k> 2)) silently gave an unreachable win. I had to add an explicit (mod ... 3), and nothing warned me.
+- No way to say "cells 1..10 wrap at 3, cell 11 does not" in one state form; :mod covers every name in the form, so the counter needed its own (state c11 0) (6 tokens).
+- A reduction can't take a bound like k-1 without (- k 1) (3 extra tokens); something like :below k would help.
+- `rules depth --limit 600000` still stops at 300,000 and only says "too big to count", so I couldn't see how far over a 12-disc design was.
+- No way to search at a smaller size and extrapolate. With a :mod state plus a guard, `structure` says nothing can be proved, so every try is a full 177k-295k BFS.
+- The metric can be gamed: a counter cell that repeats the same puzzle W times raises depth almost for free (10 discs x 5 laps = 1257; 9 discs x 15 laps would be about 1317; tiny towers with huge W approach a plain counter yet still pass the one-third rule). I kept the largest tower that fits and used the counter only for the leftover state budget. The "no corridor" check doesn't catch this kind of padding.
+- Wanted: a way to print the length of the shortest path to the win from a chosen mid-game position (reach + depth together), to check my hand formulas R(n), Q(n) without a full run.

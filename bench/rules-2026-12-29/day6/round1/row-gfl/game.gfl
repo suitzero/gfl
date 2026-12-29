@@ -1,0 +1,8 @@
+; Four-state Chinese rings on a row of 9 cells (values -1 0 1 2, read in the order 0 1 -1 2).
+(game gray4
+  (state c<k> 0 :for k 0 8)
+  (let p (min (if c<k> k 8) :for k 0 8)   ; first cell that is not 0
+       r (+ p (> c<p> 1))                 ; that cell, or the next one if it holds 2
+       won (= r 9))                       ; the last cell holds 2 and all others are 0
+  (move a c0 (- 1 c0))                    ; first cell: 0<->1, -1<->2
+  (move b c<r%9> (- r p c<r%9>)))         ; first non-0 cell: 1<->-1; if it holds 2, the next cell: 0<->1, -1<->2

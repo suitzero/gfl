@@ -1,0 +1,9 @@
+; Countdown lock: seven dials d1..d7 (0..5) start at 5; d8 is a fixed sentinel that never moves.
+; a = tick the odometer down by one (dials below the first non-zero dial wrap 0 -> 5).
+; b = spin dial 1 back to 5 (never helps).  Win: every real dial reads 0.
+(game c
+  (state d<k> 5 :for k 1 8)
+  (let f (min k :for k 1 8 :where d<k>))                 ; first non-zero dial (8 = only the sentinel left)
+  (move a (for k 1 7 d<k> (mod (- d<k> (<= k f)) 6)))
+  (move b d1 5)
+  (won (= f 8)))

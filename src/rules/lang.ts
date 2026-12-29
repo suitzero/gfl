@@ -135,8 +135,10 @@ const atomValue = (f: SExpr): Val => (f.kind === 'number' ? f.value : f.kind ===
 /** Reads `v lo hi ...` triples starting at items[i]; returns the loops and the index after them. */
 function rangeLoops(items: SExpr[], i: number): [Loop[], number] {
   const loops: Loop[] = [];
-  while (items[i]?.kind === 'symbol' && items[i + 1]?.kind === 'number' && items[i + 2]?.kind === 'number') {
-    const lo = (items[i + 1] as { value: number }).value, hi = (items[i + 2] as { value: number }).value;
+  // A bound is a number or an expression of numbers, like (* 2 9).
+  const bound = (f: SExpr | undefined) => (f === undefined ? null : f.kind === 'number' ? f.value : f.kind === 'list' && f.open === '(' ? staticNumber(f) : null);
+  while (items[i]?.kind === 'symbol' && bound(items[i + 1]) !== null && bound(items[i + 2]) !== null) {
+    const lo = bound(items[i + 1])!, hi = bound(items[i + 2])!;
     const values: Val[][] = [];
     for (let k = lo; k <= hi; k++) values.push([k]);
     loops.push({ vars: [(items[i] as { value: string }).value], values });

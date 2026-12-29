@@ -1,0 +1,10 @@
+- Built names reject parentheses: `c<(f+1)%18>` fails with "Unknown operator 'f+1'"; the message doesn't say parentheses aren't allowed inside <...>, and I had to add two extra lets just to wrap an index.
+- `%` binds tighter than `+` inside names, so "(index+1) mod n" can't be written inline at all (`c<f+1%18>` means f+1).
+- Token costs are surprising and undocumented in task.md: a name with digits costs 2 (`c11` = c + 11), and `x<k>` costs 4, so I only found the real costs by running `rules tokens` and working backwards.
+- An empty `(min ...)` is a hard error without `:else`; there's no cheaper sentinel or default, so the 2-token `:else 11` stays even though only one position (all dark) needs it.
+- Not documented: whether a state's start value can be an expression of the loop variables. `(state c<r><k> (< k 8) :for ...)` works, but I had to guess.
+- `c<r><k>` and `c<k>` produce the same names (c1,0 and c10 are both "c10"). I relied on that to index a 2D board with one number, but it isn't documented and can clash (e.g. c<1><11> vs c<11><1>).
+- No way to compute a value without the game, so I worked out Gray-code indexes of candidate start positions by hand (no scripts allowed). Something like `ask ... distance "<position>"` between two positions would have helped.
+- `depth` gives one "off shortest win" share. It doesn't split positions behind the start from real dead-end branches, so I couldn't measure how corridor-like a design is. A chain started a third of the way along passes the 1/3 test almost on its own.
+- The theme ("two-dimensional board") isn't checked by the tool. It's unclear whether a board read in reading order (my design) counts, or whether the moves must use 2D neighbours (my neighbour-based try gave depth 180).
+- The `--solution` output prints a^2 for a,a but otherwise doesn't compress the long periodic run, so the 185k-move solution is unreadable without a summary such as run-length of repeated groups.

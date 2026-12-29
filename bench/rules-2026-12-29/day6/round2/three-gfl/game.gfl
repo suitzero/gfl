@@ -1,0 +1,12 @@
+; Clockwise Tower of Hanoi, 12 disks. The three pegs a, b, c are three numbers:
+; each is a stack written in base 13, its top disk the last digit (digit 12 = smallest disk,
+; digit 1 = largest, 0 = empty peg). Move <p> lifts the top disk of peg p onto the next peg
+; clockwise (a->b, b->c, c->a), allowed only onto an empty peg or a larger disk.
+; Goal: the second-largest disk (2) alone at the bottom of peg a with disks 9 and 8 (digits 4, 5) on it.
+(game h
+  (state a 2103299351334 b 0 c 0)
+  (move <p> :each [p q] [a b] [b c] [c a]
+    :if (> (mod p 13) (mod q 13))
+    p (floor (/ p 13))
+    q (+ (* q 13) (mod p 13)))
+  (won (= a 395)))

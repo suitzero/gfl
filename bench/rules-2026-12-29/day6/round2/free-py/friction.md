@@ -1,0 +1,8 @@
+- "comments and layout are free" is not quite true: removing spaces cut the same rules from 48 to 45 tokens, so I had to write cramped one-liners.
+- Tokens come from a text tokenizer, not Python tokens: 100000 or 9999 cost 1 token but 83440 costs 3 and 444444 costs 2, so I picked start/goal numbers by tokenizing 15,000 candidates.
+- No fast way to price many snippets: `rules tokens` on a 15,000-line file took ~20 minutes; a batch/stdin mode or an exposed tokenizer would help.
+- No machine-readable output (JSON) from `rules depth`/`rules tokens`; I parsed text with awk.
+- The output does not say whether each validity condition passed (e.g. 33.3% is shown rounded when the bound is exactly one third); I had to check 3*off >= total myself.
+- The anti-corridor rule is only the one-third test, so a pure chain (Chinese rings is one) passes if the start is placed a third of the way along; the wrong turns here are just "walk backwards".
+- Rewarding fewer tokens pushes toward hacks like `won=449120 .__eq__` and arithmetic move names (0, 1) instead of readable names and functions.
+- Wanted: a way to search the formula space inside the tool; I wrote my own bottom-up expression search in Python (found nothing shorter than p^(p^p-m)+1).

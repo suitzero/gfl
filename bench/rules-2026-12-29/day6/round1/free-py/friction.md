@@ -1,0 +1,8 @@
+- The token counter is a black box: I had to probe it with one-change variants (e.g. `def start(): return X` cost the same as `start = lambda: X`, but `def won(p)` cost one more; a bytes literal b"\0\1" cost 4 tokens, more than `0, 1`).
+- `4**9 .__le__` silently parses as `4 ** (9 .__le__)`; the tool only reported a TypeError, with no line or hint about the precedence problem.
+- No way to ask the tool for a token count alone or a breakdown per line; each probe needed a full BFS run.
+- No option to stop BFS at the first win or to treat won positions as terminal; the full-reachability rule forced me to build the bound into the move itself.
+- The "no number above 9" rule is purely lexical: 4**9 (=262144) passes, so the line between "depth from the rules" and "depth from a large constant" is a judgment call the tool does not check (and a disguised counter like `(p + m ^ 1) - m` would pass too; I avoided it).
+- "Two or more moves" is not checked semantically: my search found a 40-token variant where one of the two moves is always a no-op (a one-move iteration in disguise); the tool would accept it, I rejected it.
+- My brute-force searches ran in python3 and could take >10 minutes; the foreground limit moved one into the background with its output in /tmp, outside the allowed folder, so I had to kill it and rerun with output written inside the folder.
+- Python's tokenize counts differ slightly from the tool's (NEWLINE handling), so my own estimator was off by a constant until calibrated.

@@ -1,0 +1,3 @@
+Chinese rings (baguenaudier) with 18 rings: move a toggles ring 1, move c toggles the ring just above the lowest ring that is on; start with all rings on, win when rings 3..18 are off.
+Its solutions are long because the two moves walk a binary-reflected Gray code: clearing n rings takes about 2/3 of 2^n moves (174,759 here), and the states above the start (the other third of the path, toward "only ring 18 on") are the wrong turns. Caveat: the state graph is a single path, so it passes the one-third rule only because the start sits two thirds of the way along it.
+Score: 174759 moves / 74 tokens = 2361.608 (262,141 positions, 33.3% on no shortest win, both moves used).

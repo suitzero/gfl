@@ -1,0 +1,12 @@
+; Rings with a side pocket.
+; c1..c17 are seventeen Chinese rings (c1 is the free ring, c17 the top one).
+; c0 is a "pocket" switch: while it is on, every ring move only jiggles c1,
+; so stepping into the pocket is a wrong turn that leads nowhere.
+; Start: pocket on, all rings off.  Win: pocket off and only the top ring on.
+(game alcove
+  (state c<k> (not k) :for k 0 17)
+  (let f (min k :for k 1 17 :where c<k-1> :else 0))   ; ring just after the first one that is on
+  (move a c0 (not c0))                                  ; flip the pocket switch
+  (move e c1 (not c1))                                  ; flip the free ring
+  (move b c<f> (not c<f>))                              ; flip the ring after the first lit one
+  (won (< f c17)))                                      ; c0..c16 all off and c17 on

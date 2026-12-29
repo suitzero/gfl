@@ -1,0 +1,3 @@
+Lamps on a 2x10 board read in reading order: move b toggles the cell right after the first lit cell, move a toggles the first lamp (c11) and sets the latch c10 (lit latch makes b toggle c11 too; a switches it on only when c14 is the first lit cell, and off otherwise); you win by lighting c29, which only b can do when c28 is the sole lit lamp.
+Lamps c11..c28 obey the Chinese-rings rule, so getting from the start (all lit but columns 8-9) to "only c28 lit" walks a Gray-code chain of 174,000+ steps; every latch switch-on on the way forces a 3-move detour, and wrong turns either walk the chain backwards or dead-end in latch pockets.
+Score: 185959 moves / 77 tokens = 2415.05 (294,915 positions, 36.9% on no shortest win).

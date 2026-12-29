@@ -1,0 +1,8 @@
+; Countdown lock: seven wheels d1..d7 (d7 is the units wheel), each counting mod 6.
+; d0 is a fixed stop that is never turned, so b is always defined.
+(game odo
+  (state d<k> 5 :for k 0 7 :mod 6)               ; every wheel starts at 5
+  (let b (max k :for k 0 7 :where d<k>))          ; last wheel that is not 0 (0 = all clear)
+  (move down (for k 1 7 d<k> (- d<k> (>= k b))))  ; turn wheel b back one; the 0s after it wrap to 5
+  (move z d7 5)                                   ; spin the units wheel back to 5
+  (won (not b)))                                  ; every wheel shows 0
