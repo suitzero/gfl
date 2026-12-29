@@ -1,0 +1,31 @@
+; Tower of Hanoi, 3 discs. d1 d2 d3 = peg of each disc (1 smallest).
+; Buttons: m12=L m13=R m21=U m23=D m31=A m32=L+R
+; source peg  a = (if (and L R) 3 (if (or L R) 1 (if (or U D) 2 (if A 3 0))))
+; target peg  b = (if (and L R) 2 (if L 2 (if R 3 (if U 1 (if D 3 (if A 1 0))))))
+; no let in step, so a and b are written out in full at every use.
+(state d1 1 d2 1 d3 1 won 0)
+(step
+  ; disc 1 is always on top of its peg and fits anywhere
+  d1 (if (= d1 (if (and L R) 3 (if (or L R) 1 (if (or U D) 2 (if A 3 0)))))
+         (if (and L R) 2 (if L 2 (if R 3 (if U 1 (if D 3 (if A 1 0))))))
+         d1)
+  ; disc 2 moves if on a, disc 1 is neither on a nor on b
+  d2 (if (and (= d2 (if (and L R) 3 (if (or L R) 1 (if (or U D) 2 (if A 3 0)))))
+              (not (= d1 (if (and L R) 3 (if (or L R) 1 (if (or U D) 2 (if A 3 0))))))
+              (not (= d1 (if (and L R) 2 (if L 2 (if R 3 (if U 1 (if D 3 (if A 1 0)))))))))
+         (if (and L R) 2 (if L 2 (if R 3 (if U 1 (if D 3 (if A 1 0))))))
+         d2)
+  ; disc 3 moves if on a, discs 1 and 2 are on neither a nor b
+  d3 (if (and (= d3 (if (and L R) 3 (if (or L R) 1 (if (or U D) 2 (if A 3 0)))))
+              (not (= d1 (if (and L R) 3 (if (or L R) 1 (if (or U D) 2 (if A 3 0))))))
+              (not (= d2 (if (and L R) 3 (if (or L R) 1 (if (or U D) 2 (if A 3 0))))))
+              (not (= d1 (if (and L R) 2 (if L 2 (if R 3 (if U 1 (if D 3 (if A 1 0))))))))
+              (not (= d2 (if (and L R) 2 (if L 2 (if R 3 (if U 1 (if D 3 (if A 1 0)))))))))
+         (if (and L R) 2 (if L 2 (if R 3 (if U 1 (if D 3 (if A 1 0))))))
+         d3)
+  ; won must use next values; only disc 1 can complete the tower (d2 d3 already on 3)
+  won (and (= d2 3) (= d3 3)
+           (= 3 (if (= d1 (if (and L R) 3 (if (or L R) 1 (if (or U D) 2 (if A 3 0)))))
+                    (if (and L R) 2 (if L 2 (if R 3 (if U 1 (if D 3 (if A 1 0))))))
+                    d1))))
+(sphere :radius .1 :center [(- d1 2) 0 0])

@@ -1,0 +1,7 @@
+(state credit 0 stock 5 won 0)
+(step credit (if (and A (>= credit 15) (> stock 0))
+                 (- credit 15)
+                 (if U 0 (min 30 (+ credit (* 5 L) (* 10 R)))))
+      stock (if (and A (>= credit 15) (> stock 0)) (- stock 1) stock)
+      won (if (and A (>= credit 15) (> stock 0)) (= (- stock 1) 0) (= stock 0)))
+(sphere :radius .1 :center [0 0 0])

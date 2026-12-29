@@ -1,0 +1,20 @@
+(state t1 4 t2 1 t3 3 t4 0 t5 2 t6 5 won 0)
+(step
+  t1 (if (or (and U (= t4 0)) (and D (= t1 0))) t4
+       (if (or (and L (= t2 0)) (and R (= t1 0))) t2 t1))
+  t2 (if (or (and U (= t5 0)) (and D (= t2 0))) t5
+       (if (or (and L (= t2 0)) (and R (= t1 0))) t1
+         (if (or (and L (= t3 0)) (and R (= t2 0))) t3 t2)))
+  t3 (if (or (and U (= t6 0)) (and D (= t3 0))) t6
+       (if (or (and L (= t3 0)) (and R (= t2 0))) t2 t3))
+  t4 (if (or (and U (= t4 0)) (and D (= t1 0))) t1
+       (if (or (and L (= t5 0)) (and R (= t4 0))) t5 t4))
+  t5 (if (or (and U (= t5 0)) (and D (= t2 0))) t2
+       (if (or (and L (= t5 0)) (and R (= t4 0))) t4
+         (if (or (and L (= t6 0)) (and R (= t5 0))) t6 t5)))
+  t6 (if (or (and U (= t6 0)) (and D (= t3 0))) t3
+       (if (or (and L (= t6 0)) (and R (= t5 0))) t5 t6))
+  won (or (and D (= t3 0) (= t1 1) (= t2 2) (= t6 3) (= t4 4) (= t5 5))
+          (and R (= t5 0) (= t1 1) (= t2 2) (= t3 3) (= t4 4) (= t6 5))
+          (and (or D R) (= t1 1) (= t2 2) (= t3 3) (= t4 4) (= t5 5) (= t6 0))))
+(sphere :radius .1 :center [0 0 0])
