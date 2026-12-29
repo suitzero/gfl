@@ -11,7 +11,23 @@
    "chars": 369,
    "tokens": 170
   },
-  "solver": null
+  "solver": null,
+  "tool": {
+   "right": 9,
+   "proved": 9,
+   "asked": 9,
+   "marks": {
+    "shortest": "proved",
+    "reachable": "proved",
+    "same1": "proved",
+    "same2": "proved",
+    "same3": "proved",
+    "same4": "proved",
+    "same5": "proved",
+    "same6": "proved",
+    "canReach": "proved"
+   }
+  }
  },
  {
   "game": "lights9",
@@ -42,7 +58,23 @@
    "chars": 653,
    "tokens": 349
   },
-  "solver": null
+  "solver": null,
+  "tool": {
+   "right": 8,
+   "proved": 8,
+   "asked": 9,
+   "marks": {
+    "shortest": "not answered or wrong",
+    "reachable": "proved",
+    "same1": "proved",
+    "same2": "proved",
+    "same3": "proved",
+    "same4": "proved",
+    "same5": "proved",
+    "same6": "proved",
+    "canReach": "proved"
+   }
+  }
  },
  {
   "game": "slide15",
@@ -73,7 +105,23 @@
    "chars": 387,
    "tokens": 220
   },
-  "solver": null
+  "solver": null,
+  "tool": {
+   "right": 9,
+   "proved": 9,
+   "asked": 9,
+   "marks": {
+    "shortest": "proved",
+    "reachable": "proved",
+    "same1": "proved",
+    "same2": "proved",
+    "same3": "proved",
+    "same4": "proved",
+    "same5": "proved",
+    "same6": "proved",
+    "canReach": "proved"
+   }
+  }
  },
  {
   "game": "ring8",
@@ -104,7 +152,23 @@
    "chars": 277,
    "tokens": 148
   },
-  "solver": null
+  "solver": null,
+  "tool": {
+   "right": 9,
+   "proved": 9,
+   "asked": 9,
+   "marks": {
+    "shortest": "proved",
+    "reachable": "proved",
+    "same1": "proved",
+    "same2": "proved",
+    "same3": "proved",
+    "same4": "proved",
+    "same5": "proved",
+    "same6": "proved",
+    "canReach": "proved"
+   }
+  }
  },
  {
   "game": "cups12",

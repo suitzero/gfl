@@ -97,7 +97,9 @@ Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.
 - Reductions over a family inside an expression: (sum e :for k 1 9), and likewise count all any min max; :where c keeps the members where c is not 0 and may read the position; :else v is the value of an empty min or max. Example: (min i :for i 1 3 :where (= d<i> p) :else 4).
 - (in x a b c) is 1 if x equals one of them; (at i v0 v1 v2) picks the value at index i, from 0. Tuples in brackets compare whole: (= [t1 t2 t3] [1 2 3]), (in [x y] [1 0] [3 1]).
 - :each [v w] [1 x] [2 y] ... repeats over listed rows; a value may be a number, a name or an expression, and a name can be used where a state name goes: (move take<h> :each [h s] [a x] [b y] s (- s 1)).
-- A name whose <...> reads the position is computed when the move runs: with (let b ...) the cell of the blank, t<b> reads that cell and (move m ... t<b> 5) sets it.
+- A name whose <...> reads the position is computed when the move runs: with (let b ...) the cell of the blank, t<b> reads that cell and (move m ... t<b> 5) sets it. Inside <...>, % is a remainder that is never negative: w<i%8+1>.
+- Family tuples: (= [p<k> :for k 1 12] [...]). (state w<k> 0 :for k 1 8 :mod 12) makes those names wrap at 12 after every move.
+- Move sequences may repeat: r^12 repeats a move, (s r)^11 a group, in laws and on the command line.
 - (law name (moves...) (moves...)) claims that the two sequences end in the same position from every position reachable from the start; () is the empty sequence.
 
 Your game must have a move with each of the move names above, and a state or let named for each observed value (${g.observe.join(' ')}) and won.
@@ -110,7 +112,9 @@ Commands:
   node ${cli} rules ask game.gfl same "a b a" "b a b"   ("-" for the empty sequence)
   node ${cli} rules ask game.gfl same "a b a = b a b; a a = -"   (several pairs, prints a list)
   node ${cli} rules ask game.gfl reach "x=1 y=2" [--moves a,b]
-Searches stop after 300000 positions and say so; --limit N changes that.
+  node ${cli} rules structure game.gfl                  what the tool sees in your moves
+  node ${cli} rules ask game.gfl shortest --guide h      guided search, if (let h ...) never overestimates the moves left
+Every answer says how it was found. When the moves only rearrange values (copying them and comparing them for equality or with constants) or only add fixed amounts modulo fixed numbers, same, laws, reachable and reach are proved for any size, and so is shortest for added amounts; otherwise searches stop after 300000 positions and say so (--limit N changes that).
 
 Work the way a GFL user would: use GFL and the gfl command only. Do not write or run Python, JavaScript or any other language.`;
 }
