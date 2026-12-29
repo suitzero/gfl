@@ -106,3 +106,54 @@ describe('what the reveals claim', () => {
     expect(sameScene(scene(rep), t)).toBe(true);
   });
 });
+
+import { boardValue, bracket, CATALAN, L11_ROUNDS, L12_TARGETS, L13_ROUNDS, leading, outcome, residual, stalkValue, trueRoot, refine, mirror, frac, bestMove, wins } from './games';
+
+describe('hackenbush and surreal levels', () => {
+  test('stalk values follow the sign expansion', () => {
+    expect(stalkValue('BB')).toBe(2);
+    expect(stalkValue('BR')).toBe(0.5);
+    expect(stalkValue('RRB')).toBe(-1.5);
+    expect(stalkValue('B' + 'R'.repeat(9))).toBe(1 / 512);
+    expect(bracket('BRB')).toEqual({ value: 0.75, left: 0.5, right: 1 });
+    expect(frac(-1.25)).toBe('−5/4');
+  });
+  test('the sign of the value decides who wins, and zero means the second player wins', () => {
+    const stalks = ['', 'B', 'R', 'BR', 'RB', 'BB', 'RR', 'BRB', 'RBR', 'BRR', 'RBB', 'BBR'];
+    for (const a of stalks) for (const b of stalks) for (const c of ['', 'R', 'B', 'RB']) {
+      const board = [a, b, c];
+      const v = boardValue(board);
+      expect(outcome(board), board.join(',')).toBe(v > 0 ? 'blue' : v < 0 ? 'red' : 'second');
+    }
+  });
+  test('each round has exactly one fair answer, the mirror', () => {
+    for (const r of [...L11_ROUNDS, ...L13_ROUNDS]) {
+      const fair = r.options.filter((o) => outcome([...r.blue, o]) === 'second');
+      expect(fair).toEqual([r.answer]);
+    }
+    expect(L13_ROUNDS[0].answer).toBe(mirror(L13_ROUNDS[0].blue[0]));
+  });
+  test('level 12 targets are built by their stalks', () => {
+    for (const t of L12_TARGETS) expect(stalkValue(t.stalk)).toBe(t.value);
+  });
+  test('the computer never misses a win', () => {
+    const b = ['B', 'BR', 'RB'];
+    const m = bestMove(b, 'R')!;
+    expect(wins(b, 'R')).toBe(!wins(m.board, 'B'));
+  });
+});
+
+describe('perturbation level', () => {
+  test('the Catalan coefficients kill the residual order by order', () => {
+    expect(leading([1, 1, 2, 5])).toEqual({ a: 14, k: 4 });
+    expect(leading([1, 1, 2, 4])).toEqual({ a: 1, k: 3 });
+    expect(leading([1, 0, 0, 0]).k).toBe(1);
+    expect(Math.abs(residual(CATALAN.slice(0, 4), 0.01))).toBeLessThan(2e-7);
+  });
+  test('iterating from below and from above brackets the root', () => {
+    const e = 0.2, r = trueRoot(e);
+    let lo = 1, hi = 2;
+    for (let i = 0; i < 30; i++) { lo = refine(lo, e); hi = refine(hi, e); expect(lo).toBeLessThanOrEqual(r + 1e-12); expect(hi).toBeGreaterThanOrEqual(r - 1e-12); }
+    expect(hi - lo).toBeLessThan(1e-4);
+  });
+});

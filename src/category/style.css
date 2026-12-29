@@ -77,3 +77,10 @@ table.rel td.wrong.show { background: rgba(255, 107, 107, 0.25); }
 .kc.wrong { outline: 3px solid var(--accent); outline-offset: -3px; }
 .kc:disabled { cursor: default; }
 @media (max-width: 600px) { canvas.pic { width: 100%; height: auto; } .kgrid { grid-template-columns: 60px repeat(6, 1fr); } .kc { width: 100%; } }
+canvas.pic.narrow { width: 144px; height: 216px; }
+canvas.pic.hack { cursor: crosshair; }
+.coefs { display: flex; flex-wrap: wrap; gap: 18px; margin: 10px 0; }
+.coefs .stepper span { min-width: 4.5em; }
+.palette button.on { border-color: var(--accent); color: var(--accent); }
+svg.plot { width: 300px; }
+#bracketbox button, #hnext button, #bmsg button, .side button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 11px; font: inherit; font-size: 14px; cursor: pointer; }

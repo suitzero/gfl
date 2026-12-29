@@ -99,3 +99,50 @@ describe('pages mount and can be solved by clicking', () => {
     expect(n).toBe(5);
   });
 });
+
+import { mountBuild, mountHack, mountPerturb } from './surrealUI';
+import { L11_ROUNDS, L12_TARGETS, L13_ROUNDS } from './games';
+
+describe('surreal and perturbation pages', () => {
+  test('hackenbush rounds are solved by picking the fair piece', () => {
+    for (const rounds of [L11_ROUNDS, L13_ROUNDS]) {
+      const root = document.createElement('div');
+      let done = false;
+      mountHack(root, rounds, 'test', () => (done = true));
+      rounds.forEach((r, i) => {
+        click(root.querySelector(`[data-opt="${r.options.find((o) => o !== r.answer)}"]`));
+        expect(root.querySelector('[data-next]')).toBeNull();
+        click(root.querySelector(`[data-opt="${r.answer}"]`));
+        if (i < rounds.length - 1) click(root.querySelector('[data-next]'));
+      });
+      expect(done).toBe(true);
+    }
+  });
+  test('the build level is solved by pushing the right edges', () => {
+    const root = document.createElement('div');
+    let done = false;
+    mountBuild(root, () => (done = true));
+    L12_TARGETS.forEach((t, i) => {
+      for (const c of t.stalk) click(root.querySelector(`[data-push="${c}"]`));
+      if (i < L12_TARGETS.length - 1) click(root.querySelector('[data-next]'));
+    });
+    expect(done).toBe(true);
+  });
+  test('the perturbation level is solved by reading the leading residual', () => {
+    const root = document.createElement('div');
+    let done = false;
+    mountPerturb(root, () => (done = true));
+    for (let i = 1; i <= 3; i++) {
+      for (let guard = 0; guard < 20; guard++) {
+        const m = root.querySelector('#pmsg')!.textContent!.match(/항: (\d*)ε/);
+        if (!m || done) break;
+        const want = root.querySelector('#pmsg')!.textContent!.includes(`ε${'⁰¹²³'[i]}`) || (i === 1 && /항: ε$/.test(root.querySelector('#pmsg')!.textContent!));
+        if (!want) break;
+        for (let n = 0; n < Number(m[1] || 1); n++) click(root.querySelector(`[data-c="${i}:1"]`));
+      }
+    }
+    expect(done).toBe(true);
+    click(root.querySelector('#ref'));
+    expect(root.querySelector('#bnum')!.textContent).toContain('1번');
+  });
+});
