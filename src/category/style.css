@@ -84,3 +84,7 @@ canvas.pic.hack { cursor: crosshair; }
 .palette button.on { border-color: var(--accent); color: var(--accent); }
 svg.plot { width: 300px; }
 #bracketbox button, #hnext button, #bmsg button, .side button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 11px; font: inherit; font-size: 14px; cursor: pointer; }
+svg.plot .grid { stroke: var(--line); }
+svg.plot .tick { fill: var(--dim); font-size: 10px; font-family: var(--sans); }
+svg.plot .line { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg.plot .dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }

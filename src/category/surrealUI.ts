@@ -12,9 +12,11 @@ const FOV = 6;
 const DIST = 40;
 const CAM = `(camera :position [0 0 ${DIST}] :fov ${FOV})`;
 const HALF = DIST * Math.tan((FOV / 2) * Math.PI / 180);
-const GROUND = -1.85, EDGE = 0.33, GAP = 0.62;
+const GROUND = -1.85, GAP = 0.62;
+/** Edge height: as tall as fits the longest stalk the round can show. */
+export const edgeFor = (longest: number) => Math.min(0.7, 3.5 / Math.max(1, longest));
 
-function toWorld(canvas: HTMLCanvasElement, e: MouseEvent): [number, number] {
+export function toWorld(canvas: HTMLCanvasElement, e: MouseEvent): [number, number] {
   const r = canvas.getBoundingClientRect();
   const px = ((e.clientX - r.left) / r.width) * W, py = ((e.clientY - r.top) / r.height) * H;
   return [((px - W / 2) / H) * 2 * HALF, ((H / 2 - py) / H) * 2 * HALF];
@@ -30,13 +32,13 @@ function layout(n: number, split: number): number[] {
 }
 
 /** A Hackenbush board as GFL: a ground slab, coloured edges, white joints. */
-export function boardShape(b: Board, xs: number[]): string {
+export function boardShape(b: Board, xs: number[], EDGE = edgeFor(Math.max(1, ...b.map((s) => s.length)))): string {
   const parts = [`(material :color "dark-green" (translate :offset [0 ${GROUND - 0.07} 0] (box :size [2.6 0.07 0.2])))`];
   b.forEach((s, i) => {
     for (let k = 0; k < s.length; k++) {
       const y = GROUND + (k + 0.5) * EDGE;
-      parts.push(`(material :color "${s[k] === 'B' ? 'blue' : 'red'}" (translate :offset [${xs[i].toFixed(3)} ${y.toFixed(3)} 0] (box :size [0.05 ${(EDGE * 0.42).toFixed(3)} 0.05])))`);
-      parts.push(`(material :color "white" (sphere :radius 0.065 :center [${xs[i].toFixed(3)} ${(GROUND + (k + 1) * EDGE).toFixed(3)} 0]))`);
+      parts.push(`(material :color "${s[k] === 'B' ? 'blue' : 'red'}" (translate :offset [${xs[i].toFixed(3)} ${y.toFixed(3)} 0] (box :size [0.085 ${(EDGE * 0.44).toFixed(3)} 0.085])))`);
+      parts.push(`(material :color "white" (sphere :radius 0.1 :center [${xs[i].toFixed(3)} ${(GROUND + (k + 1) * EDGE).toFixed(3)} 0]))`);
     }
   });
   return `(union ${parts.join(' ')})`;
@@ -71,10 +73,11 @@ export function mountHack(root: HTMLElement, rounds: HackRound[], task: string, 
     </div>`;
   const canvas = root.querySelector<HTMLCanvasElement>('#hb')!;
   const r = () => rounds[round];
+  const edge = () => edgeFor(Math.max(...r().blue.map((s) => s.length), ...r().options.map((s) => s.length)));
   const current = (): Board => (game ? game.board : pick ? [...r().blue, pick] : [...r().blue]);
   const draw = () => {
     const b = current();
-    paint(canvas, render(scene(boardShape(b, layout(b.length, r().blue.length)), CAM)));
+    paint(canvas, render(scene(boardShape(b, layout(b.length, r().blue.length), edge()), CAM)));
   };
   const update = () => {
     root.querySelector('#opts')!.innerHTML = `<span class="dim">빨강 쪽에 놓을 줄기:</span>${r().options.map((o) => `<button data-opt="${o}" class="${o === pick ? 'on' : ''}">${runs(o)}</button>`).join('')}`;
@@ -113,9 +116,9 @@ export function mountHack(root: HTMLElement, rounds: HackRound[], task: string, 
     if (!game || game.over || game.turn !== 'B') return;
     const [x, y] = toWorld(canvas, e);
     const xs = layout(game.board.length, r().blue.length);
-    const i = xs.findIndex((v) => Math.abs(v - x) < 0.25);
+    const i = xs.findIndex((v) => Math.abs(v - x) < 0.28);
     if (i < 0) return;
-    const k = Math.floor((y - GROUND) / EDGE);
+    const k = Math.floor((y - GROUND) / edge());
     const s = game.board[i];
     if (k < 0 || k >= s.length || s[k] !== 'B') return;
     game.board = game.board.map((t, j) => (j === i ? t.slice(0, k) : t));
@@ -179,7 +182,7 @@ export function mountBuild(root: HTMLElement, onSolved: () => void): void {
       { v: t.value, color: 'green', kind: 'bar' }, { v: left, color: 'blue', kind: 'tick' }, { v: right, color: 'red', kind: 'tick' }, { v: value, color: 'orange', kind: 'ball' },
     ]), CAM)));
     const xs = layout(1, 1);
-    paint(root.querySelector<HTMLCanvasElement>('#stk')!, render(scene(boardShape([stalk], xs), CAM), 96, 144));
+    paint(root.querySelector<HTMLCanvasElement>('#stk')!, render(scene(boardShape([stalk], xs, edgeFor(6)), CAM), 96, 144));
     root.querySelector('#lcap')!.textContent = `${round + 1}/${L12_TARGETS.length}판: 보이는 범위 ${frac(Math.round(lo * 16) / 16)} … ${frac(Math.round(hi * 16) / 16)}`;
     root.querySelector('#bnums')!.innerHTML = `목표 <b>${esc(t.label)}</b> · 지금 값 <b>${frac(value)}</b> · 파란 눈금 ${frac(left)} · 빨간 눈금 ${frac(right)} · 줄기 길이 ${stalk.length}`;
     const msg = root.querySelector('#bmsg')!;
