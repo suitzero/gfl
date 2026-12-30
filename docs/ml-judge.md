@@ -303,6 +303,8 @@ CI runs every task's reference answer on the GPU (headless Chrome, SwiftShader's
 
 Programs made of sums, products and comparisons agree to the bit, because the loops run in the interpreter's order: matmul and linear-relu match on every element. What differs is how the GPU rounds `exp`, `tanh`, `sqrt`, `log` and division, and the difference grows with how many of them a program chains (tiny-lm chains the most), staying far inside the tolerance. So one GFL tensor program now runs on three back ends, the interpreter, StreetVM's workers and the GPU, and the same judge checks all of them.
 
+Every task's spec now ends with a `gpu` clause: with `--gpu` (`gfl ml judge`, `check` and `adversary`), a GFL answer is compiled to GLSL, run in a headless Chrome on the example's inputs, and must give the interpreter's outputs within the tolerance. Without `--gpu`, or for a NumPy answer, the clause shows as not checked (`--`) and does not count against the answer. CI runs `gfl ml adversary --check --stacks gfl --gpu`.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
@@ -325,8 +327,8 @@ Programs made of sums, products and comparisons agree to the bit, because the lo
 ## Next
 
 1. ~~Compile tensor fields to GLSL: each tensor is a render pass into a float
-   texture, exactly the shape GFL already compiles.~~ Done: section 7. Next for
-   it: a `gpu` clause in the judge, so an answer can be graded on the GPU too.
+   texture, exactly the shape GFL already compiles.~~ Done: section 7. The judge's
+   `gpu` clause (below) grades answers on the GPU too.
 2. Tasks where the conventional stack needs more parts: distributed,
    fault-tolerant and batched versions of the same kernels, graded on the
    same clauses, to measure what "simpler" saves.

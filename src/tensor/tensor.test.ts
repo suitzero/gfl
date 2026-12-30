@@ -151,3 +151,26 @@ describe('tensor programs compile to GLSL (day 39)', () => {
     }
   });
 });
+
+describe('the gpu clause (day 41)', () => {
+  it('is marked not checked without a GPU runner, and uses one when given', async () => {
+    const { judgeML } = await import('./judge');
+    const { ML_TASKS } = await import('./tasks');
+    const task = ML_TASKS.find((t) => t.id === 'matmul')!;
+    const none = await judgeML(task, { stack: 'gfl', source: task.gfl }, { only: ['gpu'] });
+    expect(none.clauses).toEqual([expect.objectContaining({ kind: 'gpu', pass: true, skipped: true })]);
+    // a stand-in GPU that adds 1 to every element must fail the clause
+    const { evaluate, compile } = await import('./run');
+    const off = await judgeML(task, { stack: 'gfl', source: task.gfl }, {
+      only: ['gpu'],
+      gpu: async (_prog, inputs) => {
+        const vals = Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, { shape: [] as number[], data: v }]));
+        const c = compile(task.gfl, task.dims);
+        const shaped = Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, { shape: c.inputShapes[k], data: v.data }]));
+        const y = evaluate(c, shaped)[task.output.name].data;
+        return { [task.output.name]: y.map((x) => x + 1) };
+      },
+    });
+    expect(off.clauses[0]).toEqual(expect.objectContaining({ kind: 'gpu', pass: false }));
+  });
+});

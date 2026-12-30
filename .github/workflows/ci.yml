@@ -44,7 +44,7 @@ jobs:
         run: |
           node dist-cli/gfl.js judge adversary --check
           node dist-cli/gfl.js judge agree bench/edit-2026-12-23 --check
-          node dist-cli/gfl.js ml adversary --check --stacks gfl
+          node dist-cli/gfl.js ml adversary --check --stacks gfl --gpu
 
       - name: Generate a small dataset with worker threads
         run: |

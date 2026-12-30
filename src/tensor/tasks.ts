@@ -38,6 +38,7 @@ function baseSpec(sizes: Record<string, number>[], extra: Clause[] = []): Clause
     { kind: 'sizes', dims: sizes, ...TOL },
     ...extra,
     { kind: 'deterministic', workers: [1, 3], crash: true },
+    { kind: 'gpu', ...TOL },
   ];
 }
 
