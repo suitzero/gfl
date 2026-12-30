@@ -1,0 +1,13 @@
+; Safecracker. A safe has one dial with n marks (it starts at mark s) and b levers.
+; Lever k turns the dial from d to (k+1)d + 7919k, modulo n: every lever scrambles
+; the reading. The handle only opens the door when the dial reads the combination
+; 119130, and opening spins the dial to n-1. Win by opening the door.
+; (The combination is lever360 twice from the start, the last pair a breadth-first
+;  searcher tries; levers commute, so no other pair of levers reaches it.)
+(game safecracker
+  (param n 299993 b 360 s 3)
+  (state d s :mod n)
+  (state open 0)
+  (move lever<k> :for k 1 b d (+ (* (+ k 1) d) (* 7919 k)))
+  (move pull :if (= d 119130) open 1 d (- n 1))
+  (won open))

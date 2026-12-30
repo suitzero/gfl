@@ -1,0 +1,8 @@
+- Comparisons are not variadic: (<= a b c ... k) is accepted silently but checks only part of the chain (game became a 7-position corridor), no error or warning.
+- An inner (for k 1 r ...) cannot take an outer :each/:for loop variable as its bound ("(for name low high ...)" error), even though the docs say loop variables read as numbers anywhere; this blocked sharing one move-family form for spin (r=11) and twist (r=3).
+- A plain name like p1 costs 2 tokens and a built name like p<k%11+1> costs 7, so the 80-token limit pushes toward hand-picked encodings (start values from a formula like k*k mod 15) rather than the clearest rules.
+- No "sorted" / "nondecreasing" reduction; checking a sorted family costs ~22 tokens via (all (<= p<k> p<k+1>) :for ...).
+- No way to ask for the farthest position (eccentricity / a hardest start) or to sweep a start parameter in one command; I had to write a shell loop over many depth runs to pick start, offset and twist slots.
+- sweep only varies (param ...) values; it cannot report the depth score, so tuning the score per variant needed one full depth run each.
+- The depth output is long; a one-line/machine-readable summary (N, d, B, D, G, score) would make comparing variants easier than grepping.
+- The DFS count is very sensitive to the exact target and start (40–75% of the space), so small rule changes swing the score by thousands with no way to see why.

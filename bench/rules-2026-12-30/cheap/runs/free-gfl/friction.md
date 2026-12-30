@@ -1,0 +1,6 @@
+- More than ~370 moves on ~300k positions crashes the depth command with a bare "gfl: Invalid array length" after 4 minutes; no hint that it is a size limit or what the limit is.
+- The depth command takes 6-9 minutes at 360 moves x 300k positions and prints nothing until the end; no progress output or early estimate.
+- No way to ask for the distance of every position, or for the farthest position from the start, so choosing a start/goal at maximum distance meant guessing values and running "ask shortest" one at a time (~70 s each).
+- No way to evaluate a plain expression (e.g. a modular inverse or "what does lever360 twice give from 3") except by writing a game and running "play"; a "rules eval" would help.
+- The score rewards scrambled number puzzles with huge branching over designed puzzles: a hash-like dial plus a guard beats anything with structure, because the cheap players can only be beaten by making the graph look random.
+- "rules depth" does not say which of the three players is the binding one beyond the numbers, nor how far the score is from its ceiling (positions / (moves+1)).

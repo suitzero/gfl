@@ -1,0 +1,7 @@
+- The task never says when a player "holds" a won position (on generation or on expansion); I had to reverse-engineer it from tool output (it is on expansion/pop for BFS and DFS) to make my own Python simulator agree.
+- The tool only reports counts for the single goal in game.py; I wanted a mode that prints, for every position, its BFS/DFS/greedy count so I could pick the best goal without rewriting each draft and rerunning (~5 s per goal).
+- The DFS random orders are fixed but undisclosed, so my 60-seed simulator over-predicted DFS by ~15–25% on selected goals (selection bias); a --seeds flag or the seed list would make tuning honest.
+- The greedy player's tie-breaking (|x−goal| ties between goal−k and goal+k, and among equal values) is unstated, and my greedy reimplementation disagreed with the tool by up to 35%.
+- The merge step silently collapsed my even-modulus variant (299,998 → 162,289 positions, since x and x+N/2 behave alike); it is only visible in a parenthetical, so a warning line ("merging removed 46% of positions") would help.
+- The tokens subcommand shows per-line counts but not which tokenizer rules apply (e.g. whether `%` or numeric literals cost more), so trimming tokens is trial-and-error (not needed here at 64/80).
+- Python simulation of 60 full DFS runs over 300k states takes ~30 s; a way to call the tool's own fast search from Python (or a JSON output mode) would have saved most of my time.

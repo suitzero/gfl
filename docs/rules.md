@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players.
 
 ## The question
 
@@ -531,7 +531,56 @@ The last row comes from one game, so by the week's rule it is not a language cha
 
 ### Next
 
-Measure depth by a cheap player: how many more moves a greedy or short-lookahead player needs than the optimal one, the experiment day 6 pointed to after every graph measure was gamed. It also gives the next benchmark what days 8 and 9 lacked: a quantity no agent can derive by algebra.
+Measure depth by a cheap player: how many more moves a greedy or short-lookahead player needs than the optimal one, the experiment day 6 pointed to after every graph measure was gamed. It also gives the next benchmark what days 8 and 9 lacked: a quantity no agent can derive by algebra. (Done on day 10.)
+
+## Day 10: depth measured by cheap players
+
+Day 6 ended with every number read off the position graph gamed within an hour, and a proposal: measure depth by how much worse a cheap player does than the best one. `src/rules/cheap.ts` builds that, and `gfl rules depth game --round 4` scores with it:
+
+1. **Merge what no player can tell apart.** Two positions are one if every sequence of moves wins from one exactly when it wins from the other (the coarsest bisimulation, by Hopcroft's partition refinement). A counter the win never reads, or a copy of the game, adds positions and no depth, and disappears.
+2. **Three cheap players** count the positions they look at before they hold a win: breadth-first and depth-first in random move order (20 fixed orders) on the merged graph, and greedy best-first by how far each position's numbers are from the won position's, on the full graph. The greedy player is there so a big open space with one goal (two counters to 300) does not pass for depth: it walks straight there.
+3. **The depth ratio** is the best cheap player's count divided by the positions on the best win. A corridor scores 1.
+
+On day 6's 24 designs it did what was hoped. All twelve round-one corridors score exactly 1.00. In round two the dial with a snap, which won on day 6 with one real decision, scores 1.00; Chinese rings started in the middle or with side pockets score 1.17 to 1.75; the one-way Tower of Hanoi designs score highest, 1.9 to 2.3. Two counters to 300 score 1.99 (greedy walks them), a counter the win never reads merges away, and lights out on 4 by 4 scores 41.
+
+### Fresh agents gamed it in one round
+
+Six fresh agents (themes free, two moves and a row, each in GFL and in Python) designed for the new score with rules of at most 80 tokens, knowing how it is computed (`cheap/task-*.md`, `cheap/table.md`):
+
+| design | language | positions | best win | BFS / DFS / greedy | depth ratio |
+|---|---|---|---|---|---|
+| a dial of 299,993 marks scrambled by 360 levers, opened at one reading | GFL (free) | 299,993 | 3 | 299,852 / 299,993 / 299,993 | 74,963 |
+| a broken calculator with 50 keys and one hidden countdown | Python (free) | 299,998 | 5 | 296,444 / 299,998 / 299,998 | 49,407 |
+| 18 lamps, each move flips all but one or two | Python (row) | 262,144 | 6 | 253,592 / 118,576 / 262,144 | 16,939 |
+| a prime dial, x to 2x or 3x + 1, target at the last breadth-first slot | Python (two moves) | 299,993 | 18 | 198,127 / 184,287 / 234,843 | 9,699 |
+| a row of 10, two swaps and a rotation, reverse it | GFL (row) | 226,800 | 19 | 218,582 / 151,990 / 167,320 | 7,600 |
+| a ring of 11 tiles, spin and a 3-cycle, sort it | GFL (two moves) | 277,200 | 28 | 274,678 / 209,550 / 210,807 | 7,226 |
+
+- **The top three are noise, and their designers said so.** A scrambled dial or a calculator is a hash function: the numbers tell no player anything, so every blind search looks at everything, and the designers then placed the goal where breadth-first finds it last. "It is high because of how positions are represented, not because the game is deep. A person would not find this game deep" (the calculator's designer); "the score rewards a scrambled dial with huge branching more than a puzzle with structure to reason about" (the dial's). The lamp game turns the greedy player's measure upside down: one move from the win, almost every lamp is lit.
+- **The bottom two are real puzzles** of the TopSpin kind (permutations generated by a rotation and a swap or 3-cycle), and they score about a tenth of the noise.
+- **So the cheap-player measure separates corridors and open spaces from puzzles, but not puzzles from noise.** A blind player cannot tell "long but learnable" from "unlearnable": for it both are search. Depth as people mean it needs structure, the difference between a puzzle and a password, and no single run of a cheap player sees that.
+
+### Friction, and what changed
+
+| friction | runs | change |
+|---|---|---|
+| runs of minutes with no output, and no quick way to compare variants | 5 | progress on stderr every 50,000 positions; `--brief` prints one line with which player set the score |
+| hidden limits with bare errors: "Invalid array length" past 370 moves; "timed out" when a Python game's output was too large | 3 | edges kept in typed arrays and Python's graph passed through binary files; the real reason is reported; game.py may run 20 minutes |
+| no way to see the farthest positions, to place a start or a goal | 3 | `depth --far N` lists the N positions farthest from the start, with their values |
+| unclear how the players count, break ties and pick their orders, and which one set the score | 4 | the report says it: counted when first seen, the win included; ties to the one seen first; DFS seeds 1 to 20; which player set the ratio; how many positions merged |
+| `(<= a b c ...)` silently checked only `a <= b` (one run's game became a 7-position corridor), and no short way to say "sorted" | 2 | comparisons chain over every neighbour, and `(<= p<k> :for k 1 11)` says "sorted" |
+| an inner `(for k 1 j ...)` could not take an outer loop variable as its bound | 2 | it can |
+
+Not built, one run each or not language: a sweep over move shapes (which cells a swap uses), a flag to set the start position, and listing the distance of every position.
+
+### What slowed this round
+
+- **Each design measurement took 20 seconds to 9 minutes**, and the dial's designer spent 51 minutes, most of it waiting. Searching 300,000 positions through the rule interpreter with 360 moves is slow; the progress line helps the wait, not the time.
+- **The measure was built knowing day 6's lesson and was still gamed in one round.** Giving the agents the exact definition of the score is fair, and it is also what makes gaming quick; the result is still worth having, because it names what no blind measure can see.
+
+### Next
+
+Depth as what experience buys: score a game by how much a player improves from having solved other instances of it, other starts, or the same rules at smaller sizes through params (day 8). Noise gives no transfer, since a password at size n says nothing about size n + 1, and structure does, as the Tower of Hanoi at n - 1 is most of the plan at n. Averaging over starts also removes the trick of placing the goal where breadth-first looks last.
 
 ## For a one-page portfolio
 

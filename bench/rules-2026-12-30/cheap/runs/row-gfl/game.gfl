@@ -1,0 +1,6 @@
+(game row
+  (state p<k> (mod k 6) :for k 1 10)
+  (move a p6 p7 p7 p6)
+  (move b p9 p2 p2 p9)
+  (move r (for k 1 10 p<k> p<k%10+1>))
+  (won (= (sum (* k p<k>) :for k 1 10) 95)))

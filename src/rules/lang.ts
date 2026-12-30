@@ -233,11 +233,13 @@ function staticValue(f: SExpr, where: string): number {
 // ---- expressions ----
 
 const truth = (x: boolean) => (x ? 1 : 0);
+const CHAINS: Record<string, true> = { '<': true, '>': true, '<=': true, '>=': true };
 const EXTRA: Record<string, (a: number[]) => number> = {
-  '<': ([a, b]) => truth(a < b),
-  '>': ([a, b]) => truth(a > b),
-  '<=': ([a, b]) => truth(a <= b),
-  '>=': ([a, b]) => truth(a >= b),
+  // Chains, as in Lisp: (<= a b c) is a <= b and b <= c. Day 10 found (<= a b c ...) silently checked only a <= b.
+  '<': (a) => truth(a.every((v, i) => i === 0 || a[i - 1] < v)),
+  '>': (a) => truth(a.every((v, i) => i === 0 || a[i - 1] > v)),
+  '<=': (a) => truth(a.every((v, i) => i === 0 || a[i - 1] <= v)),
+  '>=': (a) => truth(a.every((v, i) => i === 0 || a[i - 1] >= v)),
   not: ([a]) => truth(a === 0),
   xor: (a) => a.reduce((p, q) => truth((p !== 0) !== (q !== 0)), 0),
 };
@@ -341,6 +343,14 @@ function compileExpr(f: SExpr, names: Names, where: string): Compiled {
 
 /** (sum e :for k 1 9 [:where c] [:else v]): :where may read the position; :else is the value of an empty min or max. */
 function compileReduction(name: string, raw: SExpr[], names: Names, where: string): Compiled {
+  if (name in CHAINS) {
+    // (<= p<k> :for k 1 11): the members in order form a chain, so this says "sorted".
+    const o = options(raw, `(${name} ...)`, ['for', 'each']);
+    if (o.rest.length !== 1) throw new RuleError(`(${name} expr :for ...) takes one expression in ${where}`);
+    const members = [...product(o.loops, new Map())].map((env) => compileExpr(substitute(o.rest[0], env, where), names, where));
+    const chain = EXTRA[name];
+    return (x) => chain(members.map((m) => m(x)));
+  }
   const red = REDUCERS[name];
   if (!red) throw new RuleError(`(${name} ... :for ...) is not a reduction; use sum count all any min max, in ${where}`);
   const o = options(raw, `(${name} ...)`, ['for', 'each', 'where', 'else']);
@@ -590,7 +600,8 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
         for (let i = 0; i < list.length; i++) {
           const it = list[i];
           if (head(it) === 'for') {
-            const xs = (it as List).items.slice(1);
+            // Outer loop variables are filled in first, so a bound may be one: (for k 1 j ...) inside a family over j.
+            const xs = (it as List).items.slice(1).map((x) => (x.kind === 'symbol' && typeof env2.get(x.value) === 'number' ? substitute(x, env2, where) : x));
             const [loops, j] = rangeLoops(xs, 0);
             const rest = options(xs.slice(j), `(for ...) in ${where}`, ['where', 'each', 'for']);
             loops.push(...rest.loops);
