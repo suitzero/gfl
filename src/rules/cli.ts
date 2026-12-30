@@ -491,14 +491,9 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
 async function depthMany(files: string[], round: DesignRules, workers: number, cli: string, log: (line: string) => void): Promise<number> {
   for (const f of files) if (!f.endsWith('.gfl')) throw new Error(`rules depth with several games measures .gfl games only: ${f}`);
   const { depthBatch } = await import('./batch');
-  const { Worker } = await import('node:worker_threads');
   const t0 = Date.now();
   const spec = { games: files.map((name) => ({ name, source: readFileSync(name, 'utf8') })), seeds: depthSettings.seeds, learn: depthSettings.learn, ruleDepth: learnSettings.ruleDepth };
-  const { rows, stats } = await depthBatch(spec, Math.max(1, Math.min(workers, files.length * spec.seeds)), () => {
-    const w = new Worker(cli, { workerData: { role: 'depth' } });
-    w.on('error', () => {});
-    return { post: (msg) => w.postMessage(msg), onMessage: (h) => w.on('message', h), terminate: () => void w.terminate() };
-  });
+  const { rows, stats } = await depthBatch(spec, Math.max(1, Math.min(workers, files.length * spec.seeds)), await depthWorkers(cli));
   let bad = 0;
   for (const r of rows) {
     if (r.failed || r.depth?.error) { bad++; log(`${r.name}: ERROR ${r.failed ?? r.depth!.error}`); continue; }
@@ -529,14 +524,19 @@ const SCORE_MEANING: Record<DesignRules, string> = {
 /** One .gfl game measured with its splits on worker threads (day 31). */
 async function depthSplitsParallel(file: string, provided: Provided, cli: string): Promise<Depth> {
   const { depthBatch } = await import('./batch');
-  const { Worker } = await import('node:worker_threads');
   const spec = { games: [{ name: file, source: readFileSync(file, 'utf8'), provided }], seeds: depthSettings.seeds, learn: true, ruleDepth: learnSettings.ruleDepth };
-  const { rows } = await depthBatch(spec, Math.min(depthSettings.seeds, availableParallelism()), () => {
-    const w = new Worker(cli, { workerData: { role: 'depth' } });
-    w.on('error', () => {});
-    return { post: (msg) => w.postMessage(msg), onMessage: (h) => w.on('message', h), terminate: () => void w.terminate() };
-  });
+  const { rows } = await depthBatch(spec, Math.min(depthSettings.seeds, availableParallelism()), await depthWorkers(cli));
   const r = rows[0];
   if (r.failed) throw new Error(r.failed);
   return r.depth!;
+}
+
+/** Starts depth workers: this same bundle, as a worker thread with the role 'depth'. */
+async function depthWorkers(cli: string): Promise<() => import('./batch').DepthPort> {
+  const { Worker } = await import('node:worker_threads');
+  return () => {
+    const w = new Worker(cli, { workerData: { role: 'depth' } });
+    w.on('error', () => {}); // a worker that throws goes silent; the supervisor notices
+    return { post: (msg) => w.postMessage(msg), onMessage: (h) => w.on('message', h), terminate: () => void w.terminate() };
+  };
 }
