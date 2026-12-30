@@ -518,11 +518,15 @@ function skillQuestions(g: CheapGraph, sample: number[], raw: number[][], goal: 
       add({ text: `(the place of value number ${f.text})`, at: (x) => { const y = inv(x), k = f.at(y); return k >= 1 && k <= L ? y[k - 1] : -1; } }, true);
     }
   }
-  // Day 43: one move ahead: the first member of a move family whose move raises or lowers a value.
-  // (progress questions get a cap of their own, so a game with many rule expressions still has them)
-  const progress = lookaheadFeatures(g, sample, raw, goal);
-  const own = ptr.length;
-  for (const f of progress) add(f, !f.text.startsWith('(how many'), Math.max(64, own + 24));
+  // Day 43: one move ahead: the first member of a move family whose move raises or lowers a value. Day 49:
+  // the member that brings the won position closest, alone or then a single move. These get a cap of
+  // their own, so a game with many rule expressions still has them.
+  const cap = Math.max(64, ptr.length + 24);
+  for (const f of stepFeatures(g, sample, raw)) add(f, true, cap);
+  if (goal) {
+    const { which, amount } = progressFeatures(g, sample, raw, goal);
+    which.forEach((f, i) => { add(f, true, cap); add(amount[i], false); });
+  }
 }
 
 /** For cells whose values are cell numbers (1..L or 0..L-1): p<p_k>, and with a won position, home(p_k) and p<home(p_k)>. */
@@ -554,24 +558,31 @@ function indirectFeatures(raw: number[][], goal?: number[]): Feature[] {
   return out;
 }
 
-/**
- * Day 43: for each family of moves (names that differ only in their numbers) and each value of the
- * position, "the first member, in name order, whose move raises (or lowers) that value", as its
- * move number. Read from the game's own edges, one move ahead of the position.
- */
-function lookaheadFeatures(g: CheapGraph, sample: number[], raw: number[][], goal?: number[]): Feature[] {
-  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs!;
+/** Families of moves (names that differ only in their numbers) with 3 or more members, in name order. */
+function moveFamilies(g: CheapGraph): { key: string; members: number[]; rank: Int32Array }[] {
   const order = naturalOrder(g.moves);
+  const rank = new Int32Array(g.moves.length);
+  order.forEach((m, r) => { rank[m] = r; });
   const groups = new Map<string, number[]>();
   for (const m of order) { const key = g.moves[m].replace(/\d+/g, '#'); if (key.includes('#')) groups.set(key, [...(groups.get(key) ?? []), m]); }
+  return [...groups].filter(([, members]) => members.length >= 3).map(([key, members]) => ({ key, members, rank }));
+}
+
+/** Work allowed for the one-move-ahead questions of a game, in member-times-position steps. */
+const AHEAD_BUDGET = 3e8;
+
+/**
+ * Day 43: for each family of moves and each value of the position, "the first member, in name order,
+ * whose move raises (or lowers) that value", as its move number. Read from the game's own edges, one
+ * move ahead of the position.
+ */
+function stepFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs!;
   const varying: number[] = [];
   for (let v = 0; v < L && varying.length < 16; v++) if (raw.some((x) => x[v] !== raw[0][v])) varying.push(v);
-  const rank = new Int32Array(M);
-  order.forEach((m, r) => { rank[m] = r; });
   const out: Feature[] = [];
-  let budget = 3e8;
-  for (const [key, members] of groups) {
-    if (members.length < 3) continue;
+  let budget = AHEAD_BUDGET;
+  for (const { key, members, rank } of moveFamilies(g)) {
     for (const v of varying) for (const dir of [1, -1]) {
       budget -= members.length * sample.length;
       if (budget < 0) return out;
@@ -586,19 +597,28 @@ function lookaheadFeatures(g: CheapGraph, sample: number[], raw: number[][], goa
       out.push({ text: `(first ${key} that ${dir > 0 ? 'raises' : 'lowers'} p${v + 1})`, at: (x) => value.get(x) ?? -1 });
     }
   }
-  // Day 49: progress toward the won position, the number of cells as they are there. For each family: the
-  // member whose move adds the most of it, and how many it adds; and the same for that member followed by
-  // each single move (a dial set, then "go"). Two red-team games hid a one-sentence rule in a count over
-  // the cells a move flips, and in a value set by one move and used by the next.
-  if (!goal) return out;
+  return out;
+}
+
+/**
+ * Day 49: progress toward the won position, the number of cells as they are there. For each family: the
+ * member whose move adds the most of it (which may point at a move), and how many it adds; and the same
+ * for that member followed by each single move (a dial set, then "go"). Two red-team games hid a
+ * one-sentence rule in a count over the cells a move flips, and in a value set by one move and used by
+ * the next.
+ */
+function progressFeatures(g: CheapGraph, sample: number[], raw: number[][], goal: number[]): { which: Feature[]; amount: Feature[] } {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs!;
+  const which: Feature[] = [], amount: Feature[] = [];
   const right = new Int32Array(g.count).fill(-1);
   const rightOf = (st: number) => { let r = right[st]; if (r < 0) { const y = vecs[st]!; r = 0; for (let k = 0; k < L; k++) if (y[k] === goal[k]) r++; right[st] = r; } return r; };
-  const singles = order.filter((m) => !/\d/.test(g.moves[m])).slice(0, 4);
-  for (const [key, members] of groups) {
-    if (members.length < 3) continue;
+  const families = moveFamilies(g);
+  const singles = naturalOrder(g.moves).filter((m) => !/\d/.test(g.moves[m])).slice(0, 4);
+  let budget = AHEAD_BUDGET;
+  for (const { key, members, rank } of families) {
     for (const then of [-1, ...singles]) {
       budget -= members.length * sample.length * (then < 0 ? 1 : 2);
-      if (budget < 0) return out;
+      if (budget < 0) return { which, amount };
       const arg = new Map<number[], number>(), gain = new Map<number[], number>();
       sample.forEach((st, i) => {
         if ((i & 1023) === 0) pulse();
@@ -614,12 +634,12 @@ function lookaheadFeatures(g: CheapGraph, sample: number[], raw: number[][], goa
         arg.set(raw[i], bestR);
         gain.set(raw[i], bestD === -Infinity ? 0 : bestD);
       });
-      const how = then < 0 ? `${key}` : `${key} then ${g.moves[then]}`;
-      out.push({ text: `(the ${how} that puts the most cells as they are when won)`, at: (x) => arg.get(x) ?? -1 });
-      out.push({ text: `(how many cells the best ${how} puts as they are when won)`, at: (x) => gain.get(x) ?? 0 });
+      const how = then < 0 ? key : `${key} then ${g.moves[then]}`;
+      which.push({ text: `(the ${how} that puts the most cells as they are when won)`, at: (x) => arg.get(x) ?? -1 });
+      amount.push({ text: `(how many cells the best ${how} puts as they are when won)`, at: (x) => gain.get(x) ?? 0 });
     }
   }
-  return out;
+  return { which, amount };
 }
 
 /** Move indices sorted by name, a number at the end of a name compared as a number. */
