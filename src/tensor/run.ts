@@ -46,7 +46,7 @@ export interface Compiled {
   ops: number;
 }
 
-function sizeOf(d: DimRef, dims: Record<string, number>): number {
+export function sizeOf(d: DimRef, dims: Record<string, number>): number {
   return 'size' in d ? d.size : dims[d.name];
 }
 

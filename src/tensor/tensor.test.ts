@@ -134,3 +134,20 @@ describe.skipIf(!hasNumpy)('ML judge on NumPy answers', () => {
     expect(v.clauses.map((c) => [c.kind, c.pass])).toEqual([['matches', true], ['stable', false]]);
   }, 60_000);
 });
+
+describe('tensor programs compile to GLSL (day 39)', () => {
+  it('one fragment shader per tensor, sampling what it reads', async () => {
+    const { compileTensorGLSL } = await import('./glsl');
+    const { ML_TASKS } = await import('./tasks');
+    for (const task of ML_TASKS) {
+      const g = compileTensorGLSL(task.gfl, task.dims);
+      expect(g.passes.length).toBeGreaterThan(0);
+      for (const p of g.passes) {
+        expect(p.fragment).toMatch(/^#version 300 es/);
+        expect(p.width * p.height).toBeGreaterThanOrEqual(p.size);
+        p.reads.forEach((_, k) => expect(p.fragment).toContain(`uniform sampler2D u${k};`));
+        expect(p.fragment).not.toMatch(/undefined|NaN/);
+      }
+    }
+  });
+});

@@ -284,6 +284,25 @@ Lines count the GFL dims and inputs we gave, and the NumPy signature.
    clause is the ML version of a physical clause: it encodes knowledge about
    float32 that an example never shows.
 
+## 7. On the GPU
+
+Since 2026-12-30 a tensor program also compiles to GLSL (`src/tensor/glsl.ts`). It is the shape GFL already compiles, turned sideways: each tensor is one render pass whose pixels are the tensor's elements, flattened row by row into a float texture (at most 4096 texels wide); every array it reads is a texture it fetches texels from; a reduction is a loop with fixed bounds in the interpreter's order; and an `if` evaluates only the branch taken. A read outside an array, which the interpreter stops on, reads 0 on the GPU, so programs are checked by the interpreter or the judge first.
+
+CI runs every task's reference answer on the GPU (headless Chrome, SwiftShader's WebGL 2) at the task's own sizes, on the example's inputs and on fresh ones, and compares each output element with the interpreter at the judge's tolerance (1e-4 absolute plus 1e-4 relative):
+
+| task | largest error, as a share of the tolerance | elements with the same bits (two input sets) |
+|---|---|---|
+| matmul | 0.000 | 192 of 192 |
+| linear-relu | 0.000 | 192 of 192 |
+| softmax | 0.000 | 123 of 384 |
+| layernorm | 0.002 | 188 of 256 |
+| attention | 0.001 | 139 of 256 |
+| mlp | 0.002 | 119 of 256 |
+| block | 0.004 | 73 of 256 |
+| tiny-lm | 0.014 | 90 of 384 |
+
+Programs made of sums, products and comparisons agree to the bit, because the loops run in the interpreter's order: matmul and linear-relu match on every element. What differs is how the GPU rounds `exp`, `tanh`, `sqrt`, `log` and division, and the difference grows with how many of them a program chains (tiny-lm chains the most), staying far inside the tolerance. So one GFL tensor program now runs on three back ends, the interpreter, StreetVM's workers and the GPU, and the same judge checks all of them.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
@@ -305,10 +324,9 @@ Lines count the GFL dims and inputs we gave, and the NumPy signature.
 
 ## Next
 
-1. Compile tensor fields to GLSL: each tensor is a render pass into a float
-   texture, exactly the shape GFL already compiles. Then the same program runs
-   on the GPU, and the judge checks it against the interpreter bit by bit (or
-   within float tolerance, since GPU float rounding differs).
+1. ~~Compile tensor fields to GLSL: each tensor is a render pass into a float
+   texture, exactly the shape GFL already compiles.~~ Done: section 7. Next for
+   it: a `gpu` clause in the judge, so an answer can be graded on the GPU too.
 2. Tasks where the conventional stack needs more parts: distributed,
    fault-tolerant and batched versions of the same kernels, graded on the
    same clauses, to measure what "simpler" saves.
