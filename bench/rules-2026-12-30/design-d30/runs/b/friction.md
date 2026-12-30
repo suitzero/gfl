@@ -1,0 +1,9 @@
+- The 80-token cap dominated design: a speed-limit guard (~13 tokens) didn't fit, so the bounded-velocity version (scored 6.4-6.6 at 87-100 tokens) had to become a wrap-around velocity register instead.
+- No way to declare a signed modular range: (state u 0 :mod 5) is 0..4, so velocity needs an offset (u 2, x (+ x u -2)), and the learner sees 0..4 rather than -2..2.
+- Negative loop bounds give move names like m-10 and m0-1, which read badly; no way to name a family member nicely except :each rows, which cost far more tokens.
+- A move that swaps p1 with p<p1> errors with "sets 'p1' twice" when p1 = 1 even under a guard; a self-swap should just be a no-op.
+- No user-defined functions/macros, so a repeated pattern like (abs (+ u a)) for each axis must be spelled out every time.
+- No :mod with a different modulus per name in one (state ...) form, so x,y and u,v need two forms (extra tokens).
+- The score varies a lot between splits (5.70 vs 6.49 for the same game) and sizes (5.5-6.4 for neighbouring torus sizes), so comparing drafts needs --seeds 5 and that's slow.
+- Wanted a sweep that reports the depth score directly (sweep only does reachable/shortest/laws), so I had to loop over sizes by rewriting files with sed.
+- No way to see which positions the shallow tree gets wrong, to tell which concept it is missing.

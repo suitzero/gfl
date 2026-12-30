@@ -1,0 +1,3 @@
+Carousel: eight numbered horses on a turning ring; turn the ring one seat (r), swap the two horses at the gate (s), or swap the gate horse with the one directly across (t), until horse k sits in seat k.
+A skilled player has to know how to bring a given horse to the gate cheaply, when the across-swap (t) saves half a turn versus walking a horse round with s and r, how to place a horse without disturbing ones already seated (commutator-like s/r and t/r sequences), and which finishing patterns close the last few horses, since the right move depends on where several horses are at once.
+Score: 6.570 (skill depth 5.64 / 6.57 / 6.69 over three splits; 40320 positions, 12 moves to win from the start, 76 tokens).

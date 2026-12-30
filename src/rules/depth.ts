@@ -103,7 +103,7 @@ export function ruleFeatures(g: RuleGame, cap = 300): { text: string; at: (x: nu
 }
 
 /** Whether `depth` runs the learners (day 20: 3 of 4 design runs asked to skip them while scanning variants). */
-export const depthSettings = { learn: true, seeds: 3 };
+export const depthSettings = { learn: true, seeds: 5 };
 
 function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   const { moves, edges, won, count } = gr;
@@ -230,7 +230,7 @@ function exploreGFL(source: string, limit: number, provided: Provided, progress?
   const won: number[] = [];
   let tooBig = false;
   for (let i = 0; i < states.length && !tooBig; i++) {
-    if ((i & 1023) === 0) pulse();
+    if ((i & 63) === 0) pulse();
     if (progress && i && i % 50_000 === 0) progress(`searched ${i} positions, ${states.length} found`);
     const w = valueOf(g, states[i], 'won') !== 0;
     won.push(w ? 1 : 0);

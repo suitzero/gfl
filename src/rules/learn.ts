@@ -315,11 +315,11 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   const M = g.moves.length, n = g.count;
   // distance to a win, over reversed edges
   const preds: number[][] = Array.from({ length: n }, () => []);
-  for (let s = 0; s < n; s++) for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0) preds[t].push(s); }
+  for (let s = 0; s < n; s++) { if ((s & 255) === 0) pulse(); for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0) preds[t].push(s); } }
   const toGo = new Int32Array(n).fill(-1);
   const q: number[] = [];
   for (let s = 0; s < n; s++) if (g.won[s]) { toGo[s] = 0; q.push(s); }
-  for (let h = 0; h < q.length; h++) for (const s of preds[q[h]]) if (toGo[s] < 0) { toGo[s] = toGo[q[h]] + 1; q.push(s); }
+  for (let h = 0; h < q.length; h++) { if ((h & 1023) === 0) pulse(); for (const s of preds[q[h]]) if (toGo[s] < 0) { toGo[s] = toGo[q[h]] + 1; q.push(s); } }
   let pool: number[] = [];
   for (let s = 0; s < n; s++) if (toGo[s] > 0) pool.push(s);
   const rand = mulberry(seed);
