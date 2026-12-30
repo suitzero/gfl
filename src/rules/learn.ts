@@ -44,7 +44,7 @@ export interface Learnt {
   /** Questions in the learnt tree (its inner nodes): how long the rule is. */
   splits: number;
   /** For the skill learner: the same tree cut at each depth of LADDER, with its gain and questions. */
-  ladder?: { depth: number; gain: number; splits: number }[];
+  ladder?: { depth: number; gain: number; splits: number; wrong?: Wrong[] }[];
 }
 
 /** The tree with every node at `depth` levels below the root replaced by its leaf. */
@@ -393,7 +393,18 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
     : depth === 0 ? '...' : `(if (< ${feats[n.f].text} ${n.t}) ${say(n.lo, depth - 1)} ${say(n.hi, depth - 1)})`);
   const splits = (n: Node): number => ('leaf' in n || 'ptr' in n ? 0 : 1 + splits(n.lo) + splits(n.hi));
   const gainOf = (t: Node) => { const r = test.filter((i) => best[i].includes(predict(t, X[i]))).length / test.length; return fixedRight >= 1 ? 0 : Math.max(0, (r - fixedRight) / (1 - fixedRight)); };
-  const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t) }; }) : undefined;
+  // Day 33: a few tested positions each cut plays wrongly, so a designer can see what it is missing
+  const wrongOf = (t: Node): Wrong[] => {
+    const out: Wrong[] = [];
+    for (const i of test) {
+      const c = predict(t, X[i]);
+      if (best[i].includes(c)) continue;
+      out.push({ values: raw[i], chose: c >= 0 && c < M ? g.moves[order[c]] : '(no move)', best: best[i].map((m) => g.moves[order[m]]) });
+      if (out.length >= WRONG_KEEP) break;
+    }
+    return out;
+  };
+  const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t), wrong: wrongOf(t) }; }) : undefined;
   return { positions: sample.length, features, rule: say(tree, learnSettings.ruleDepth), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
 }
 
@@ -402,6 +413,10 @@ function naturalOrder(names: readonly string[]): number[] {
   const key = names.map((n) => { const m = /^(.*?)(-?\d+)$/.exec(n); return m ? { p: m[1], v: Number(m[2]) } : { p: n, v: -Infinity }; });
   return names.map((_, i) => i).sort((i, j) => (key[i].p < key[j].p ? -1 : key[i].p > key[j].p ? 1 : key[i].v - key[j].v || i - j));
 }
+
+/** A tested position a rule plays wrongly: its values, the move the rule chose, and the best moves. */
+export interface Wrong { values: number[]; chose: string; best: string[] }
+const WRONG_KEEP = 20;
 
 /** Tree depths of the skill ladder. */
 const LADDER = [0, 1, 2, 3, 4, 6, 8];
@@ -413,6 +428,8 @@ export interface Skill {
   questions: number;
   /** log2(1 + questions), or 0 when nothing much is learnable (best gain below MIN_GAIN). */
   bits: number;
+  /** Up to WRONG_KEEP tested positions that rule plays wrongly (day 33). */
+  wrong?: Wrong[];
 }
 const MIN_GAIN = 0.05;
 
@@ -428,11 +445,12 @@ export function skillLadder(g: CheapGraph, seed = 1): Skill | null {
   // One tree, grown to full depth and cut at each depth of the ladder.
   const l = learnability(g, seed, 'skill');
   if (!l) return null;
-  const steps = l.ladder!;
+  const full = l.ladder!;
+  const steps = full.map(({ depth, gain, splits }) => ({ depth, gain, splits }));
   const top = Math.max(...steps.map((x) => x.gain));
-  if (top < MIN_GAIN) return { steps, questions: 0, bits: 0 };
-  const enough = steps.find((x) => x.gain >= 0.9 * top)!;
-  return { steps, questions: enough.splits, bits: Math.log2(1 + enough.splits) };
+  if (top < MIN_GAIN) return { steps, questions: 0, bits: 0, wrong: full[0].wrong };
+  const k = steps.findIndex((x) => x.gain >= 0.9 * top);
+  return { steps, questions: steps[k].splits, bits: Math.log2(1 + steps[k].splits), wrong: full[k].wrong };
 }
 
 /** log2 of the cheap players' ratio, times the gain: depth that experience can climb. */

@@ -104,3 +104,17 @@ describe('move order and pointer slope (day 26)', () => {
     expect(depthGFL(src).skill!.bits).toBe(0);
   }, 60_000);
 });
+
+describe('positions a rule plays wrongly (day 33)', () => {
+  it('lists tested positions whose chosen move is not a best move', async () => {
+    const { depthGFL } = await import('./depth');
+    const d = depthGFL(`(game ring
+  (state p<k> (- 7 k) :for k 1 6)
+  (move r (for k 1 6 p<k> p<k%6+1>))
+  (move s p1 p2 p2 p1)
+  (won (all (= p<k> k) :for k 1 6)))`);
+    const w = d.skill!.wrong!;
+    expect(w.length).toBeGreaterThan(0);
+    for (const x of w) { expect(x.values).toHaveLength(6); expect(x.best).not.toContain(x.chose); }
+  }, 60_000);
+});
