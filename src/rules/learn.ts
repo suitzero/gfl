@@ -240,6 +240,10 @@ export function indexFeatures(L: number, goal?: number[]): Feature[] {
     { text: `(min k :for k 1 ${L} :where (!= p<k> 0) :else ${L + 1})`, at: first((x, k) => x[k] !== 0) },
     { text: `(max k :for k 1 ${L} :where (!= p<k> 0) :else 0)`, at: last((x, k) => x[k] !== 0) },
   ];
+  // Day 23: the cell holding the largest or smallest value (a red-team game's whole strategy was "hit a tallest tower").
+  const argBy = (better: (a: number, b: number) => boolean) => (x: number[]) => { let k = 0; for (let j = 1; j < L; j++) if (better(x[j], x[k])) k = j; return k + 1; };
+  out.push({ text: `(min k :for k 1 ${L} :where (= p<k> (max p<j> :for j 1 ${L})))`, at: argBy((a, b) => a > b) });
+  out.push({ text: `(min k :for k 1 ${L} :where (= p<k> (min p<j> :for j 1 ${L})))`, at: argBy((a, b) => a < b) });
   if (goal && goal.length === L) {
     const gs = `[${goal.join(' ')}]`;
     out.push({ text: `(min k :for k 1 ${L} :where (!= p<k> (at (- k 1) ${gs})) :else ${L + 1})`, at: first((x, k) => x[k] !== goal[k]) });
@@ -271,7 +275,16 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   for (let s = 0; s < n && !goalVec; s++) if (g.won[s]) goalVec = vecs[s]!;
   const feats = features === 'gfl' ? gflFeatures(raw) : features === 'gfl2' || features === 'own' || features === 'skill' ? gflFeatures(raw, goalVec, 2) : rawFeatures(raw[0].length);
   const ptr: number[] = [];
-  if (features === 'skill') { const idxF = indexFeatures(raw[0].length, goalVec); ptr.push(...idxF.map((_, k) => feats.length + k)); feats.push(...idxF); }
+  if (features === 'skill') {
+    const idxF = indexFeatures(raw[0].length, goalVec);
+    ptr.push(...idxF.map((_, k) => feats.length + k));
+    feats.push(...idxF);
+    // Day 23: whatever the rules say, the learner may say too: every expression in the game's lets,
+    // guards and moves. Those that take whole values within reach of a move number may also point.
+    const rules = (g.extra ?? []).filter((f) => { try { return raw.slice(0, 200).every((x) => Number.isFinite(f.at(x))); } catch { return false; } });
+    const pointable = rules.filter((f) => raw.slice(0, 200).every((x) => { const v = f.at(x); return Number.isInteger(v) && v >= -M && v <= 2 * M; }));
+    for (const f of rules) { if (pointable.includes(f) && ptr.length < 48) ptr.push(feats.length); feats.push(f); }
+  }
   const X = raw.map((x) => feats.map((f) => f.at(x)));
   const best = sample.map((s) => { const out: number[] = []; for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0 && toGo[t] === toGo[s] - 1) out.push(m); } return out; });
   const half = Math.floor(sample.length / 2);

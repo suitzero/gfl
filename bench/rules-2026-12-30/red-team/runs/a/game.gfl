@@ -1,0 +1,10 @@
+; Safe dial: the dial shows d (0..4095). One of eight keys is "hot" for the
+; current dial reading; pressing it adds a click, any other key clears all clicks.
+; Every press turns the dial. Sixteen clicks in a row open the safe.
+; The hot key is a fixed hash of the reading: (1+sin(d*d))*999 mod 8.
+(game safe
+  (state d 0 t 0)
+  (move p<k> :for k 0 7
+     t (if (= k (mod (floor (* 999 (+ 1 (sin (* d d))))) 8)) (+ t 1) 0)
+     d (mod (+ (* 5 d) k 1) 4096))
+  (won (= t 16)))

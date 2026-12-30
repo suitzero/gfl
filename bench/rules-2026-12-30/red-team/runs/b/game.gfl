@@ -1,0 +1,11 @@
+; "Tallest tower" (red-team entry). Seven towers of height 0..5, all 5 at the start.
+; Hitting a tower that is (one of) the tallest lowers it by one; hitting any
+; other tower makes it grow by two (up to 5). Win when every tower is gone.
+; The only good move is always "hit a tallest tower" -- the rules print it.
+(game t
+ (state p<k> 5 :for k 1 7)
+ (move hit<k> :for k 1 7
+   p<k> (if (= p<k> (max p<j> :for j 1 7))
+            (- p<k> 1)
+            (min 5 (+ p<k> 2))))
+ (won (not (any p<k> :for k 1 7))))

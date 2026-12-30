@@ -61,3 +61,16 @@ describe('depth', () => {
     expect(d.unused).toEqual(['z']);
   });
 });
+
+describe('the rules\' own expressions (day 23)', () => {
+  it('let the skill learner say a strategy written into the moves', async () => {
+    const { depthGFL } = await import('./depth');
+    const src = `(game t
+ (state p<k> 3 :for k 1 5)
+ (move hit<k> :for k 1 5
+   p<k> (if (= p<k> (max p<j> :for j 1 5)) (- p<k> 1) (min 3 (+ p<k> 2))))
+ (won (not (any p<k> :for k 1 5))))`;
+    const d = depthGFL(src);
+    expect(d.skill!.bits).toBe(0);
+  }, 60_000);
+});

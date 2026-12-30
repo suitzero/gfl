@@ -23,7 +23,11 @@
  */
 import { mulberry } from './judge';
 
-export interface CheapGraph { moves: string[]; edges: Int32Array; won: Uint8Array; count: number; vecs?: (number[] | null)[] }
+export interface CheapGraph {
+  moves: string[]; edges: Int32Array; won: Uint8Array; count: number; vecs?: (number[] | null)[];
+  /** Day 23: the expressions in the game's own rules, as features of a position (GFL games only). */
+  extra?: { text: string; at: (x: number[]) => number }[];
+}
 export interface Cheap {
   /** Positions after merging the ones no player can tell apart (unreachable-to-win positions included). */
   merged: number;

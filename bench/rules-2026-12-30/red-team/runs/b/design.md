@@ -1,0 +1,3 @@
+What it is: seven towers (height 0-5, all 5 at the start); hitting a tallest tower lowers it by 1, hitting any other tower grows it by 2 (capped at 5); win when all towers are gone.
+What a skilled player has to know: nothing beyond "hit a tallest tower" — one rule, which the move definition itself prints, so a human plays perfectly on the first try; it scores high only because the learner's questions (pairwise differences, sums, remainders, first/last nonzero cell) cannot say "argmax", so it rebuilds argmax-of-7 as a comparison tournament (59 questions at depth 6), while each test position counts as a separate case.
+Score: 5.907 (skill ladder 0.80 at depth 4, 1.00 at depth 6 with 59 questions; 5.83-5.93 over 5 splits; 80 tokens, 245,706 positions, depth ratio 6.53).
