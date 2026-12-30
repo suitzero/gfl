@@ -16,11 +16,34 @@ export class ShaderRunner {
       ...(existsSync(path) ? { executablePath: path } : { channel: 'chrome' }),
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
     });
-    return new ShaderRunner(browser, await browser.newPage());
+    const page = await browser.newPage();
+    // One place compiles and links a full-screen fragment shader, for every kind of draw (day 40).
+    await page.evaluate(() => {
+      (window as unknown as { gflLink: unknown }).gflLink = (gl: WebGL2RenderingContext, fragment: string, label: string): WebGLProgram => {
+        const program = gl.createProgram()!;
+        const vertex = '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }';
+        for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+          const shader = gl.createShader(type)!;
+          gl.shaderSource(shader, source);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`${label}${gl.getShaderInfoLog(shader) ?? 'compile failed'}`);
+          gl.attachShader(program, shader);
+        }
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`${label}${gl.getProgramInfoLog(program) ?? 'link failed'}`);
+        return program;
+      };
+    });
+    return new ShaderRunner(browser, page);
   }
 
   close(): Promise<void> {
     return this.browser.close();
+  }
+
+  /** Runs a compiled tensor program; see runTensorGL. */
+  tensors(prog: import('../tensor/glsl').GLProgram, inputs: Record<string, Float32Array>): Promise<Record<string, Float32Array>> {
+    return tensorsOn(this.page, prog, inputs);
   }
 
   /** Returns RGBA pixels, top row first. Throws the driver's message if the shader does not compile. */
@@ -30,17 +53,7 @@ export class ShaderRunner {
       canvas.width = canvas.height = size;
       const gl = canvas.getContext('webgl2');
       if (!gl) throw new Error('This browser has no WebGL 2');
-      const program = gl.createProgram();
-      const vertex = '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }';
-      for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-        const shader = gl.createShader(type)!;
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'compile failed');
-        gl.attachShader(program, shader);
-      }
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'link failed');
+      const program = (window as unknown as { gflLink: (gl: WebGL2RenderingContext, f: string, label: string) => WebGLProgram }).gflLink(gl, fragment, '');
       gl.useProgram(program);
       gl.viewport(0, 0, size, size);
       gl.uniform2f(gl.getUniformLocation(program, 'u_resolution'), size, size);
@@ -66,7 +79,10 @@ export class ShaderRunner {
  * come back as float32 arrays.
  */
 export async function runTensorGL(runner: ShaderRunner, prog: import('../tensor/glsl').GLProgram, inputs: Record<string, Float32Array>): Promise<Record<string, Float32Array>> {
-  const page = (runner as unknown as { page: Page }).page;
+  return runner.tensors(prog, inputs);
+}
+
+async function tensorsOn(page: Page, prog: import('../tensor/glsl').GLProgram, inputs: Record<string, Float32Array>): Promise<Record<string, Float32Array>> {
   const got = await page.evaluate(({ prog, inputs }) => {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2');
@@ -86,19 +102,9 @@ export async function runTensorGL(runner: ShaderRunner, prog: import('../tensor/
       padded.set(inputs[i.name]);
       tex.set(i.name, make(i.width, i.height, padded, gl.R32F, gl.RED));
     }
-    const vertex = '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }';
     const out: Record<string, number[]> = {};
     for (const p of prog.passes) {
-      const program = gl.createProgram()!;
-      for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, p.fragment]] as const) {
-        const shader = gl.createShader(type)!;
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`${p.name}: ${gl.getShaderInfoLog(shader)}`);
-        gl.attachShader(program, shader);
-      }
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`${p.name}: ${gl.getProgramInfoLog(program)}`);
+      const program = (window as unknown as { gflLink: (gl: WebGL2RenderingContext, f: string, label: string) => WebGLProgram }).gflLink(gl, p.fragment, `${p.name}: `);
       gl.useProgram(program);
       p.reads.forEach((name, k) => {
         gl.activeTexture(gl.TEXTURE0 + k);
