@@ -39,20 +39,44 @@ jobs:
           node dist-cli/gfl.js render examples/carousel.gfl --size 256 --out ci-render/carousel.png
           node dist-cli/gfl.js render examples/windmill.gfl --frames 32 --out ci-render/windmill/frame.png
 
-      - name: The judges still catch wrong answers
-        # day 38: a change to the language or a judge that lets a wrong edit or answer through fails the build
-        run: |
-          node dist-cli/gfl.js judge adversary --check
-          node dist-cli/gfl.js judge agree bench/edit-2026-12-23 --check
-          node dist-cli/gfl.js ml adversary --check --stacks gfl --gpu
-
-      - name: Generate a small dataset with worker threads
-        run: |
-          node dist-cli/gfl.js gen --n 2000 --shard-size 250 --out ci-data
-          cat ci-data/stats.json
-
       - uses: actions/upload-artifact@v4
         with:
           name: render
           path: ci-render/
           if-no-files-found: error
+
+  # Day 48: the judge checks run beside the tests instead of after them, and side by side with each other
+  judges:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Build the CLI
+        run: npm run build:cli
+
+      - name: The judges still catch wrong answers
+        # day 38: a change to the language or a judge that lets a wrong edit or answer through fails the build
+        run: |
+          node dist-cli/gfl.js judge adversary --check > adversary.log 2>&1 & a=$!
+          node dist-cli/gfl.js judge agree bench/edit-2026-12-23 --check > agree.log 2>&1 & b=$!
+          node dist-cli/gfl.js ml adversary --check --stacks gfl --gpu > ml.log 2>&1 & c=$!
+          ok=0
+          wait $a || ok=1
+          wait $b || ok=1
+          wait $c || ok=1
+          for f in adversary.log agree.log ml.log; do echo "== $f"; cat $f; done
+          exit $ok
+
+      - name: Generate a small dataset with worker threads
+        run: |
+          node dist-cli/gfl.js gen --n 2000 --shard-size 250 --out ci-data
+          cat ci-data/stats.json
