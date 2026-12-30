@@ -290,15 +290,18 @@ Since 2026-12-30 a tensor program also compiles to GLSL (`src/tensor/glsl.ts`). 
 
 CI runs every task's reference answer on the GPU (headless Chrome, SwiftShader's WebGL 2) at the task's own sizes, on the example's inputs and on fresh ones, and compares each output element with the interpreter at the judge's tolerance (1e-4 absolute plus 1e-4 relative):
 
-| task | largest error, as a share of the tolerance |
-|---|---|
-| matmul, linear-relu, softmax | 0.000 |
-| attention, layernorm | 0.001 to 0.002 |
-| mlp | 0.002 |
-| block | 0.004 |
-| tiny-lm | 0.014 |
+| task | largest error, as a share of the tolerance | elements with the same bits (two input sets) |
+|---|---|---|
+| matmul | 0.000 | 192 of 192 |
+| linear-relu | 0.000 | 192 of 192 |
+| softmax | 0.000 | 123 of 384 |
+| layernorm | 0.002 | 188 of 256 |
+| attention | 0.001 | 139 of 256 |
+| mlp | 0.002 | 119 of 256 |
+| block | 0.004 | 73 of 256 |
+| tiny-lm | 0.014 | 90 of 384 |
 
-Sums agree to the bit, because they run in the same order; what differs is how the GPU rounds `exp`, `tanh`, `sqrt` and `pow`, and that difference grows only with how many of them a program chains (tiny-lm chains the most). So one GFL tensor program now runs on three back ends, the interpreter, StreetVM's workers and the GPU, and the same judge checks all of them.
+Programs made of sums, products and comparisons agree to the bit, because the loops run in the interpreter's order: matmul and linear-relu match on every element. What differs is how the GPU rounds `exp`, `tanh`, `sqrt`, `log` and division, and the difference grows with how many of them a program chains (tiny-lm chains the most), staying far inside the tolerance. So one GFL tensor program now runs on three back ends, the interpreter, StreetVM's workers and the GPU, and the same judge checks all of them.
 
 ## Limitations
 
