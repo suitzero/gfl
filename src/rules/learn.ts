@@ -30,7 +30,7 @@ export interface Learnt {
   /** Positions studied and tested (half each). */
   positions: number;
   /** Which learner: raw numbers (day 12) or short GFL expressions (day 13). */
-  features: 'raw' | 'gfl' | 'gfl2' | 'own';
+  features: 'raw' | 'gfl' | 'gfl2' | 'own' | 'skill';
   /** The learnt tree's first questions, as GFL text, most important first. */
   rule: string;
   /** Share of tested positions where the tree's move is a best move. */
@@ -38,9 +38,17 @@ export interface Learnt {
   /** The same for the best single move, chosen on the studied half. */
   fixed: number;
   gain: number;
+  /** Questions in the learnt tree (its inner nodes): how long the rule is. */
+  splits: number;
+  /** For the skill learner: the same tree cut at each depth of LADDER, with its gain and questions. */
+  ladder?: { depth: number; gain: number; splits: number }[];
 }
 
-type Node = { leaf: number } | { f: number; t: number; lo: Node; hi: Node };
+/** The tree with every node at `depth` levels below the root replaced by its leaf. */
+const cut = (n: Node, depth: number): Node => ('leaf' in n || 'ptr' in n ? n : depth === 0 ? n.alt : { ...n, lo: cut(n.lo, depth - 1), hi: cut(n.hi, depth - 1) });
+
+/** A leaf names one move, or (day 21) points at one: move number a * feature + b, as in "press the button of the first wrong lamp". */
+type Node = { leaf: number } | { ptr: { f: number; a: number; b: number } } | { f: number; t: number; lo: Node; hi: Node; alt: Node };
 
 /**
  * Day 14: whole-board features, one reduction over a family of one-operator expressions: how far the
@@ -106,14 +114,34 @@ export function gflFeatures(vecs: number[][], goal?: number[], level: 1 | 2 = 1)
   return out;
 }
 
-function grow(X: number[][], best: number[][], idx: number[], M: number, depth: number): Node {
+/** The pointer leaf over features `ptr` that is right most often here, with how often. */
+function bestPointer(X: number[][], best: number[][], idx: number[], ptr: readonly number[]): { node: Node; right: number } | null {
+  let out: { node: Node; right: number } | null = null;
+  for (const f of ptr) for (const a of [1, 2]) {
+    // b = the most common (move - a * feature) among best moves
+    const count = new Map<number, number>();
+    for (const i of idx) { const v = a * X[i][f]; for (const m of best[i]) count.set(m - v, (count.get(m - v) ?? 0) + 1); }
+    // For one position, different best moves give different b, so count[b] is exactly how many
+    // positions the pointer gets right (day 21: recounting every b took minutes with 360 moves).
+    for (const [b, right] of count) if (!out || right > out.right) out = { node: { ptr: { f, a, b } }, right };
+  }
+  return out;
+}
+
+function grow(X: number[][], best: number[][], idx: number[], M: number, depth: number, ptr: readonly number[] = []): Node {
   // X holds feature values, one row per position.
-  // Leaf choice: the move that is best for the most positions here.
+  // Leaf choice: the move that is best for the most positions here, or a pointer leaf if one does better.
   const votes = new Array(M).fill(0);
   for (const i of idx) for (const m of best[i]) votes[m]++;
-  const leaf = votes.indexOf(Math.max(...votes));
-  const right = votes[leaf];
-  if (depth === 0 || idx.length < 2 * MIN_LEAF || right === idx.length) return { leaf };
+  const major = votes.indexOf(Math.max(...votes));
+  let leafNode: Node = { leaf: major };
+  let right = votes[major];
+  if (ptr.length && right < idx.length) {
+    const p = bestPointer(X, best, idx, ptr);
+    if (p && p.right > right) { leafNode = p.node; right = p.right; }
+  }
+  if (depth === 0 || idx.length < 2 * MIN_LEAF || right === idx.length) return leafNode;
+  const majorRight = votes[major];
   let bestSplit: { f: number; t: number; score: number } | null = null;
   const F = X[idx[0]].length;
   for (let f = 0; f < F; f++) {
@@ -149,17 +177,25 @@ function grow(X: number[][], best: number[][], idx: number[], M: number, depth: 
       if (!bestSplit || score > bestSplit.score) bestSplit = { f, t: ts[k], score };
     }
   }
-  if (!bestSplit || bestSplit.score <= right) return { leaf };
+  // Splits are scored by majority leaves, so compare them with the majority leaf; a pointer leaf
+  // then has to beat the whole subtree grown below the split.
+  if (!bestSplit || bestSplit.score <= majorRight) return leafNode;
   const lo = idx.filter((i) => X[i][bestSplit!.f] < bestSplit!.t), hi = idx.filter((i) => X[i][bestSplit!.f] >= bestSplit!.t);
-  return { f: bestSplit.f, t: bestSplit.t, lo: grow(X, best, lo, M, depth - 1), hi: grow(X, best, hi, M, depth - 1) };
+  // alt: the leaf this node would be if the tree stopped here, for the skill ladder
+  const sub: Node = { f: bestSplit.f, t: bestSplit.t, lo: grow(X, best, lo, M, depth - 1, ptr), hi: grow(X, best, hi, M, depth - 1, ptr), alt: leafNode };
+  if (leafNode !== null && 'ptr' in leafNode) {
+    const subRight = idx.filter((i) => best[i].includes(predict(sub, X[i]))).length;
+    if (subRight <= right) return leafNode;
+  }
+  return sub;
 }
 
-const predict = (n: Node, x: number[]): number => ('leaf' in n ? n.leaf : predict(x[n.f] < n.t ? n.lo : n.hi, x));
+function predict(n: Node, x: number[]): number { return 'leaf' in n ? n.leaf : 'ptr' in n ? n.ptr.a * x[n.ptr.f] + n.ptr.b : predict(x[n.f] < n.t ? n.lo : n.hi, x); }
 
 /** Null when positions are not lists of numbers or too few can still win. */
 /** Features a tree splits on in its first `depth` levels, most important (nearest the root) first. */
 function usedFeatures(n: Node, depth: number, out: number[] = []): number[] {
-  if ('leaf' in n || depth === 0) return out;
+  if ('leaf' in n || 'ptr' in n || depth === 0) return out;
   if (!out.includes(n.f)) out.push(n.f);
   usedFeatures(n.lo, depth - 1, out);
   usedFeatures(n.hi, depth - 1, out);
@@ -190,7 +226,27 @@ function composeFeatures(feats: Feature[], used: number[]): Feature[] {
   return out;
 }
 
-export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 'gfl2' | 'own' = 'raw'): Learnt | null {
+/**
+ * Day 21: "the first cell where ..." as features, and as pointers to a move. Day 20's agents won
+ * with puzzles whose perfect rule is one sentence ("press the button of the leftmost wrong lamp");
+ * a decision tree needed eight levels to say it. With these, the sentence is one leaf.
+ */
+export function indexFeatures(L: number, goal?: number[]): Feature[] {
+  const first = (test: (x: number[], k: number) => boolean) => (x: number[]) => { for (let k = 0; k < L; k++) if (test(x, k)) return k + 1; return L + 1; };
+  const last = (test: (x: number[], k: number) => boolean) => (x: number[]) => { for (let k = L - 1; k >= 0; k--) if (test(x, k)) return k + 1; return 0; };
+  const out: Feature[] = [
+    { text: `(min k :for k 1 ${L} :where (!= p<k> 0) :else ${L + 1})`, at: first((x, k) => x[k] !== 0) },
+    { text: `(max k :for k 1 ${L} :where (!= p<k> 0) :else 0)`, at: last((x, k) => x[k] !== 0) },
+  ];
+  if (goal && goal.length === L) {
+    const gs = `[${goal.join(' ')}]`;
+    out.push({ text: `(min k :for k 1 ${L} :where (!= p<k> (at (- k 1) ${gs})) :else ${L + 1})`, at: first((x, k) => x[k] !== goal[k]) });
+    out.push({ text: `(max k :for k 1 ${L} :where (!= p<k> (at (- k 1) ${gs})) :else 0)`, at: last((x, k) => x[k] !== goal[k]) });
+  }
+  return out;
+}
+
+export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 'gfl2' | 'own' | 'skill' = 'raw', treeDepth = DEPTH): Learnt | null {
   const vecs = g.vecs;
   if (!vecs || vecs.some((v) => !v)) return null;
   const M = g.moves.length, n = g.count;
@@ -211,18 +267,20 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   if (raw.some((x) => x.length !== raw[0].length)) return null;
   let goalVec: number[] | undefined;
   for (let s = 0; s < n && !goalVec; s++) if (g.won[s]) goalVec = vecs[s]!;
-  const feats = features === 'gfl' ? gflFeatures(raw) : features === 'gfl2' || features === 'own' ? gflFeatures(raw, goalVec, 2) : rawFeatures(raw[0].length);
+  const feats = features === 'gfl' ? gflFeatures(raw) : features === 'gfl2' || features === 'own' || features === 'skill' ? gflFeatures(raw, goalVec, 2) : rawFeatures(raw[0].length);
+  const ptr: number[] = [];
+  if (features === 'skill') { const idxF = indexFeatures(raw[0].length, goalVec); ptr.push(...idxF.map((_, k) => feats.length + k)); feats.push(...idxF); }
   const X = raw.map((x) => feats.map((f) => f.at(x)));
   const best = sample.map((s) => { const out: number[] = []; for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0 && toGo[t] === toGo[s] - 1) out.push(m); } return out; });
   const half = Math.floor(sample.length / 2);
   const train = Array.from({ length: half }, (_, i) => i), test = Array.from({ length: sample.length - half }, (_, i) => half + i);
-  let tree = grow(X, best, train, M, DEPTH);
-  if (features === 'own') {
+  let tree = grow(X, best, train, M, treeDepth, ptr);
+  if (features === 'own' || features === 'skill') {
     // Up to two rounds of lets over lets: combine what the last tree leaned on. A round is kept only
     // if a tree grown on one part of the studied half does better on its other part with the new
     // lets than without, so extra lets cannot just add ways to fit noise; the tested half is untouched.
     const partA = train.filter((_, k) => k % 2 === 0), partB = train.filter((_, k) => k % 2 === 1);
-    const inner = () => { const t = grow(X, best, partA, M, DEPTH); return partB.filter((i) => best[i].includes(predict(t, X[i]))).length; };
+    const inner = () => { const t = grow(X, best, partA, M, treeDepth, ptr); return partB.filter((i) => best[i].includes(predict(t, X[i]))).length; };
     let score = inner();
     for (let round = 0; round < 2; round++) {
       const extra = composeFeatures(feats, usedFeatures(tree, 3));
@@ -237,7 +295,7 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
         break;
       }
       score = next;
-      tree = grow(X, best, train, M, DEPTH);
+      tree = grow(X, best, train, M, treeDepth, ptr);
     }
   }
   const votes = new Array(M).fill(0);
@@ -246,8 +304,45 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   const treeRight = test.filter((i) => best[i].includes(predict(tree, X[i]))).length / test.length;
   const fixedRight = test.filter((i) => best[i].includes(fixedMove)).length / test.length;
   const gain = fixedRight >= 1 ? 0 : Math.max(0, (treeRight - fixedRight) / (1 - fixedRight));
-  const say = (n: Node, depth: number): string => ('leaf' in n ? g.moves[n.leaf] : depth === 0 ? '...' : `(if (< ${feats[n.f].text} ${n.t}) ${say(n.lo, depth - 1)} ${say(n.hi, depth - 1)})`);
-  return { positions: sample.length, features, rule: say(tree, 2), tree: treeRight, fixed: fixedRight, gain };
+  const say = (n: Node, depth: number): string => ('leaf' in n ? g.moves[n.leaf]
+    : 'ptr' in n ? `(move number ${n.ptr.a === 1 ? '' : `${n.ptr.a} x `}${feats[n.ptr.f].text}${n.ptr.b ? ` ${n.ptr.b > 0 ? '+' : '-'} ${Math.abs(n.ptr.b)}` : ''})`
+    : depth === 0 ? '...' : `(if (< ${feats[n.f].text} ${n.t}) ${say(n.lo, depth - 1)} ${say(n.hi, depth - 1)})`);
+  const splits = (n: Node): number => ('leaf' in n || 'ptr' in n ? 0 : 1 + splits(n.lo) + splits(n.hi));
+  const gainOf = (t: Node) => { const r = test.filter((i) => best[i].includes(predict(t, X[i]))).length / test.length; return fixedRight >= 1 ? 0 : Math.max(0, (r - fixedRight) / (1 - fixedRight)); };
+  const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t) }; }) : undefined;
+  return { positions: sample.length, features, rule: say(tree, 2), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
+}
+
+/** Tree depths of the skill ladder. */
+export const LADDER = [0, 1, 2, 3, 4, 6, 8];
+
+export interface Skill {
+  /** Gain and questions of the tree allowed each depth in LADDER. */
+  steps: { depth: number; gain: number; splits: number }[];
+  /** Questions of the shortest rule on the ladder that reaches 90% of the best gain. */
+  questions: number;
+  /** log2(1 + questions), or 0 when nothing much is learnable (best gain below MIN_GAIN). */
+  bits: number;
+}
+export const MIN_GAIN = 0.05;
+
+/**
+ * Day 21: depth as the length of what a skilled player knows. The learner may point at a move by
+ * "the first cell where ..." (indexFeatures), so a one-sentence trick is a rule of 0 or 1
+ * questions. The ladder cuts the learnt tree at each depth; the skill is the shortest of them that gets 90%
+ * of the best gain, and the depth is its length in bits. Noise and corridors give 0 (nothing to
+ * learn beyond the best fixed move), tricks give 0 or 1, puzzles whose good play takes many
+ * distinctions give more.
+ */
+export function skillLadder(g: CheapGraph): Skill | null {
+  // One tree, grown to full depth and cut at each depth of the ladder.
+  const l = learnability(g, 1, 'skill');
+  if (!l) return null;
+  const steps = l.ladder!;
+  const top = Math.max(...steps.map((x) => x.gain));
+  if (top < MIN_GAIN) return { steps, questions: 0, bits: 0 };
+  const enough = steps.find((x) => x.gain >= 0.9 * top)!;
+  return { steps, questions: enough.splits, bits: Math.log2(1 + enough.splits) };
 }
 
 /** log2 of the cheap players' ratio, times the gain: depth that experience can climb. */

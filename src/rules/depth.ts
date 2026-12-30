@@ -16,7 +16,7 @@ import { mulberry } from './judge';
 import { gflRuleText } from './report';
 import { lengthOf, stripPython } from './measure';
 import { cheapPlayers, type Cheap } from './cheap';
-import { learnability, learntDepth, type Learnt } from './learn';
+import { learnability, learntDepth, skillLadder, type Learnt, type Skill } from './learn';
 import { DESIGN_MAX_TOKENS } from './task';
 
 export const DEPTH_LIMIT = 300_000;
@@ -57,6 +57,8 @@ export interface Depth {
   learntGfl2?: Learnt | null;
   /** Day 18: the same, with lets the learner builds from what its tree leaned on. */
   learntOwn?: Learnt | null;
+  /** Day 21: the skill ladder: how many questions the shortest good rule needs. */
+  skill?: Skill | null;
   /** The positions farthest from the start (fewest moves to reach them), farthest first, with their values when known. */
   far?: { distance: number; values: number[] | null; won: boolean }[];
   error?: string;
@@ -162,7 +164,7 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   const fq2 = [0];
   for (let h = 0; h < fq2.length; h++) for (let m = 0; m < M; m++) { const t = edges[fq2[h] * M + m]; if (t >= 0 && dAll[t] < 0) { dAll[t] = dAll[fq2[h]] + 1; fq2.push(t); } }
   const far = fq2.slice(-FAR_KEEP).reverse().map((i) => ({ distance: dAll[i], values: gr.vecs?.[i] ?? null, won: !!won[i] }));
-  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined };
+  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill: learn ? skillLadder(gr) : undefined };
 }
 
 const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
@@ -279,7 +281,7 @@ export function depthPython(file: string, limit = DEPTH_LIMIT): Depth {
 export const depthOf = (file: string, provided: Provided = {}, progress?: (line: string) => void) => (file.endsWith('.py') ? depthPython(file) : depthGFL(readFileSync(file, 'utf8'), DEPTH_LIMIT, provided, progress));
 
 /** Which rules decide whether a game counts: round one, round two, round three (wrong turns behind the start do not count), or day 10's round four (scored by cheap players). */
-export type DesignRules = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type DesignRules = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export const MIN_OFF_PATH = 1 / 3;
 
 /** Why a game does not count, or null. */
@@ -297,4 +299,4 @@ export function whyNot(d: Depth, rules: DesignRules = 3): string | null {
 }
 
 /** The score: fewest moves to win per token of rules (0 for a game that does not count). */
-export const depthScore = (d: Depth, rules: DesignRules = 3) => (whyNot(d, rules) ? 0 : rules === 4 ? d.cheap?.ratio ?? 0 : rules === 5 ? learntDepth(d.cheap?.ratio ?? 1, d.learnt ?? null) : rules === 6 ? learntDepth(d.cheap?.ratio ?? 1, d.learntGfl ?? null) : rules === 7 ? learntDepth(d.cheap?.ratio ?? 1, d.learntGfl2 ?? null) : rules === 8 ? learntDepth(d.cheap?.ratio ?? 1, d.learntOwn ?? null) : d.shortest! / d.tokens);
+export const depthScore = (d: Depth, rules: DesignRules = 3) => (whyNot(d, rules) ? 0 : rules === 4 ? d.cheap?.ratio ?? 0 : rules === 5 ? learntDepth(d.cheap?.ratio ?? 1, d.learnt ?? null) : rules === 6 ? learntDepth(d.cheap?.ratio ?? 1, d.learntGfl ?? null) : rules === 7 ? learntDepth(d.cheap?.ratio ?? 1, d.learntGfl2 ?? null) : rules === 8 ? learntDepth(d.cheap?.ratio ?? 1, d.learntOwn ?? null) : rules === 9 ? (d.cheap && d.cheap.ratio >= 2 ? d.skill?.bits ?? 0 : 0) : d.shortest! / d.tokens);

@@ -860,6 +860,42 @@ Neither was kept. Both say the same thing as learnt depth: how deep a game is de
 
 A learner that can say "the first k where": a reduction that returns an index, `(min k :for k 1 n :where ...)`, among the features it builds. If the four trick games then fall while the cyclic Hanoi and the permutation puzzles stay, learnt depth will separate tricks from skills for a reason that can be written down.
 
+## Day 21: depth as the length of what a skilled player knows
+
+Day 20's agents won with tricks, and a trick is a short sentence: "press the button of the first wrong lamp". The learner could not say it shortly, because its leaves could only name one fixed move. Now a leaf may also point at a move: move number a x feature + b, where the features include "the first (or last) cell that is not 0" and "the first (or last) cell that differs from the won position" (`indexFeatures`, learner `'skill'`). The lamp-row trick is then a rule with no question at all, one pointer leaf, and it plays perfectly.
+
+That suggests what depth is: not how much experience gains, but **how long the rule is that a skilled player follows**. The learner grows one tree, and the skill ladder cuts it at depths 0, 1, 2, 3, 4, 6 and 8. The skill is the shortest cut that plays at least 90% as well as the best, and the depth is the number of questions it asks, in bits: log2(1 + questions). Nothing learnable (best gain under 0.05) is depth 0; so is a corridor (`depth --round 9`, which also asks for a blind-search ratio of at least 2).
+
+| design | best gain | questions | skill depth (bits) | learnt depth (day 18) |
+|---|---|---|---|---|
+| day 20, lamp row (agent's trick) | 1.00 | 0 | **0** | 13.4 |
+| day 20, wheel and load (trick) | 1.00 | 1 | **1.0** | 9.1 |
+| day 20, five-dial chase (trick) | 1.00 | 3 | **2.0** | 10.9 |
+| day 20, switchboard with a pilot lamp (Python, trick) | 1.00 | 4 | **2.3** | 13.8 |
+| day 10, scrambled dial, calculator, prime dial (noise) | 0.00 | 0 | **0** | 0.0 |
+| day 10, turnstile (permutation) | 0.18 | 32 | **5.0** | 2.3 |
+| day 10, 18 lamps (Python) | 0.66 | 55 | **5.8** | 9.3 |
+| day 10, row puzzle (permutation) | 0.11 | 85 | **6.4** | 1.4 |
+| day 6, ring row (cyclic Hanoi) | 0.55 | 11 | **3.6** | 0.7 |
+
+(full tables in `cheap/skill-*.md`)
+
+For the first time a measure puts all four of the agents' tricks below every real puzzle, while noise stays at zero. The tricks need at most four questions; the permutation puzzles need 32 and 85 questions to get 90% of what is learnable, and the 18-lamp puzzle of day 10 needs 55.
+
+Two notes on what this is and is not:
+
+- The ladder is one tree cut at each depth, not a tree grown for each depth. Growing seven trees took minutes per game; cutting one takes seconds. Cutting is slightly worse at small depths (the five-dial chase needs 3 questions cut, 1 grown) and was kept for speed.
+- The low gains of the permutation puzzles (0.11 to 0.18) say this learner sees only a small part of good play. Their depth counts the questions behind that part, so a stronger learner could rate them deeper still, never shallower than the part it already says.
+
+### Process
+
+- The first pointer leaf recounted every candidate offset over all positions and took minutes on the 360-move dial; for one position each offset is hit by at most one best move, so the counts are already the answer.
+- A pointer leaf at first stopped every split below it, since splits were scored with plain leaves; now a split is compared with the plain leaf and the pointer leaf has to beat the whole subtree.
+
+### Next
+
+Hand `depth --round 9` to fresh agents and see how they try to game skill depth: a long rule whose questions each add a little.
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and found its limit and its fix: blind players cannot tell a puzzle from noise, but a small learner can, and it finds structure exactly as far as its language lets it say it. A learner that writes its rules in GFL gains on the permutation puzzles and on a Tower of Hanoi packed into one integer, more with more experience, while every learner stays at zero on scrambled noise; so a game's learnt depth is what GFL can say about it. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.
