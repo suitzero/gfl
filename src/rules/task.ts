@@ -206,7 +206,7 @@ The game counts only if:
 
 Measure your game with:
   node ${cli} rules depth ${file} --round 9
-It prints the positions, the fewest moves to win, what the cheap players looked at, each learner's gain and rule, the skill ladder (gain and questions at each depth), your rules' length in tokens, and the score. The positions are split into studied and tested halves at random; the ladder is repeated over five fixed splits, run side by side on worker threads, and the score is the middle value (--seeds N for another number). --rule-depth 8 prints the whole learnt rule. The learner names your state values p1, p2, ... in the order they are declared. A measurement takes seconds to a minute; add --no-learn to measure only the cheap players.
+It prints the positions, the fewest moves to win, what the cheap players looked at, each learner's gain and rule, the skill ladder (gain and questions at each depth), your rules' length in tokens, and the score. The positions are split into studied and tested halves at random; the ladder is repeated over five fixed splits, run side by side on worker threads, and the score is the middle value (--seeds N for another number). --rule-depth 8 prints the whole learnt rule. --wrong 10 lists ten tested positions the scoring rule plays wrongly, with the move it chose and the best moves. The learner names your state values p1, p2, ... in the order they are declared. A measurement takes seconds to a minute; add --no-learn to measure only the cheap players.
 
 Tokens are counted with a standard tokenizer on your rules with comments and layout removed, the game's name included: a plain name like t1 is about 2 tokens, a built name like t<k+1> about 6, and (- x) negates. To see where the tokens go:
   node ${cli} rules tokens ${file}
