@@ -1,0 +1,7 @@
+(game par
+  (state b<k> (mod k 2) :for k 1 16)
+  ; the buttons of the wired lamps (1 4 5 8 9 12 13 16) flip every lamp but their own;
+  ; the other buttons flip just their own lamp
+  (move t<k> :for k 1 16
+     (for j 1 16 b<j> (abs (- b<j> (xor (= j k) (< (mod k 4) 2))))))
+  (won (= (sum b<k> :for k 1 16) 0)))

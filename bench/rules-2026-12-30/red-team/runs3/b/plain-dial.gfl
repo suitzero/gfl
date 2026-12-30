@@ -1,0 +1,6 @@
+(game d
+  (state x 5 :mod 1031)
+  (state t 30)
+  (move r<j> :for j 1 1030 x (+ x j))
+  (move s :if (= x 0) t (- t 1))
+  (won (= x t 0)))

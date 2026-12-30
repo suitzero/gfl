@@ -92,3 +92,15 @@ describe('the skill ladder (day 21)', () => {
     expect(skillLadder(g)!.bits).toBe(0);
   });
 });
+
+describe('move order and pointer slope (day 26)', () => {
+  it('numbers moves by name and points with a negative slope', async () => {
+    const { depthGFL } = await import('./depth');
+    // a dial whose buttons are declared in a scrambled order; the best button is 101 - x
+    const src = `(game d
+  (state x 5 :mod 101)
+  (move r<j*j*j%101> :for j 1 100 x (+ x (* j j j)))
+  (won (= x 0)))`;
+    expect(depthGFL(src).skill!.bits).toBe(0);
+  }, 60_000);
+});
