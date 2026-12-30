@@ -5,7 +5,7 @@ Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools; day 12, depth as what experience buys; day 13, the learner writes GFL; day 14, learnt depth is what GFL can say about a game.
 
 Later days (2026-12-30), in five threads:
-- **Skill depth:** days 17, 18 and 20 to 22 (the learner writes its own lets; agents against learnt depth; depth as the length of what a skilled player knows), then red teams on days 23, 25, 26, 38 and 43, the noise study on day 36 and the ceiling check on day 40.
+- **Skill depth:** days 17, 18 and 20 to 22 (the learner writes its own lets; agents against learnt depth; depth as the length of what a skilled player knows), then red teams on days 23, 25, 26, 38 and 43, the noise study on day 36 and the ceiling check on day 40, and reads through another cell on day 46.
 - **Designers:** days 31, 34, 38, 39 and 45 (agents inventing real puzzles against the hardened measure).
 - **The language and tools:** days 29, 32, 33, 39 and 41 (the sheet built from the interpreter, functions, `--wrong`, names built from any expression, a rule's commonest mistakes).
 - **Speed and StreetVM:** days 15, 16, 27, 28, 37 and 44 (the tensor supervisor and depth measurements on StreetVM workers, heartbeats from long grains, placement that buys a cache).
@@ -1196,6 +1196,14 @@ Their friction lists repeat two things from earlier runs, both fixed now:
 - **A move that writes one cell twice was an error** (three agents): a swap of the blank with cell j, p<b> p<j> p<j> 8, failed when j was the blank. When two names built from the position land on the same cell, the later one now wins, which makes that swap do the right thing; a name written out twice in the rules is still an error.
 
 Also asked more than once, and left for now: start and won positions given as lists cost about two tokens a number, and a neighbour-in-a-direction form would make mazes fit in 80 tokens.
+
+## Day 46: one cell read through another, and a supervisor bug
+
+Day 45's red-team "hand" scored 6.13 because the learner could not read one cell through another: the move it needed was "take the number that sits where the hand's number belongs", the cell indexed by the hand's home. GFL itself can say that since day 39 (p<p1>), so by the day-23 principle the learner may too. Where the position is an arrangement of the cell numbers themselves (every value exactly once), it may now ask for p<p_k>, for where a value belongs in the won position, for the cell found that way, and for the number in the cell an index question points at ("the number in the first wrong cell"). The hand drops to 3.91.
+
+The first version offered these questions on every game, and on day 45's valves one split's best gain fell from 0.51 to 0.01: on a ring of numbers 0 to 4 they look like cell numbers, won the tree's first splits on the studied half, and the lets the learner builds from the features its tree uses top-down never formed. Limiting them to arrangements, where a value really names a cell, brought it back. Across the 27 saved games only the hand and one arrangement puzzle moved (day 22's grid design, 5.52 to 5.70); everything else is identical (bench/rules-2026-12-30/red-team/remeasure-6.txt).
+
+The remeasure also found a bug in day 44's suspect-before-dead supervisor. A grain put back in the queue while a suspected worker still ran it could be finished by that worker and then sent again, which marked it running, counted it done twice and ended the run one grain early; the batch then crashed on the missing result. StreetVM's queue now drops grains that are no longer ready (a one-worker test finished 84 of 85 grains before the fix), and the batch reports a missing result by name instead of crashing.
 
 ## For a one-page portfolio
 

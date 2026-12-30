@@ -96,6 +96,8 @@ export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: n
   if (!stats.ok) throw new Error('every depth worker died');
   const got = sup.accepted();
   const rows = spec.games.map(({ name }, i): BatchResult => {
+    const missing = paths.filter((p) => p.split('.')[0] === String(i) && !got.has(p));
+    if (missing.length) return { name, failed: `no result for ${missing.join(' ')} (a supervisor fault: please report)` };
     const first = JSON.parse(got.get(`${i}.1`)!) as Depth & { failed?: string };
     if (first.failed) return { name, failed: first.failed };
     if (seeds > 1 && first.skill) {
