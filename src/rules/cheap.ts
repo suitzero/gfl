@@ -45,7 +45,15 @@ export interface Cheap {
 export const DFS_ORDERS = 20;
 
 /** Coarsest partition that respects won and every move's target (positions with no edge go to a sink). */
+const bisimCache = new WeakMap<CheapGraph, Int32Array>();
+/** Classes of positions no player can tell apart; computed once per graph. */
 export function bisimulation(g: CheapGraph): Int32Array {
+  let c = bisimCache.get(g);
+  if (!c) { c = bisimulate(g); bisimCache.set(g, c); }
+  return c;
+}
+
+function bisimulate(g: CheapGraph): Int32Array {
   const M = g.moves.length, n = g.count + 1, sink = g.count;
   const target = (s: number, m: number) => (s === sink ? sink : (g.edges[s * M + m] < 0 ? sink : g.edges[s * M + m]));
   // inverse edges per move, in CSR form

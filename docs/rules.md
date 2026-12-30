@@ -985,6 +985,23 @@ The parity game stays at 7.7, on purpose. Its rule is short to write down but no
 
 Real puzzles after all three fixes (middle of three splits): burnt pancakes 5.64, pinwheel 5.78, dial row 5.29, turnstile 5.04, row puzzle 6.30, ring row 3.91. Six red-team games: 0; the parity lamps: 7.73.
 
+## Day 27: measuring faster, on StreetVM
+
+Remeasuring the designs after each fix to the measure had become the slowest step of a round: about four minutes for eight games, and three minutes for one red-team game. The cause was my own day 23 change: up to 300 rule features made the learner's table 300 columns wide, and at every node of every tree each column built a Set of boxed numbers and sorted it.
+
+- **The learner:** each column of a sample is turned once into ranks of its distinct values; a node marks the ranks it holds (or sorts typed integers when that is cheaper), and columns that are constant or equal to an earlier one are skipped, since the earlier one wins every tie anyway. The skill ladder's first split is no longer computed twice, and the bisimulation is computed once per graph. Every score is the same to the last digit; one game went from 29.7 s to 16.6 s.
+- **Many games:** `gfl rules depth a.gfl b.gfl ... --workers N` hands the work to StreetVM's workers as grains: `i.1` measures game i with the first split, `i.k` explores it again and runs only split k, so a big game's splits run side by side. Grains read nothing, so this is StreetVM's graph option with no edges; it brings the usual fault handling (a dead worker's grains are redone, stragglers are hedged on idle workers). Grains run for many seconds and block their thread, so a worker is only declared dead after ten minutes of silence.
+
+The eight real designs, three splits each, on this 4-core machine:
+
+| way | time | scores |
+|---|---|---|
+| before, one game at a time | 234 s | 5.67 5.29 5.78 0 1 5.04 6.30 3.91 |
+| now, 1 worker | 174 s | the same |
+| now, 4 workers | 65 s | the same |
+
+(There is no Python baseline for this one: the learner exists only here.)
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and kept handing it to fresh agents to break. Blind players cannot tell a puzzle from noise, but a small learner that writes its rules in GFL can, and it finds structure exactly as far as its language lets it say it. Agents then beat that score with one-sentence tricks ("press the button of the first wrong lamp"), so the final measure is the length of the shortest rule that plays well: tricks score 0 to 2 bits, noise 0, and the next agents could only score high by building real permutation puzzles (burnt pancakes, a necklace with jumps), 5.5 to 7.2 bits. Along the way GFL's searches got about three times faster and now match Python, and its tensor programs moved onto my distributed runtime, StreetVM, at the same speed. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.

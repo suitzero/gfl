@@ -193,12 +193,25 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   const fq2 = [0];
   for (let h = 0; h < fq2.length; h++) for (let m = 0; m < M; m++) { const t = edges[fq2[h] * M + m]; if (t >= 0 && dAll[t] < 0) { dAll[t] = dAll[fq2[h]] + 1; fq2.push(t); } }
   const far = fq2.slice(-FAR_KEEP).reverse().map((i) => ({ distance: dAll[i], values: gr.vecs?.[i] ?? null, won: !!won[i] }));
-  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill: learn ? skillLadder(gr) : undefined, skillSeeds: learn && depthSettings.seeds > 1 ? Array.from({ length: depthSettings.seeds }, (_, k) => skillLadder(gr, k + 1)?.bits ?? 0) : undefined };
+  const skill = learn ? skillLadder(gr) : undefined; // seed 1, which the first of skillSeeds reuses
+  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill, skillSeeds: learn && depthSettings.seeds > 1 ? Array.from({ length: depthSettings.seeds }, (_, k) => (k === 0 ? skill : skillLadder(gr, k + 1))?.bits ?? 0) : undefined };
 }
 
 const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
 
 export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided = {}, progress?: (line: string) => void): Depth {
+  const e = exploreGFL(source, limit, provided, progress);
+  return 'graph' in e ? measure(e.graph, e.tokens, e.bigNumbers) : e;
+}
+
+/** Skill depth in bits for one split (seed) alone: what a batch hands out as its own grain. */
+export function skillBitsGFL(source: string, seed: number, limit = DEPTH_LIMIT, provided: Provided = {}): number {
+  const e = exploreGFL(source, limit, provided);
+  return 'graph' in e ? skillLadder(e.graph, seed)?.bits ?? 0 : 0;
+}
+
+/** Every position of a GFL game and its moves, or a Depth that says why there is no graph. */
+function exploreGFL(source: string, limit: number, provided: Provided, progress?: (line: string) => void): { graph: Graph; tokens: number; bigNumbers: string[] } | Depth {
   const text = gflRuleText(source);
   const tokens = lengthOf(text).tokens;
   const bigNumbers = bigLiterals(text);
@@ -230,7 +243,7 @@ export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided
     }
   }
   if (tooBig) return { ...none(tokens, bigNumbers, ''), error: undefined, tooBig: true, positions: states.length, moves };
-  return measure({ moves, edges: edges.subarray(0, used), won: Uint8Array.from(won), count: states.length, tooBig, vecs: states.map((x) => Array.from(x)), extra: ruleFeatures(g) }, tokens, bigNumbers);
+  return { graph: { moves, edges: edges.subarray(0, used), won: Uint8Array.from(won), count: states.length, tooBig, vecs: states.map((x) => Array.from(x)), extra: ruleFeatures(g) }, tokens, bigNumbers };
 }
 
 const DEPTH_HARNESS = String.raw`

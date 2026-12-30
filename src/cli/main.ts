@@ -20,6 +20,13 @@ if (isMainThread) {
     (handler) => parentPort!.on('message', handler),
   );
   parentPort!.on('close', stop);
+} else if (workerData?.role === 'depth') {
+  const { serveDepthWorker } = await import('../rules/batch');
+  const stop = serveDepthWorker(
+    (msg) => parentPort!.postMessage(msg),
+    (handler) => parentPort!.on('message', handler),
+  );
+  parentPort!.on('close', stop);
 } else {
   const { writeShard } = await import('./dataset');
   parentPort!.on('message', (shard: number | null) => {

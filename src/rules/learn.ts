@@ -130,6 +130,46 @@ function bestPointer(X: number[][], best: number[][], idx: number[], ptr: readon
   return out;
 }
 
+/**
+ * Columns of X as ranks of their distinct values, made once per X (day 27: building a Set and
+ * sorting boxed numbers for every feature at every node was nine tenths of a depth measurement once
+ * rule features made X 300 columns wide). A column equal to an earlier one, or constant, is skipped:
+ * the earlier one wins every tie anyway.
+ */
+interface Columns { rank: Int32Array[]; vals: Float64Array[]; skip: number[]; seen: Map<number, number[]> }
+const columnCache = new WeakMap<number[][], Columns>();
+let markBuffer = new Uint8Array(0);
+function columns(X: number[][]): Columns {
+  const n = X.length, F = X[0].length;
+  let c = columnCache.get(X);
+  // learnability adds and removes columns of X in place between rounds: extend, or start over
+  if (!c || c.rank.length > F) { c = { rank: [], vals: [], skip: [], seen: new Map() }; columnCache.set(X, c); }
+  for (let f = c.rank.length; f < F; f++) {
+    const col = new Float64Array(n);
+    for (let i = 0; i < n; i++) col[i] = X[i][f];
+    const sorted = Float64Array.from(col).sort();
+    let D = 0;
+    for (let i = 0; i < n; i++) if (i === 0 || sorted[i] !== sorted[i - 1]) sorted[D++] = sorted[i];
+    const v = sorted.slice(0, D), r = new Int32Array(n);
+    let h = 2166136261;
+    for (let i = 0; i < n; i++) {
+      let lo = 0, hi = D - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (v[mid] < col[i]) lo = mid + 1; else hi = mid; }
+      r[i] = lo;
+      h = Math.imul(h ^ lo, 16777619);
+    }
+    c.rank.push(r); c.vals.push(v);
+    let skip = D < 2 ? 1 : 0;
+    if (!skip) {
+      const same = c.seen.get(h) ?? [];
+      skip = same.some((g) => { const o = c!.rank[g]; for (let i = 0; i < n; i++) if (o[i] !== r[i]) return false; return true; }) ? 1 : 0;
+      if (!skip) { same.push(f); c.seen.set(h, same); }
+    }
+    c.skip.push(skip);
+  }
+  return c;
+}
+
 function grow(X: number[][], best: number[][], idx: number[], M: number, depth: number, ptr: readonly number[] = []): Node {
   // X holds feature values, one row per position.
   // Leaf choice: the move that is best for the most positions here, or a pointer leaf if one does better.
@@ -146,19 +186,33 @@ function grow(X: number[][], best: number[][], idx: number[], M: number, depth: 
   const majorRight = votes[major];
   let bestSplit: { f: number; t: number; score: number } | null = null;
   const F = X[idx[0]].length;
+  const cols = columns(X), buf = new Int32Array(idx.length);
   for (let f = 0; f < F; f++) {
-    const vals = [...new Set(idx.map((i) => X[i][f]))].sort((a, b) => a - b);
-    if (vals.length < 2) continue;
-    // at most 16 thresholds per feature, spread over its values
-    const step = Math.max(1, Math.floor(vals.length / 16));
+    if (cols.skip[f]) continue;
+    const rank = cols.rank[f];
+    // distinct ranks here, in order: mark them when that is cheaper than sorting
+    let D = 0;
+    const range = cols.vals[f].length;
+    if (range <= 4 * idx.length) {
+      const mark = markBuffer.length >= range ? markBuffer : (markBuffer = new Uint8Array(range));
+      for (const i of idx) mark[rank[i]] = 1;
+      for (let r = 0; r < range; r++) if (mark[r]) { mark[r] = 0; buf[D++] = r; }
+    } else {
+      for (let k = 0; k < idx.length; k++) buf[k] = rank[idx[k]];
+      const part = buf.subarray(0, idx.length).sort();
+      for (let k = 0; k < part.length; k++) if (k === 0 || part[k] !== buf[D - 1]) buf[D++] = part[k];
+    }
+    if (D < 2) continue;
+    // at most 16 thresholds per feature, spread over its values (kept as ranks)
+    const step = Math.max(1, Math.floor(D / 16));
     const ts: number[] = [];
-    for (let k = step; k < vals.length; k += step) ts.push(vals[k]);
+    for (let k = step; k < D; k += step) ts.push(buf[k]);
     // One pass: put each position in the bin between two thresholds, then every split's counts
     // are sums of bins (day 16: one pass per threshold made this half of a depth measurement).
     const B = ts.length + 1;
     const bins = new Int32Array(B * M), binCount = new Int32Array(B);
     for (const i of idx) {
-      const v = X[i][f];
+      const v = rank[i];
       let lo = 0, hi = ts.length; // first threshold above v
       while (lo < hi) { const mid = (lo + hi) >> 1; if (v < ts[mid]) hi = mid; else lo = mid + 1; }
       binCount[lo]++;
@@ -176,7 +230,7 @@ function grow(X: number[][], best: number[][], idx: number[], M: number, depth: 
       let maxLo = 0, maxHi = 0;
       for (let m = 0; m < M; m++) { if (below[m] > maxLo) maxLo = below[m]; if (total[m] - below[m] > maxHi) maxHi = total[m] - below[m]; }
       const score = maxLo + maxHi;
-      if (!bestSplit || score > bestSplit.score) bestSplit = { f, t: ts[k], score };
+      if (!bestSplit || score > bestSplit.score) bestSplit = { f, t: cols.vals[f][ts[k]], score };
     }
   }
   // Splits are scored by majority leaves, so compare them with the majority leaf; a pointer leaf

@@ -16,7 +16,8 @@ function* combos(ranges: [string, number[]][], at = 0, acc: Record<string, numbe
 }
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
 import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
-import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, depthSettings, whyNot } from './depth';
+import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, depthSettings, whyNot, type DesignRules } from './depth';
+import { availableParallelism } from 'node:os';
 import { DFS_ORDERS } from './cheap';
 import { learnSettings, learntDepth } from './learn';
 import { playTrace, PROBE_BUDGET, traces, TRAIN, type Trace } from './hidden';
@@ -66,6 +67,7 @@ export const RULES_USAGE = `Usage:
   gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
   gfl rules design --theme two|three|grid|row|wrap|free --lang game|py   day 6 task sheet
   gfl rules depth <game.gfl|game.py> [--round 4..9] [--brief] [--far N] [--no-learn] [--seeds N] [--rule-depth N]
+  gfl rules depth <a.gfl> <b.gfl> ... [--workers N] [--round 9] [--seeds N]  measure many games at once on worker threads, one line each
                                           positions, fewest moves to win, random play, cheap players, tokens, score;
                                           --brief prints one line, --far N the N positions farthest from the start, --no-learn skips the learners (faster, for scanning variants), --seeds N repeats the skill ladder over N splits (default 3; the score is the middle one), --rule-depth N prints N levels of each learnt rule
   gfl rules designreport <dir> [--out f] [--round 1]  score every <name>-gfl and <name>-py design
@@ -78,9 +80,9 @@ export const RULES_USAGE = `Usage:
   gfl rules tokens <game.gfl|game.py>     the rules' length in tokens, form by form (line by line for Python)
   gfl rules report <dir> [--out results.json]   grade every <game>-gfl and <game>-py folder in <dir>`;
 
-export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number {
+export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number | Promise<number> {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, seeds: { type: 'string' }, 'rule-depth': { type: 'string' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, seeds: { type: 'string' }, 'rule-depth': { type: 'string' }, workers: { type: 'string' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -156,6 +158,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     depthSettings.learn = !values['no-learn'];
     depthSettings.seeds = Math.max(1, Math.min(20, Number(values.seeds ?? 3) || 3));
     learnSettings.ruleDepth = Math.max(1, Math.min(8, Number(values['rule-depth'] ?? 2) || 2));
+    if (positionals.length > 1 || values.workers) return depthMany(positionals, round, Number(values.workers ?? 0) || availableParallelism(), cli, log);
     const d = depthOf(file, provided, values.brief ? undefined : (line) => process.stderr.write(`${line}\n`));
     if (d.error) { log(`ERROR ${d.error}`); return 1; }
     const why = whyNot(d, round);
@@ -470,4 +473,27 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   }
   log(RULES_USAGE);
   return sub === undefined || sub === 'help' ? 0 : 1;
+}
+
+/** Day 27: `rules depth a.gfl b.gfl ... [--workers N]` measures every game on worker threads, one line each. */
+async function depthMany(files: string[], round: DesignRules, workers: number, cli: string, log: (line: string) => void): Promise<number> {
+  for (const f of files) if (!f.endsWith('.gfl')) throw new Error(`rules depth with several games measures .gfl games only: ${f}`);
+  const { depthBatch } = await import('./batch');
+  const { Worker } = await import('node:worker_threads');
+  const t0 = Date.now();
+  const spec = { games: files.map((name) => ({ name, source: readFileSync(name, 'utf8') })), seeds: depthSettings.seeds, learn: depthSettings.learn, ruleDepth: learnSettings.ruleDepth };
+  const rows = await depthBatch(spec, Math.max(1, Math.min(workers, files.length * spec.seeds)), () => {
+    const w = new Worker(cli, { workerData: { role: 'depth' } });
+    w.on('error', () => {});
+    return { post: (msg) => w.postMessage(msg), onMessage: (h) => w.on('message', h), terminate: () => void w.terminate() };
+  });
+  let bad = 0;
+  for (const r of rows) {
+    if (r.failed || r.depth?.error) { bad++; log(`${r.name}: ERROR ${r.failed ?? r.depth!.error}`); continue; }
+    const d = r.depth!, why = whyNot(d, round), ss = d.skillSeeds;
+    const splits = ss ? `; skill splits ${ss.map((x) => x.toFixed(2)).join(' ')}` : '';
+    log(`${r.name}: score ${depthScore(d, round).toFixed(3)}${why ? ` (does not count: ${why})` : ''}; ${d.tooBig ? 'too big' : `${d.positions} positions, shortest ${d.shortest ?? '-'}`}, ${d.tokens} tokens${splits}`);
+  }
+  log(`${files.length} games on ${workers} workers in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  return bad ? 1 : 0;
 }
