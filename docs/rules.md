@@ -5,9 +5,9 @@ Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools; day 12, depth as what experience buys; day 13, the learner writes GFL; day 14, learnt depth is what GFL can say about a game.
 
 Later days (2026-12-30), in five threads:
-- **Skill depth:** days 17, 18 and 20 to 22 (the learner writes its own lets; agents against learnt depth; depth as the length of what a skilled player knows), then red teams on days 23, 25, 26 and 38, and the noise study on day 36.
-- **Designers:** days 31, 34 and 38 (agents inventing real puzzles against the hardened measure).
-- **The language and tools:** days 29, 32 and 33 (the sheet built from the interpreter, functions, `--wrong`).
+- **Skill depth:** days 17, 18 and 20 to 22 (the learner writes its own lets; agents against learnt depth; depth as the length of what a skilled player knows), then red teams on days 23, 25, 26 and 38, the noise study on day 36 and the ceiling check on day 40.
+- **Designers:** days 31, 34, 38 and 39 (agents inventing real puzzles against the hardened measure).
+- **The language and tools:** days 29, 32, 33 and 39 (the sheet built from the interpreter, functions, `--wrong`, names built from any expression).
 - **Speed and StreetVM:** days 15, 16, 27, 28 and 37 (the tensor supervisor and depth measurements on StreetVM workers, heartbeats from long grains, placement that buys a cache).
 - **Cleanup:** days 19, 24, 30 and 35.
 
@@ -1132,6 +1132,23 @@ Two new designers got the updated sheet, one with a free theme and one asked for
 - **Helix, 7.09 bits:** four pieces slide right or down on a 15-cell board of rows of 4 that wraps around; to fit in 80 tokens its author found that 4 × 4 = 1 mod 15, so the distance to the next piece is one modular expression.
 
 Both came out at exactly 80 tokens, and their friction lists agree with the earlier ones in two places, now fixed. An :each variable that stands for a name may start a built name (with [a] [x] [y], a<k> is x<k> or y<k>), which day 34's designer and Helix's both wanted for sharing a move between x and y. And a :for bound may use the variables before it (:for a 1 6 b a 6), which Burnt Stack's author had to write as a :where. Still open, from one report each: min and max inside <...>, a cheaper (!= a b c), and an aggregate of the moves the rule confuses most. Every saved design scores as before (bench/rules-2026-12-30/design-d45/remeasure.txt).
+
+## Day 40: is 8 bits a ceiling? (an experiment that did not change the score)
+
+The ladder cuts the learnt tree at depths up to 8, so no game can score above log2(256) = 8 bits, and the three deepest designs (Frog Pond, Burnt Stack, Helix) all kept gaining up to depth 8. Helix's author asked whether designs near 7 bits were being squeezed against that ceiling. To find out, the same 16 games were measured with the tree grown to depth 12 and the ladder cut at 10 and 12 as well (bench/rules-2026-12-30/ceiling/):
+
+| game | depth 8 | depth 12 |
+|---|---|---|
+| Frog Pond | 7.33 | 7.34 |
+| Burnt Stack | 7.21 | 7.22 (splits up to 8.45) |
+| Helix | 7.09 | 7.31 |
+| burnt pancakes, top flips only (day 22) | 5.67 | 6.94 |
+| Carousel (day 31) | 5.70 | 6.69 |
+| Overdrive (day 31) | 5.76 | 6.49 |
+| parity lamps (day 26 red team) | 7.73 | 9.22 |
+| tricks and noise | 0 to 1 | unchanged |
+
+The deep designs barely move: a deeper tree finds little more in them, so they were not held down by the ceiling. What does change is the middle of the range, where a deeper tree raises the best gain and so the 90% mark, and the spread between splits, which grows. The one game that gains most is the parity lamps, the case already stated as the measure's limit. A deeper ladder would cost about half again in time, add noise, and reward the known weakness most, so the ladder stays at 8.
 
 ## For a one-page portfolio
 
