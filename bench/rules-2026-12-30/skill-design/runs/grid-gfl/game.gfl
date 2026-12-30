@@ -1,0 +1,9 @@
+(game pinwheel
+  ; 3x3 board, cells t1..t9 read row by row; t5 is the centre.
+  ; Each move turns one L of three cells (a corner, an edge next to it, the centre)
+  ; in one of the four 2x2 quarters: a <- b, b <- centre, centre <- a.
+  ; Quarters alternate in turning sense, so the board is not symmetric under rotation.
+  (state t<k> (mod (* k 5) 9) :for k 1 9)          ; start 5 1 6 / 2 7 3 / 8 4 0
+  (move r<a> :each [a b] [t1 t2] [t6 t3] [t9 t8] [t4 t7]
+     a b b t5 t5 a)
+  (won (all (= t<k> (mod k 9)) :for k 1 9)))       ; goal 1 2 3 / 4 5 6 / 7 8 0

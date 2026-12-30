@@ -1,0 +1,11 @@
+; Level Row: nine dials in a row, each showing 0, 1 or 2.
+; A cursor stands on one dial; it can step left or right (it stops at the ends),
+; or turn the dial under it one step (2 wraps to 0).
+; You win when all nine dials show the same number - any number.
+(game levelrow
+  (state c<k> (* k 5) :for k 1 9 :mod 3)   ; start: 2 1 0 2 1 0 2 1 0
+  (state p 5)                              ; cursor starts in the middle
+  (move L p (max 1 (- p 1)))
+  (move R p (min 9 (+ p 1)))
+  (move up c<p> (+ c<p> 1))
+  (won (all (= c<k> c1) :for k 2 9)))

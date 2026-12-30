@@ -1,0 +1,49 @@
+== rules-2026-12-30/skill-design/runs/free-gfl/game.gfl
+skill depth over 5 different splits into studied and tested positions: 6.99 5.67 5.67 6.91 5.46 (lowest 5.46, middle 5.67, highest 6.99); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.03 / 0, 1: 0.17 / 1, 2: 0.26 / 3, 3: 0.34 / 7, 4: 0.42 / 15, 6: 0.53 / 48, 8: 0.61 / 126; the shortest rule within 90% of the best asks 126 questions, skill depth 6.99 bits
+score: 6.989 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/skill-design/runs/row-gfl/game.gfl
+skill depth over 5 different splits into studied and tested positions: 6.07 5.81 5.67 5.86 5.09 (lowest 5.09, middle 5.81, highest 6.07); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.00 / 0, 1: 0.10 / 1, 2: 0.16 / 3, 3: 0.18 / 7, 4: 0.23 / 14, 6: 0.31 / 39, 8: 0.35 / 66; the shortest rule within 90% of the best asks 66 questions, skill depth 6.07 bits
+score: 6.066 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/skill-design/runs/grid-gfl/game.gfl
+skill depth over 5 different splits into studied and tested positions: 5.88 5.52 5.78 5.25 5.49 (lowest 5.25, middle 5.52, highest 5.88); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.03 / 0, 1: 0.14 / 1, 2: 0.37 / 3, 3: 0.42 / 7, 4: 0.47 / 15, 6: 0.55 / 58, 8: 0.59 / 141; the shortest rule within 90% of the best asks 58 questions, skill depth 5.88 bits
+score: 5.883 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/skill-design/runs/free-py/game.py
+skill depth over 5 different splits into studied and tested positions: 7.38 7.12 7.17 7.10 7.20 (lowest 7.10, middle 7.17, highest 7.38); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.00 / 0, 1: 0.09 / 1, 2: 0.15 / 3, 3: 0.23 / 7, 4: 0.33 / 15, 6: 0.47 / 58, 8: 0.55 / 165; the shortest rule within 90% of the best asks 165 questions, skill depth 7.38 bits
+score: 7.375 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/learnt-design/runs/free-gfl/game.gfl
+skill depth over 5 different splits into studied and tested positions: 0.00 0.00 0.00 0.00 0.00 (lowest 0.00, middle 0.00, highest 0.00); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 1.00 / 0, 1: 1.00 / 0, 2: 1.00 / 0, 3: 1.00 / 0, 4: 1.00 / 0, 6: 1.00 / 0, 8: 1.00 / 0; the shortest rule within 90% of the best asks 0 questions, skill depth 0.00 bits
+score: 0.000 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/learnt-design/runs/row-gfl/game.gfl
+skill depth over 5 different splits into studied and tested positions: 2.00 1.00 1.00 1.00 1.00 (lowest 1.00, middle 1.00, highest 2.00); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.44 / 0, 1: 0.86 / 1, 2: 0.95 / 3, 3: 1.00 / 4, 4: 1.00 / 5, 6: 1.00 / 7, 8: 1.00 / 7; the shortest rule within 90% of the best asks 3 questions, skill depth 2.00 bits
+score: 2.000 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/learnt-design/runs/two-gfl/game.gfl
+skill depth over 5 different splits into studied and tested positions: 1.00 1.00 1.00 1.00 1.00 (lowest 1.00, middle 1.00, highest 1.00); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.00 / 0, 1: 1.00 / 1, 2: 1.00 / 1, 3: 1.00 / 1, 4: 1.00 / 1, 6: 1.00 / 1, 8: 1.00 / 1; the shortest rule within 90% of the best asks 1 question, skill depth 1.00 bits
+score: 1.000 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/learnt-design/runs/free-py/game.py
+skill depth over 5 different splits into studied and tested positions: 2.32 2.32 2.32 2.32 2.32 (lowest 2.32, middle 2.32, highest 2.32); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.00 / 0, 1: 0.50 / 1, 2: 0.75 / 2, 3: 0.87 / 3, 4: 0.93 / 4, 6: 0.98 / 6, 8: 1.00 / 8; the shortest rule within 90% of the best asks 4 questions, skill depth 2.32 bits
+score: 2.322 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/cheap/runs/two-gfl/game.gfl
+skill depth over 5 different splits into studied and tested positions: 5.04 5.78 4.95 5.00 5.81 (lowest 4.95, middle 5.04, highest 5.81); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.00 / 0, 1: 0.09 / 1, 2: 0.13 / 3, 3: 0.15 / 7, 4: 0.14 / 12, 6: 0.17 / 32, 8: 0.18 / 47; the shortest rule within 90% of the best asks 32 questions, skill depth 5.04 bits
+score: 5.044 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/cheap/runs/row-gfl/game.gfl
+skill depth over 5 different splits into studied and tested positions: 6.43 6.44 6.32 5.52 3.81 (lowest 3.81, middle 6.32, highest 6.44); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.00 / 0, 1: 0.04 / 1, 2: 0.06 / 3, 3: 0.08 / 7, 4: 0.09 / 14, 6: 0.10 / 43, 8: 0.11 / 85; the shortest rule within 90% of the best asks 85 questions, skill depth 6.43 bits
+score: 6.426 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-30/cheap/runs/row-py/game.py
+skill depth over 5 different splits into studied and tested positions: 5.81 5.95 5.83 5.88 5.91 (lowest 5.81, middle 5.88, highest 5.95); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.05 / 0, 1: 0.15 / 1, 2: 0.23 / 3, 3: 0.36 / 7, 4: 0.49 / 15, 6: 0.63 / 55, 8: 0.66 / 130; the shortest rule within 90% of the best asks 55 questions, skill depth 5.81 bits
+score: 5.807 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+== rules-2026-12-29/day6/round2/row-gfl/game.gfl
+skill depth over 5 different splits into studied and tested positions: 3.58 3.70 2.81 3.32 3.58 (lowest 2.81, middle 3.58, highest 3.70); the score uses the first
+skill ladder (gain / questions by tree depth): 0: 0.00 / 0, 1: 0.35 / 1, 2: 0.38 / 3, 3: 0.49 / 7, 4: 0.51 / 11, 6: 0.55 / 23, 8: 0.55 / 29; the shortest rule within 90% of the best asks 11 questions, skill depth 3.58 bits
+score: 3.585 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one)
+END

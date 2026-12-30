@@ -1,0 +1,9 @@
+- A built name like t<k+1> costs 6 tokens and even a plain t1 costs 2, so the 80-token cap mostly measures how names are spelt; I had to pick moves that share one cell (t5) just to drop a column from :each.
+- No cheap way to say "neighbour of cell p" on a grid: the 8-puzzle needed four guards or padded wall cells and came out at 123-127 tokens, so the obvious 2D sliding game was out of reach.
+- No grid-adjacency or "cells of a 2x2 block" helper; listing block cells in :each rows cost 7-8 tokens per move, so the 2x2-rotation puzzle (4 bits) stayed at 108 tokens.
+- (move y q t5) with q not a declared state was accepted by the tokens command without a warning.
+- The task sheet does not say how tokens are counted (that <...> and digit suffixes cost extra); I had to probe it with a throwaway file.
+- Renaming the game from tri to pinwheel and adding comments moved the count from 79 to 80, so the game name seems to count by its length; the sheet does not say so.
+- Building move names from a name column (r<a>) has a catch: a fifth row reusing t1 gave "Move rt1 is defined twice", and the name scheme gives no way to tell two moves on the same first cell apart without paying for an extra column.
+- There is no way to ask the tool for the skill ladder only (it always runs all four learners), which made comparing variants slower than needed.
+- A :each row cannot be generated from a smaller table (e.g. rotate one row by symmetry), so symmetric move sets must be written out in full.

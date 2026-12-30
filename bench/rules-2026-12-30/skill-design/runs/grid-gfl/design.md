@@ -1,0 +1,3 @@
+Game: Pinwheel — a 3x3 board of tiles 0-8; each of four moves turns an L of three cells (a corner, its neighbouring edge, the centre) in one quarter, the quarters alternating in turning sense; sort the board to 1 2 3 / 4 5 6 / 7 8 0 (181,440 positions, 9 moves from the start).
+Skill: the centre is the only shared cell, so a good player has to know what tile sits in the centre and where it belongs, which quarter's cycle brings it home without undoing a placed corner/edge, how each quarter's turning sense changes the cost of a 3-cycle, and the order in which to lock the quarters; no single cell comparison plays it (ladder keeps rising to depth 6-8).
+Score: 5.883 (skill depth 5.88 bits; 58 questions at depth 6; 80 tokens).

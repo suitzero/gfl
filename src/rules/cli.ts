@@ -18,7 +18,7 @@ import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves
 import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
 import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, depthSettings, whyNot } from './depth';
 import { DFS_ORDERS } from './cheap';
-import { learntDepth } from './learn';
+import { learnSettings, learntDepth } from './learn';
 import { playTrace, PROBE_BUDGET, traces, TRAIN, type Trace } from './hidden';
 import { appendFileSync } from 'node:fs';
 
@@ -65,9 +65,9 @@ export const RULES_USAGE = `Usage:
   gfl rules traces <h-game> | probe <h-game> --moves a,b | fit <h-game> <file>   hidden games (day 5)
   gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
   gfl rules design --theme two|three|grid|row|wrap|free --lang game|py   day 6 task sheet
-  gfl rules depth <game.gfl|game.py> [--round 4..9] [--brief] [--far N] [--no-learn]
+  gfl rules depth <game.gfl|game.py> [--round 4..9] [--brief] [--far N] [--no-learn] [--seeds N] [--rule-depth N]
                                           positions, fewest moves to win, random play, cheap players, tokens, score;
-                                          --brief prints one line, --far N the N positions farthest from the start, --no-learn skips the learners (faster, for scanning variants)
+                                          --brief prints one line, --far N the N positions farthest from the start, --no-learn skips the learners (faster, for scanning variants), --seeds N repeats the skill ladder over N splits (default 3; the score is the middle one), --rule-depth N prints N levels of each learnt rule
   gfl rules designreport <dir> [--out f] [--round 1]  score every <name>-gfl and <name>-py design
   gfl rules guess <game.gfl> n=2..12 [m=2..6] [--what reachable|shortest] [--at n=40,m=7 ...]
                                           suggest a formula from the counts at every size: the shortest closed form
@@ -80,7 +80,7 @@ export const RULES_USAGE = `Usage:
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, seeds: { type: 'string' }, 'rule-depth': { type: 'string' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -151,13 +151,15 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   }
   if (sub === 'depth') {
     const file = positionals[0];
-    if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..9] [--brief] [--far N] [--no-learn]');
+    if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..9] [--brief] [--far N] [--no-learn] [--seeds N] [--rule-depth N]');
     const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : values.round === '6' ? 6 : values.round === '7' ? 7 : values.round === '8' ? 8 : values.round === '9' ? 9 : 3;
     depthSettings.learn = !values['no-learn'];
+    depthSettings.seeds = Math.max(1, Math.min(20, Number(values.seeds ?? 3) || 3));
+    learnSettings.ruleDepth = Math.max(1, Math.min(8, Number(values['rule-depth'] ?? 2) || 2));
     const d = depthOf(file, provided, values.brief ? undefined : (line) => process.stderr.write(`${line}\n`));
     if (d.error) { log(`ERROR ${d.error}`); return 1; }
     const why = whyNot(d, round);
-    const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${round === 4 ? 'depth ratio: the best cheap player\'s count / positions on the best win' : round === 5 ? 'learnt depth: log2 of the depth ratio x what a learnt rule gains' : round === 6 ? 'learnt depth with rules in GFL expressions' : round === 7 ? 'learnt depth with whole-board GFL reductions' : round === 8 ? 'learnt depth with lets the learner builds itself' : round === 9 ? 'skill depth: bits in the shortest rule that plays 90% as well as the best learnt one' : 'fewest moves to win / tokens'})${why ? ` - this game does not count: ${why}` : ''}`;
+    const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${round === 4 ? 'depth ratio: the best cheap player\'s count / positions on the best win' : round === 5 ? 'learnt depth: log2 of the depth ratio x what a learnt rule gains' : round === 6 ? 'learnt depth with rules in GFL expressions' : round === 7 ? 'learnt depth with whole-board GFL reductions' : round === 8 ? 'learnt depth with lets the learner builds itself' : round === 9 ? 'skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits' : 'fewest moves to win / tokens'})${why ? ` - this game does not count: ${why}` : ''}`;
     if (values.brief) {
       // One line, for trying many variants (asked for on day 10).
       const c = d.cheap;
@@ -193,6 +195,8 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
         const lg2 = d.learntGfl2;
         const own = d.learntOwn;
         const sk = d.skill;
+        const ss = d.skillSeeds;
+        if (ss) { const sorted = [...ss].sort((a, b) => a - b); log(`skill depth over ${ss.length} different splits into studied and tested positions: ${ss.map((x) => x.toFixed(2)).join(' ')} (lowest ${sorted[0].toFixed(2)}, middle ${sorted[sorted.length >> 1].toFixed(2)}, highest ${sorted[sorted.length - 1].toFixed(2)}); the score uses the middle one`); }
         if (sk) log(`skill ladder (gain / questions by tree depth): ${sk.steps.map((x) => `${x.depth}: ${x.gain.toFixed(2)} / ${x.splits}`).join(', ')}; the shortest rule within 90% of the best asks ${sk.questions} question${sk.questions === 1 ? '' : 's'}, skill depth ${sk.bits.toFixed(2)} bits`);
         if (own) log(`what experience buys, building its own lets: right on ${(100 * own.tree).toFixed(1)}% (fixed move ${(100 * own.fixed).toFixed(1)}%), gain ${own.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, own).toFixed(2)}; the rule starts ${own.rule}`);
         if (lg2) log(`what experience buys, with whole-board GFL reductions too: right on ${(100 * lg2.tree).toFixed(1)}% (fixed move ${(100 * lg2.fixed).toFixed(1)}%), gain ${lg2.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg2).toFixed(2)}; the rule starts ${lg2.rule}`);
