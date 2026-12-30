@@ -7,7 +7,7 @@ Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form buil
 Later days (2026-12-30), in five threads:
 - **Skill depth:** days 17, 18 and 20 to 22 (the learner writes its own lets; agents against learnt depth; depth as the length of what a skilled player knows), then red teams on days 23, 25, 26 and 38, the noise study on day 36 and the ceiling check on day 40.
 - **Designers:** days 31, 34, 38 and 39 (agents inventing real puzzles against the hardened measure).
-- **The language and tools:** days 29, 32, 33 and 39 (the sheet built from the interpreter, functions, `--wrong`, names built from any expression).
+- **The language and tools:** days 29, 32, 33, 39 and 41 (the sheet built from the interpreter, functions, `--wrong`, names built from any expression, a rule's commonest mistakes).
 - **Speed and StreetVM:** days 15, 16, 27, 28 and 37 (the tensor supervisor and depth measurements on StreetVM workers, heartbeats from long grains, placement that buys a cache).
 - **Cleanup:** days 19, 24, 30 and 35.
 
@@ -1149,6 +1149,7 @@ The ladder cuts the learnt tree at depths up to 8, so no game can score above lo
 | tricks and noise | 0 to 1 | unchanged |
 
 The deep designs barely move: a deeper tree finds little more in them, so they were not held down by the ceiling. What does change is the middle of the range, where a deeper tree raises the best gain and so the 90% mark, and the spread between splits, which grows. The one game that gains most is the parity lamps, the case already stated as the measure's limit. A deeper ladder would cost about half again in time, add noise, and reward the known weakness most, so the ladder stays at 8.
+
 ## Day 41: the mistakes a rule makes most
 
 `--wrong N` (day 33) shows single positions the scoring rule plays wrongly. Burnt Stack's author asked for the pattern behind them, and day 31's designers had asked the same thing in other words: why does the gain stop rising? `--wrong` now ends with the rule's five commonest mistakes over all tested positions, counted by the move it chose and the moves that were best. On Helix, for example, the first split's rule is wrong on 4,294 of 10,000 positions, and its top mistakes are all one kind: it slides piece 5 right (m51) when sliding piece 2 down (m22) or piece 5 down (m52) was best, which says the rule has not learnt when the vertical slide is open.
