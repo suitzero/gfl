@@ -31,7 +31,7 @@ export function explore(g: RuleGame, moves = g.moves.map((m) => m.name), limit =
   return { states, truncated: false };
 }
 
-export const runSeq = (g: RuleGame, s: number[], seq: readonly string[]) => seq.reduce((t, m) => applyMove(g, t, m), s);
+const runSeq = (g: RuleGame, s: number[], seq: readonly string[]) => seq.reduce((t, m) => applyMove(g, t, m), s);
 
 /** Fewest moves to a position where `goal` holds, and one such sequence; null if none is reachable. */
 export function shortest(g: RuleGame, goal: (s: number[]) => boolean, limit = 2_000_000): { length: number; moves: string[] } | null {
@@ -77,7 +77,7 @@ export function sameCounterexample(g: RuleGame, left: readonly string[], right: 
 }
 
 /** A long move list, shortened in the middle. */
-export const shortList = (ms: readonly string[]) => (ms.length > 60 ? `${ms.slice(0, 30).join(' ')} ... (${ms.length - 60} more) ... ${ms.slice(-30).join(' ')}` : ms.join(' '));
+const shortList = (ms: readonly string[]) => (ms.length > 60 ? `${ms.slice(0, 30).join(' ')} ... (${ms.length - 60} more) ... ${ms.slice(-30).join(' ')}` : ms.join(' '));
 
 export const isWon = (g: RuleGame) => (s: number[]) => valueOf(g, s, 'won') !== 0;
 
@@ -93,7 +93,7 @@ export function same(g: RuleGame, left: readonly string[], right: readonly strin
 }
 
 /** Parses "x=1 y=2" (state or let names) into a test on positions. */
-export function positionTest(g: RuleGame, text: string): (s: number[]) => boolean {
+function positionTest(g: RuleGame, text: string): (s: number[]) => boolean {
   const parts = text.trim().split(/[\s,]+/).map((p) => p.split('='));
   for (const p of parts) if (p.length !== 2 || Number.isNaN(Number(p[1]))) throw new Error(`Cannot read '${p.join('=')}': write name=value`);
   return (s) => parts.every(([n, v]) => valueOf(g, s, n) === Number(v));

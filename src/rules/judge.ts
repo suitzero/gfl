@@ -65,7 +65,7 @@ class Mismatches {
 }
 
 /** Length of a cart's rules alone: the (state ...) and (step ...) forms, minified. The picture is not counted. */
-export function parseMoveTable(g: Game, table: Record<string, string[]>): Map<string, Input> {
+function parseMoveTable(g: Game, table: Record<string, string[]>): Map<string, Input> {
   const out = new Map<string, Input>();
   for (const m of g.moves) {
     const held = table[m];

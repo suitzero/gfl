@@ -23,7 +23,7 @@ import { DESIGN_MAX_TOKENS } from './task';
 
 export const DEPTH_LIMIT = 300_000;
 /** How many of the farthest positions a measurement keeps. */
-export const FAR_KEEP = 20;
+const FAR_KEEP = 20;
 /** How long game.py may take to be searched whole. */
 const PY_TIMEOUT_MS = 20 * 60_000;
 export const PLAYOUTS = { runs: 200, length: 500, seed: 1 };
@@ -69,8 +69,8 @@ export interface Depth {
 }
 
 /** Literals above MAX_LITERAL in rule text (comments already stripped). */
-export const MAX_LITERAL = 9;
-export const bigLiterals = (text: string) => (text.match(/(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g) ?? []).filter((n) => Number(n) > MAX_LITERAL);
+const MAX_LITERAL = 9;
+const bigLiterals = (text: string) => (text.match(/(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g) ?? []).filter((n) => Number(n) > MAX_LITERAL);
 
 /** The searched game: position 0 is the start; edges[i * moves + m] is where move m leads (-1: not expanded, a won position). */
 interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: number; tooBig: boolean; /** Each position's values, for the greedy cheap player (null if a Python state is not made of numbers). */ vecs?: (number[] | null)[]; extra?: { text: string; at: (x: number[]) => number }[] }
@@ -311,13 +311,13 @@ export const depthOf = (file: string, provided: Provided = {}, progress?: (line:
 
 /** Which rules decide whether a game counts: round one, round two, round three (wrong turns behind the start do not count), or day 10's round four (scored by cheap players). */
 export type DesignRules = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
-export const MIN_OFF_PATH = 1 / 3;
+const MIN_OFF_PATH = 1 / 3;
 
 /**
  * Day 22: skill depth is the middle value over several splits into studied and tested positions.
  * With one fixed split, design agents picked starts at the top of a spread of up to 1.5 bits.
  */
-export function skillScore(d: Depth): number {
+function skillScore(d: Depth): number {
   const ss = d.skillSeeds;
   if (!ss || !ss.length) return d.skill?.bits ?? 0;
   const sorted = [...ss].sort((a, b) => a - b);

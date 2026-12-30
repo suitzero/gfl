@@ -298,7 +298,7 @@ export interface Guess {
 }
 
 /** Points with the largest params held out: the last fifth by the sum of the params, at least 2. */
-export function heldOutSplit(points: Point[]): [number[], number[]] {
+function heldOutSplit(points: Point[]): [number[], number[]] {
   const order = points.map((_, i) => i).sort((a, b) => {
     const sa = Object.values(points[a].params).reduce((s, x) => s + x, 0), sb = Object.values(points[b].params).reduce((s, x) => s + x, 0);
     return sa - sb;

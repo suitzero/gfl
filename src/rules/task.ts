@@ -75,7 +75,7 @@ Work the way a GFL user would: use GFL and the gfl command only. Do not write or
 }
 
 /** How to write a (game ...) form, for agents. */
-export function gameGuide(g: Game, cli: string): string {
+function gameGuide(g: Game, cli: string): string {
   return `## Write the game in GFL
 
 Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.

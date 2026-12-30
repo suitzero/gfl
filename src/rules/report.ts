@@ -65,7 +65,7 @@ export function gflRuleText(source: string): string {
   return minifyGFL(forms.map(printForm).join('\n'));
 }
 
-export function gradeRun(g: Game, dir: string, lang: 'gfl' | 'py', simulate: (g: Game, dir: string) => { ok: boolean; matched: number; steps: number } ): RunRow {
+function gradeRun(g: Game, dir: string, lang: 'gfl' | 'py', simulate: (g: Game, dir: string) => { ok: boolean; matched: number; steps: number } ): RunRow {
   const sim = simulate(g, dir);
   const ans = existsSync(join(dir, 'answers.json')) ? scoreAnswers(g, JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8'))) : { right: 0, asked: 0 };
   let rules: Length | null = null, solver: Length | null = null;
@@ -82,13 +82,13 @@ export function gradeRun(g: Game, dir: string, lang: 'gfl' | 'py', simulate: (g:
   return { game: g.id, lang, simOk: sim.ok, matched: sim.matched, steps: sim.steps, answersRight: ans.right, asked: ans.asked, rules, solver, tool };
 }
 
-export const cartSim = (g: Game, dir: string) => {
+const cartSim = (g: Game, dir: string) => {
   const src = join(dir, 'game.gfl');
   if (!existsSync(src)) return { ok: false, matched: 0, steps: 0 };
   const table = existsSync(join(dir, 'moves.json')) ? JSON.parse(readFileSync(join(dir, 'moves.json'), 'utf8')) : null;
   return checkGFL(g, readFileSync(src, 'utf8'), table);
 };
-export const pySim = (g: Game, dir: string) => (existsSync(join(dir, 'game.py')) ? checkPython(g, join(dir, 'game.py')) : { ok: false, matched: 0, steps: 0 });
+const pySim = (g: Game, dir: string) => (existsSync(join(dir, 'game.py')) ? checkPython(g, join(dir, 'game.py')) : { ok: false, matched: 0, steps: 0 });
 
 export function reportRuns(root: string, gflSim = cartSim): RunRow[] {
   const rows: RunRow[] = [];
