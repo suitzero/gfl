@@ -61,6 +61,7 @@ function bisimulate(g: CheapGraph): Int32Array {
   const invStart = new Int32Array(M * (n + 1));
   const invList = new Int32Array(M * n);
   for (let m = 0; m < M; m++) {
+    pulse();
     const base = m * (n + 1);
     for (let s = 0; s < n; s++) invStart[base + target(s, m) + 1]++;
     for (let t = 0; t < n; t++) invStart[base + t + 1] += invStart[base + t];
@@ -84,7 +85,7 @@ function bisimulate(g: CheapGraph): Int32Array {
   const touched: number[] = [];
   let steps = 0;
   while (work.length) {
-    if ((++steps & 4095) === 0) pulse();
+    if ((++steps & 15) === 0) pulse();
     const a = work.pop()!;
     inWork[a] = false;
     const members = Array.from(elems.subarray(start[a], end[a]));
@@ -150,6 +151,7 @@ function bfsEffort(g: CheapGraph): number {
   const M = g.moves.length, seen = new Uint8Array(g.count), q = [0];
   seen[0] = 1;
   for (let h = 0; h < q.length; h++) for (let m = 0; m < M; m++) {
+    if (m === 0 && (h & 255) === 0) pulse();
     const t = g.edges[q[h] * M + m];
     if (t < 0 || seen[t]) continue;
     seen[t] = 1; q.push(t);
@@ -171,7 +173,9 @@ function dfsEffort(g: CheapGraph, seed: number): number {
   };
   seen[0] = 1;
   stack.push(children(0));
+  let steps = 0;
   while (stack.length) {
+    if ((++steps & 255) === 0) pulse();
     const top = stack[stack.length - 1];
     const t = top.pop();
     if (t === undefined) { stack.pop(); continue; }
@@ -197,7 +201,9 @@ function greedyEffort(g: CheapGraph, goal: number): number | null {
   let found = 1;
   seen[0] = 1;
   push([dist(0), 0, 0]);
+  let steps = 0;
   while (heap.length) {
+    if ((++steps & 255) === 0) pulse();
     const [, , s] = pop();
     for (let m = 0; m < M; m++) {
       const t = g.edges[s * M + m];

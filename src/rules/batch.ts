@@ -9,12 +9,13 @@
  * call StreetVM's `beat` while they run (day 28), so a worker silent for five seconds is dead.
  */
 import { Supervisor, localPort, serveWorker, type GrainKernel, type SupervisorStats, type WorkerPort } from '@suitzero/anytime-vm';
-import { depthGFL, depthSettings, skillBitsGFL, type Depth } from './depth';
+import { DEPTH_LIMIT, depthGFL, depthSettings, skillBitsGFL, type Depth } from './depth';
+import type { Provided } from './lang';
 import { learnSettings } from './learn';
 import { heart } from './beat';
 
 export interface BatchSpec {
-  games: { name: string; source: string }[];
+  games: { name: string; source: string; provided?: Provided }[];
   seeds: number;
   learn: boolean;
   ruleDepth: number;
@@ -29,9 +30,9 @@ export const depthKernel: GrainKernel<BatchSpec, string> = {
     return (path, _input, beat) => {
       heart.beat = beat;
       const [i, k] = path.split('.').map(Number);
-      const { source } = spec.games[i];
+      const { source, provided = {} } = spec.games[i];
       try {
-        return JSON.stringify(k === 1 ? depthGFL(source) : { bits: skillBitsGFL(source, k) });
+        return JSON.stringify(k === 1 ? depthGFL(source, DEPTH_LIMIT, provided) : { bits: skillBitsGFL(source, k, DEPTH_LIMIT, provided) });
       } catch (e) {
         return JSON.stringify({ failed: (e as Error).message });
       }

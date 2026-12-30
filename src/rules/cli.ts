@@ -16,7 +16,7 @@ function* combos(ranges: [string, number[]][], at = 0, acc: Record<string, numbe
 }
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
 import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
-import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, depthSettings, whyNot, type DesignRules } from './depth';
+import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, depthSettings, whyNot, type DesignRules, type Depth } from './depth';
 import { availableParallelism } from 'node:os';
 import { DFS_ORDERS } from './cheap';
 import { learnSettings, learntDepth } from './learn';
@@ -156,65 +156,71 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..9] [--brief] [--far N] [--no-learn] [--seeds N] [--rule-depth N]');
     const round = parseRound(values.round);
     depthSettings.learn = !values['no-learn'];
-    depthSettings.seeds = Math.max(1, Math.min(20, Number(values.seeds ?? 3) || 3));
+    depthSettings.seeds = Math.max(1, Math.min(20, Number(values.seeds ?? 5) || 5));
     learnSettings.ruleDepth = Math.max(1, Math.min(8, Number(values['rule-depth'] ?? 2) || 2));
     if (positionals.length > 1 || values.workers) return depthMany(positionals, round, Number(values.workers ?? 0) || availableParallelism(), cli, log);
-    const d = depthOf(file, provided, values.brief ? undefined : (line) => process.stderr.write(`${line}\n`));
-    if (d.error) { log(`ERROR ${d.error}`); return 1; }
-    const why = whyNot(d, round);
-    const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${SCORE_MEANING[round]})${why ? ` - this game does not count: ${why}` : ''}`;
-    if (values.brief) {
-      // One line, for trying many variants (asked for on day 10).
-      const c = d.cheap;
-      log(`${d.tooBig ? 'too big' : `${d.positions} positions`}, shortest ${d.shortest ?? '-'}, ${d.tokens} tokens${c ? `, merged ${c.merged}, bfs ${c.bfs} dfs ${c.dfs.toFixed(0)} greedy ${c.greedy ?? '-'} (${c.best} sets it), ratio ${c.ratio.toFixed(2)}` : ''}; ${scoreLine}`);
-      return 0;
-    }
-    log(`positions: ${d.tooBig ? `more than ${DEPTH_LIMIT.toLocaleString('en-US')} (too big to count)` : d.positions} (the search stops at won positions)`);
-    log(`fewest moves to win: ${d.shortest ?? 'no won position is reachable'}`);
-    if (d.solution.length) {
-      const shown = values.solution ? d.solution : d.solution.slice(0, 60);
-      log(`one solution: ${shortMoves(shown)}${shown.length < d.solution.length ? ` ... (${d.solution.length} moves; --solution prints all)` : ''}`);
-    }
-    if (!d.tooBig) {
-      if (round < 4) {
-        log(`moves no shortest win uses: ${d.unused.length ? d.unused.join(' ') : 'none'}`);
-        log(`positions on no shortest win: ${(100 * d.offPath).toFixed(2)}%`);
-        log(`wrong turns ahead of the start (off every shortest win, can still win without going back through the start): ${Math.round(d.wrongTurns * d.positions)} of ${d.positions} (${(100 * d.wrongTurns).toFixed(2)}%), costing ${d.wrongTurnCost.toFixed(1)} extra moves on average`);
-        log(`random play: ${d.randomWins} of ${PLAYOUTS.runs} games of ${PLAYOUTS.length} moves won`);
-      }
-      if (d.cheap) {
+    const show = (d: Depth): number => {
+      if (d.error) { log(`ERROR ${d.error}`); return 1; }
+      const why = whyNot(d, round);
+      const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${SCORE_MEANING[round]})${why ? ` - this game does not count: ${why}` : ''}`;
+      if (values.brief) {
+        // One line, for trying many variants (asked for on day 10).
         const c = d.cheap;
-        const mergedNote = c.merged < d.positions ? ` (${d.positions - c.merged} of ${d.positions} positions merged: ${(100 * (1 - c.merged / d.positions)).toFixed(1)}%)` : ' (none merged)';
-        log(`cheap players, each counting positions as it first sees them, up to and including the first won one:`);
-        log(`  merged positions no player can tell apart: ${c.merged}${mergedNote}`);
-        log(`  breadth-first (moves in the order written): ${c.bfs}`);
-        log(`  depth-first in random move order: ${c.dfs.toFixed(0)} on average over ${DFS_ORDERS} fixed orders (seeds 1 to ${DFS_ORDERS})`);
-        log(`  greedy, nearest values to the won position first (ties: the one seen first), on unmerged positions: ${c.greedy ?? 'n/a (positions are not lists of numbers)'}`);
-        log(`  the best win: ${d.shortest! + 1} positions; ${c.best} looked at the fewest, so the depth ratio is ${c.ratio.toFixed(2)}`);
+        log(`${d.tooBig ? 'too big' : `${d.positions} positions`}, shortest ${d.shortest ?? '-'}, ${d.tokens} tokens${c ? `, merged ${c.merged}, bfs ${c.bfs} dfs ${c.dfs.toFixed(0)} greedy ${c.greedy ?? '-'} (${c.best} sets it), ratio ${c.ratio.toFixed(2)}` : ''}; ${scoreLine}`);
+        return 0;
       }
-      if (d.learnt) {
-        const l = d.learnt;
-        const lg = d.learntGfl;
-        const lg2 = d.learntGfl2;
-        const own = d.learntOwn;
-        const sk = d.skill;
-        const ss = d.skillSeeds;
-        if (ss) { const sorted = [...ss].sort((a, b) => a - b); log(`skill depth over ${ss.length} different splits into studied and tested positions: ${ss.map((x) => x.toFixed(2)).join(' ')} (lowest ${sorted[0].toFixed(2)}, middle ${sorted[sorted.length >> 1].toFixed(2)}, highest ${sorted[sorted.length - 1].toFixed(2)}); the score uses the middle one`); }
-        if (sk) log(`skill ladder (gain / questions by tree depth): ${sk.steps.map((x) => `${x.depth}: ${x.gain.toFixed(2)} / ${x.splits}`).join(', ')}; the shortest rule within 90% of the best asks ${sk.questions} question${sk.questions === 1 ? '' : 's'}, skill depth ${sk.bits.toFixed(2)} bits`);
-        if (own) log(`what experience buys, building its own lets: right on ${(100 * own.tree).toFixed(1)}% (fixed move ${(100 * own.fixed).toFixed(1)}%), gain ${own.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, own).toFixed(2)}; the rule starts ${own.rule}`);
-        if (lg2) log(`what experience buys, with whole-board GFL reductions too: right on ${(100 * lg2.tree).toFixed(1)}% (fixed move ${(100 * lg2.fixed).toFixed(1)}%), gain ${lg2.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg2).toFixed(2)}; the rule starts ${lg2.rule}`);
-        if (lg) log(`what experience buys, learning in GFL expressions: right on ${(100 * lg.tree).toFixed(1)}% (fixed move ${(100 * lg.fixed).toFixed(1)}%), gain ${lg.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg).toFixed(2)}; the rule starts ${lg.rule}`);
-        log(`what experience buys: a small decision tree studied ${Math.floor(l.positions / 2)} positions' best moves and picked a best move on ${(100 * l.tree).toFixed(1)}% of ${l.positions - Math.floor(l.positions / 2)} others; the best fixed move did ${(100 * l.fixed).toFixed(1)}%; gain ${l.gain.toFixed(3)}; learnt depth (log2 of the depth ratio x gain) ${learntDepth(d.cheap?.ratio ?? 1, l).toFixed(2)}`);
+      log(`positions: ${d.tooBig ? `more than ${DEPTH_LIMIT.toLocaleString('en-US')} (too big to count)` : d.positions} (the search stops at won positions)`);
+      log(`fewest moves to win: ${d.shortest ?? 'no won position is reachable'}`);
+      if (d.solution.length) {
+        const shown = values.solution ? d.solution : d.solution.slice(0, 60);
+        log(`one solution: ${shortMoves(shown)}${shown.length < d.solution.length ? ` ... (${d.solution.length} moves; --solution prints all)` : ''}`);
       }
-      const nFar = values.far ? Number(values.far) : 0;
-      if (nFar && d.far) {
-        log(`the ${Math.min(nFar, d.far.length)} positions farthest from the start:`);
-        for (const f of d.far.slice(0, nFar)) log(`  ${f.distance} moves: ${f.values ? f.values.join(' ') : '(values not shown)'}${f.won ? ' (won)' : ''}`);
+      if (!d.tooBig) {
+        if (round < 4) {
+          log(`moves no shortest win uses: ${d.unused.length ? d.unused.join(' ') : 'none'}`);
+          log(`positions on no shortest win: ${(100 * d.offPath).toFixed(2)}%`);
+          log(`wrong turns ahead of the start (off every shortest win, can still win without going back through the start): ${Math.round(d.wrongTurns * d.positions)} of ${d.positions} (${(100 * d.wrongTurns).toFixed(2)}%), costing ${d.wrongTurnCost.toFixed(1)} extra moves on average`);
+          log(`random play: ${d.randomWins} of ${PLAYOUTS.runs} games of ${PLAYOUTS.length} moves won`);
+        }
+        if (d.cheap) {
+          const c = d.cheap;
+          const mergedNote = c.merged < d.positions ? ` (${d.positions - c.merged} of ${d.positions} positions merged: ${(100 * (1 - c.merged / d.positions)).toFixed(1)}%)` : ' (none merged)';
+          log(`cheap players, each counting positions as it first sees them, up to and including the first won one:`);
+          log(`  merged positions no player can tell apart: ${c.merged}${mergedNote}`);
+          log(`  breadth-first (moves in the order written): ${c.bfs}`);
+          log(`  depth-first in random move order: ${c.dfs.toFixed(0)} on average over ${DFS_ORDERS} fixed orders (seeds 1 to ${DFS_ORDERS})`);
+          log(`  greedy, nearest values to the won position first (ties: the one seen first), on unmerged positions: ${c.greedy ?? 'n/a (positions are not lists of numbers)'}`);
+          log(`  the best win: ${d.shortest! + 1} positions; ${c.best} looked at the fewest, so the depth ratio is ${c.ratio.toFixed(2)}`);
+        }
+        if (d.learnt) {
+          const l = d.learnt;
+          const lg = d.learntGfl;
+          const lg2 = d.learntGfl2;
+          const own = d.learntOwn;
+          const sk = d.skill;
+          const ss = d.skillSeeds;
+          if (ss) { const sorted = [...ss].sort((a, b) => a - b); log(`skill depth over ${ss.length} different splits into studied and tested positions: ${ss.map((x) => x.toFixed(2)).join(' ')} (lowest ${sorted[0].toFixed(2)}, middle ${sorted[sorted.length >> 1].toFixed(2)}, highest ${sorted[sorted.length - 1].toFixed(2)}); the score uses the middle one`); }
+          if (sk) log(`skill ladder (gain / questions by tree depth): ${sk.steps.map((x) => `${x.depth}: ${x.gain.toFixed(2)} / ${x.splits}`).join(', ')}; the shortest rule within 90% of the best asks ${sk.questions} question${sk.questions === 1 ? '' : 's'}, skill depth ${sk.bits.toFixed(2)} bits`);
+          if (own) log(`what experience buys, building its own lets: right on ${(100 * own.tree).toFixed(1)}% (fixed move ${(100 * own.fixed).toFixed(1)}%), gain ${own.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, own).toFixed(2)}; the rule starts ${own.rule}`);
+          if (lg2) log(`what experience buys, with whole-board GFL reductions too: right on ${(100 * lg2.tree).toFixed(1)}% (fixed move ${(100 * lg2.fixed).toFixed(1)}%), gain ${lg2.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg2).toFixed(2)}; the rule starts ${lg2.rule}`);
+          if (lg) log(`what experience buys, learning in GFL expressions: right on ${(100 * lg.tree).toFixed(1)}% (fixed move ${(100 * lg.fixed).toFixed(1)}%), gain ${lg.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg).toFixed(2)}; the rule starts ${lg.rule}`);
+          log(`what experience buys: a small decision tree studied ${Math.floor(l.positions / 2)} positions' best moves and picked a best move on ${(100 * l.tree).toFixed(1)}% of ${l.positions - Math.floor(l.positions / 2)} others; the best fixed move did ${(100 * l.fixed).toFixed(1)}%; gain ${l.gain.toFixed(3)}; learnt depth (log2 of the depth ratio x gain) ${learntDepth(d.cheap?.ratio ?? 1, l).toFixed(2)}`);
+        }
+        const nFar = values.far ? Number(values.far) : 0;
+        if (nFar && d.far) {
+          log(`the ${Math.min(nFar, d.far.length)} positions farthest from the start:`);
+          for (const f of d.far.slice(0, nFar)) log(`  ${f.distance} moves: ${f.values ? f.values.join(' ') : '(values not shown)'}${f.won ? ' (won)' : ''}`);
+        }
       }
+      log(`your rules: ${d.tokens} tokens`);
+      log(scoreLine);
+      return 0;
+    };
+    // Day 31: a .gfl game's splits run side by side on worker threads, so five splits take about as long as one
+    if (file.endsWith('.gfl') && depthSettings.learn && depthSettings.seeds > 1 && values.workers === undefined) {
+      return depthSplitsParallel(file, provided, cli).then(show);
     }
-    log(`your rules: ${d.tokens} tokens`);
-    log(scoreLine);
-    return 0;
+    return show(depthOf(file, provided, values.brief ? undefined : (line) => process.stderr.write(`${line}\n`)));
   }
   if (sub === 'tokens') {
     const file = positionals[0];
@@ -513,3 +519,18 @@ const SCORE_MEANING: Record<DesignRules, string> = {
   8: 'learnt depth with lets the learner builds itself',
   9: 'skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits',
 };
+
+/** One .gfl game measured with its splits on worker threads (day 31). */
+async function depthSplitsParallel(file: string, provided: Provided, cli: string): Promise<Depth> {
+  const { depthBatch } = await import('./batch');
+  const { Worker } = await import('node:worker_threads');
+  const spec = { games: [{ name: file, source: readFileSync(file, 'utf8'), provided }], seeds: depthSettings.seeds, learn: true, ruleDepth: learnSettings.ruleDepth };
+  const { rows } = await depthBatch(spec, Math.min(depthSettings.seeds, availableParallelism()), () => {
+    const w = new Worker(cli, { workerData: { role: 'depth' } });
+    w.on('error', () => {});
+    return { post: (msg) => w.postMessage(msg), onMessage: (h) => w.on('message', h), terminate: () => void w.terminate() };
+  });
+  const r = rows[0];
+  if (r.failed) throw new Error(r.failed);
+  return r.depth!;
+}

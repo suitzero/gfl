@@ -1,0 +1,12 @@
+; Overdrive: a ship on a 20x20 torus with one thruster that fires on one axis per turn.
+; Velocity per axis is stored as 0..4 meaning -2..+2; overdriving past +2 wraps to -2
+; (and past -2 to +2), so a "wrong-way" burn can reverse you in one move.
+(game rocket
+  (state x 9 y 4 :mod 20)
+  (state u 2 v 2 :mod 5)
+  ; m<a><b>: thrust a on x or b on y (only one axis per turn), or m00 = coast.
+  ; Position moves by the velocity it had before the burn.
+  (move m<a><b> :for a -1 1 b -1 1 :where (= 0 (* a b))
+     u (+ u a) v (+ v b) x (+ x u -2) y (+ y v -2))
+  ; reach the home cell (0,0) at any speed
+  (won (= 0 x y)))

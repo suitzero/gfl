@@ -1,0 +1,8 @@
+- Score is very noisy: one-letter changes to which seats a swap touches moved the score between 3.7 and 6.6, and the three splits of one game differ by over 1 bit, so design choices are hard to tell from noise.
+- The 80-token cap is dominated by bookkeeping: a ring rotation costs 21 tokens and the won test 17, leaving room for about two extra moves, so richer puzzles (8-puzzle at 107 tokens, Sokoban with push rules) did not fit.
+- Built names with arithmetic cost extra tokens (p<2*i> about 2 more than p<i>), which pushed a stride-2 swap family (6.38) to 81 tokens; there is no cheap way to list a few cells.
+- A (state ... :for ...) form applies its :for to every name in it, so a single extra state (the blank's cell) needs its own form; I wanted a way to end the :for.
+- No user-defined functions or move-local lets: a push condition like (= [e f] [u v]) has to be written inline in every assignment, which made box-pushing games too long.
+- Games with only two moves always scored 0 (learner cannot beat the best fixed move), which the task sheet does not say; I found it by trial.
+- No way to ask the tool why a variant scored as it did (which positions the tree gets wrong), only the ladder numbers.
+- Starting position costs tokens even when every arrangement is reachable and it does not matter; I wanted a default start or "any non-won position".

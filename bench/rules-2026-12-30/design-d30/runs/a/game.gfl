@@ -1,0 +1,10 @@
+; Carousel: eight numbered horses sit on a turning carousel (seats p1..p8).
+; r turns the carousel one seat; s swaps the two horses at the gate (seats 1 and 2);
+; t swaps the gate horse with the one directly across (seat 5).
+; Goal: horse k in seat k for every k.
+(game ring
+  (state p<k> (- 9 k) :for k 1 8)
+  (move r (for k 1 8 p<k> p<k%8+1>))
+  (move s p1 p2 p2 p1)
+  (move t p1 p5 p5 p1)
+  (won (all (= p<k> k) :for k 1 8)))

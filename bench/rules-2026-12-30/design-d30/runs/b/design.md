@@ -1,0 +1,3 @@
+Overdrive: steer a ship with inertia across a 20x20 wrap-around map to the home cell, with one thruster that fires on only one axis per turn (or coasts), and a speed register per axis that overflows from +2 to -2 (and back).
+A skilled player has to know: that both axes compete for the one thruster, so it must split burns between them by which axis is more urgent; when to brake versus coast (stopping distance against remaining distance on each axis); which way round the torus is shorter given current velocity; and that an "overdrive" burn past top speed flips you to full reverse in one move, which is sometimes the fastest turn-around.
+Score: 6.426 (skill depth, middle of 3 splits; 79 tokens, 10000 positions, fewest moves 6, depth ratio 54.6).

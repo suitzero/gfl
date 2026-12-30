@@ -1016,6 +1016,28 @@ Two red-team agents, in different rounds, wrote that the rules language had no p
 
 A cleanup round: `rules depth` and `rules designreport` each parsed `--round` with the same eight-way chain of comparisons, and the score line explained each round's score with another one. Both are now small tables (`parseRound`, `SCORE_MEANING` in cli.ts); the output is the same.
 
+## Day 31: honest designers again, and five splits
+
+With the measure hardened three times, two new agents got the plain round-9 sheet (now describing every fix) and were asked for a real puzzle. Both invented one and both scored on real skill:
+
+- **Carousel** (76 tokens): eight horses on a turning ring; turn the ring, swap the two horses at the gate, or swap the gate horse with the one across. A player has to know how to bring a horse to the gate cheaply, when the across-swap saves half a turn, and how to seat one horse without unseating others.
+- **Overdrive** (79 tokens): a ship with momentum on a 20 x 20 wrapping map, one thruster on one axis per turn, speeds -2..2 that wrap. A player has to choose which axis needs the burn, when to brake, which way round is shorter, and when burning past top speed is the fastest way to turn round.
+
+Both agents, and a red-team agent before them, named the same friction: the score moves by more than a bit between splits (Carousel: 5.64, 6.57, 6.69 on three), so comparing drafts needed five splits, which was slow. Now five splits are the default, and a `.gfl` game's splits run side by side on StreetVM workers, as day 27's batch does for many games: Carousel with five splits takes 15 s instead of 27 s, with the same values. The middle of five is steadier, and it is lower for designs whose three splits happened to be high: Carousel 6.57 -> 5.70, Overdrive 6.43 -> 5.76.
+
+A run of fifteen designs showed that games with a thousand moves still went over five seconds between heartbeats in the bisimulation's setup and the cheap players' searches; these now pulse too, the longest gap is 1.4 s, and the fifteen run with no worker lost:
+
+| design | middle of five |
+|---|---|
+| day 31: Carousel / Overdrive | 5.70 / 5.76 |
+| day 22: burnt pancakes / pinwheel / dial row | 5.67 / 5.52 / 5.29 |
+| day 10: turnstile / row puzzle | 5.04 / 5.52 |
+| day 6: ring row | 3.91 |
+| day 20 tricks | 0, 1 |
+| red-team games, days 23 to 26 | 0 (all five) |
+
+Other friction the designers named, for later rounds: no way to see which positions the tree gets wrong (both), lets that take no arguments (both, and a red-team agent), and a `(state ...)` form whose `:for` and `:mod` cover every name in it (both, and a red-team agent).
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and kept handing it to fresh agents to break. Blind players cannot tell a puzzle from noise, but a small learner that writes its rules in GFL can, and it finds structure exactly as far as its language lets it say it. Agents then beat that score with one-sentence tricks ("press the button of the first wrong lamp"), so the final measure is the length of the shortest rule that plays well: tricks score 0 to 2 bits, noise 0, and the next agents could only score high by building real permutation puzzles (burnt pancakes, a necklace with jumps), 5.5 to 7.2 bits. Along the way GFL's searches got about three times faster and now match Python, and its tensor programs moved onto my distributed runtime, StreetVM, at the same speed. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.
