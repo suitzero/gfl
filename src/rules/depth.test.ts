@@ -109,3 +109,14 @@ describe('the commonest mistakes (day 41)', () => {
     if (mix.wrong) expect(mix.top[0].n).toBeGreaterThanOrEqual(mix.top.at(-1)!.n);
   }, 60_000);
 });
+
+describe('one move ahead (day 43)', () => {
+  it('finds the button whose arithmetic 0/1 test scores, which no comparison feature sees', async () => {
+    const { depthGFL } = await import('./depth');
+    // a smaller copy of the day-43 red-team cipher lock: button k matches when the dial shows 17k mod 61
+    const src = `(game lock (state d 0) (state h 0)
+  (move p<k> :for k 0 60 d (mod (+ d k) 61) h (* (+ h 1) (pow 0 (abs (- d (mod (* 18 k) 61))))))
+  (won (= h 6)))`;
+    expect(depthGFL(src).skill!.bits).toBe(0);
+  }, 120_000);
+});
