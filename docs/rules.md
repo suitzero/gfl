@@ -6,7 +6,7 @@ Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form buil
 
 Later days (2026-12-30), in five threads:
 - **Skill depth:** days 17, 18 and 20 to 22 (the learner writes its own lets; agents against learnt depth; depth as the length of what a skilled player knows), then red teams on days 23, 25, 26, 38 and 43, the noise study on day 36 and the ceiling check on day 40.
-- **Designers:** days 31, 34, 38 and 39 (agents inventing real puzzles against the hardened measure).
+- **Designers:** days 31, 34, 38, 39 and 45 (agents inventing real puzzles against the hardened measure).
 - **The language and tools:** days 29, 32, 33, 39 and 41 (the sheet built from the interpreter, functions, `--wrong`, names built from any expression, a rule's commonest mistakes).
 - **Speed and StreetVM:** days 15, 16, 27, 28, 37 and 44 (the tensor supervisor and depth measurements on StreetVM workers, heartbeats from long grains, placement that buys a cache).
 - **Cleanup:** days 19, 24, 30, 35 and 42.
@@ -1183,6 +1183,19 @@ After day 43 the 24-game remeasure still lost a worker now and then, on the same
 | day 44 | 384 s | 0 (1 quiet, came back) |
 
 Every score is identical (bench/rules-2026-12-30/batch/fence-24.txt).
+
+## Day 45: two designers and a sixth red team, and what they kept running into
+
+With one-move-ahead questions in the learner, two more designers and one more red-team agent got the sheet:
+- **A ring of eight beads, 5.70:** turn the loop, swap the first two, swap the first with the opposite one. It is, token for token, day 31's Carousel, found again independently, and it scores the same.
+- **Valves, 7.45:** seven junctions on a ring, each 0 to 4; turning a valve shifts it and its neighbours by one. It is a mod-5 cousin of the parity lamps, the class already stated as the measure's limit: the skill is a formula over all seven readings.
+- **The red team's "hand", 6.13:** cell 1 is the hand, and take j swaps it with the cell holding j. One sentence plays it (take the number that sits where the hand's number belongs), but the learner would have to read one cell indexed by another, so it writes a table. 6.13 is inside the honest range, so this is a soft spot rather than a break; day 46 looks at it.
+
+Their friction lists repeat two things from earlier runs, both fixed now:
+- **A measurement prints nothing for a minute or two** (four agents, some of whom started runs in parallel and took them for hangs). It now prints a line to stderr as each split finishes, and the sheet says that --seeds 1 measures one split, a fifth of the work.
+- **A move that writes one cell twice was an error** (three agents): a swap of the blank with cell j, p<b> p<j> p<j> 8, failed when j was the blank. When two names built from the position land on the same cell, the later one now wins, which makes that swap do the right thing; a name written out twice in the rules is still an error.
+
+Also asked more than once, and left for now: start and won positions given as lists cost about two tokens a number, and a neighbour-in-a-direction form would make mazes fit in 80 tokens.
 
 ## For a one-page portfolio
 

@@ -1,0 +1,9 @@
+- Built names with arithmetic are very expensive in tokens (t<(b+d)%8> costs ~8), so a hole-based slider (track the blank, swap with b+d) blew past 80 tokens; a cheap "swap these two cells" or "cell at offset d from the blank" primitive would help.
+- A start position given as a list costs ~2 tokens per cell (20 for 8 cells); I used (- 9 k) just to save tokens, which forces the start to be a full reversal rather than the scramble I wanted. Start values could be free like comments, or a (scramble seed) form.
+- The won check for "every cell holds its own index" costs 17 tokens; a built-in (sorted ...) or (identity t) would free budget for an extra move.
+- Mazes were nearly impossible under 80 tokens: four directional moves with bounds plus a wall predicate cost ~100; :each rows with brackets are costly, and there is no cheap "neighbour in direction" form.
+- :mod wrap on a 1D grid index wraps row ends into each other (x mod 1024 with +/-32) and wrapped the start straight onto the goal; no way to wrap x and y separately in one compact move.
+- No feedback on why a learner plateaus: the ladder shows gains flattening at ~0.27 but I can't see which feature the tree lacks, so tuning was blind trial of move shapes.
+- A full depth run takes 30-60 s for 40k positions; four variants in parallel overran a 2-minute shell timeout. A --quick mode (one split) would speed design search.
+- Moves inside a family need names with <...>; to give plain one-letter move names cheaply I had to write separate (move ...) forms.
+- Hanoi-style designs (min over family inside a let family, p<t<i>>) worked syntactically but cost 106 tokens and the learner got nothing (gain 0.16 flat), with no hint whether that is the game or the feature language.

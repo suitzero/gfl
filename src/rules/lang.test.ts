@@ -190,3 +190,11 @@ describe('function arguments in nested built names (day 49)', () => {
     expect(applyMove(g, g.start, 'go').at(-1)).toBe(8);
   });
 });
+
+describe('two built names on one cell (day 45)', () => {
+  it('writes them in order, the later one winning, so a swap with itself works', () => {
+    const g = parseRuleGame('(game s (state p<k> k :for k 1 4) (state b 4) (move go<j> :for j 1 4 p<b> p<j> p<j> 8 b j) (won (= p1 8)))');
+    expect(applyMove(g, g.start, 'go4')).toEqual([1, 2, 3, 8, 4]);
+    expect(applyMove(g, g.start, 'go2')).toEqual([1, 8, 3, 2, 2]);
+  });
+});

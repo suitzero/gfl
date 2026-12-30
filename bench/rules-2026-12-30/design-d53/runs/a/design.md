@@ -1,0 +1,3 @@
+Prayer-bead rack: eight numbered beads on a closed loop (start reversed 8..1); you may turn the whole loop one step, swap the two beads at the clasp (slots 1-2), or swap the clasp bead with the one opposite it (slots 1-5); win by restoring 1..8 in order.
+A skilled player must know how to use the turn to bring any pair to the clasp, when the long opposite swap saves a whole half-turn of rotation, and how the cost of fixing one bead depends on where every other bead sits; the learnt rule keeps improving up to ~50 questions and no single trick (first wrong bead, nearest bead) plays it well.
+Score: 5.700 (skill depth over five splits 5.64 6.57 6.69 5.58 5.70, middle 5.70; 40320 positions, 12 moves best, 76 tokens).

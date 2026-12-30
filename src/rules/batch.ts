@@ -63,7 +63,7 @@ export const localDepthPort = (): DepthPort => localPort(depthKernel);
 export interface BatchResult { name: string; depth?: Depth; failed?: string }
 
 /** Measures every game, `workers` at a time. Results come back in the order of `games`. */
-export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: number) => DepthPort, deadAfterMs = 5000): Promise<{ rows: BatchResult[]; stats: SupervisorStats }> {
+export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: number) => DepthPort, deadAfterMs = 5000, progress?: (line: string) => void): Promise<{ rows: BatchResult[]; stats: SupervisorStats }> {
   const seeds = spec.learn ? Math.max(1, spec.seeds) : 1;
   // the first split of every game first, so the long whole measurements start early
   // a game's splits together, so the worker that explored it measures them all (day 37)
@@ -79,6 +79,19 @@ export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: n
     // explored game its other splits need (day 44).
     fenceAfterMs: Math.max(deadAfterMs, 60_000),
   });
+  // Day 45: a line per finished grain, so a long measurement shows it is moving (four designers asked)
+  if (progress) {
+    const t0 = Date.now();
+    let done = 0;
+    sup.on((e) => {
+      if (e.kind !== 'grain') return;
+      done++;
+      const [i, k] = e.path.split('.').map(Number);
+      let bits = '';
+      try { const r = JSON.parse(e.result) as { bits?: number; skill?: { bits: number }; failed?: string }; const b = r.bits ?? r.skill?.bits; bits = r.failed ? ' (failed)' : b !== undefined ? `: ${b.toFixed(2)} bits` : ''; } catch { /* not JSON */ }
+      progress(`${done} of ${paths.length} done after ${((Date.now() - t0) / 1000).toFixed(0)} s: ${spec.games.length > 1 ? `${spec.games[i].name} ` : ''}split ${k}${bits}`);
+    });
+  }
   const stats = await sup.run();
   if (!stats.ok) throw new Error('every depth worker died');
   const got = sup.accepted();
