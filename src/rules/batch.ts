@@ -74,6 +74,10 @@ export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: n
     graph: { paths, reads: () => [], place: (path) => path.split('.')[0] },
     // grains run for many seconds but beat while they run (exploring, and at every tree node)
     deadAfterMs, startupMs: 60_000, heartbeatMs: Math.max(50, deadAfterMs / 8), tickMs: 20,
+    // A quiet worker is only suspected and its grains run elsewhere too; it is replaced after a minute of
+    // silence. A garbage collection on a big game outlasted deadAfterMs, and a killed worker loses the
+    // explored game its other splits need (day 44).
+    fenceAfterMs: Math.max(deadAfterMs, 60_000),
   });
   const stats = await sup.run();
   if (!stats.ok) throw new Error('every depth worker died');
