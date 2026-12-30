@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseRuleGame, successors, valueOf, type Provided } from './lang';
-import { posKey } from './ask';
+import { StateIndex } from './states';
 import { mulberry } from './judge';
 import { gflRuleText } from './report';
 import { lengthOf, stripPython } from './measure';
@@ -169,7 +169,8 @@ export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided
   if (!g.lets.includes('won')) return none(tokens, bigNumbers, 'the game needs a (won ...)');
   const moves = g.moves.map((m) => m.name);
   const M = moves.length;
-  const index = new Map<string, number>([[posKey(g.start), 0]]);
+  const index = new StateIndex(g.start.length);
+  index.add(g.start);
   const states = [g.start];
   // Edges in a growing typed array: a plain array of 100 million numbers fails with "Invalid array length" (day 10, 360 moves).
   let edges = new Int32Array(1 << 16);
@@ -182,12 +183,11 @@ export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided
     const w = valueOf(g, states[i], 'won') !== 0;
     won.push(w ? 1 : 0);
     if (w) { for (let m = 0; m < M; m++) push(-1); continue; } // the game ends at a win
-    for (const t of successors(g, states[i], moves)) {
-      const k = posKey(t);
-      let j = index.get(k);
-      if (j === undefined) {
+    for (const t of successors(g, states[i])) {
+      let j = index.indexOf(t);
+      if (j < 0) {
         if (states.length >= limit) { tooBig = true; break; }
-        j = states.length; index.set(k, j); states.push(t);
+        j = index.add(t); states.push(t);
       }
       push(j);
     }

@@ -77,41 +77,54 @@ type Env = Map<string, Val>;
 
 const IDENT = /[A-Za-z_][A-Za-z0-9_]*/g;
 
-/** Evaluates the tiny infix language inside <...>: names, integers, + - * and % (a remainder that is never negative). */
-function infixWith(text: string, get: (name: string) => number, where: string): number {
+/** The tiny infix language inside <...>: names, integers, + - * and % (a remainder that is never negative). */
+type Infix = (get: (name: string) => number) => number;
+const infixCache = new Map<string, Infix>();
+
+/** Reads <...> once into a function of the names' values (day 16: it was read again at every evaluation). */
+function compileInfix(text: string, where: string): Infix {
+  const hit = infixCache.get(text);
+  if (hit) return hit;
   const toks = text.match(/[A-Za-z_][A-Za-z0-9_]*|\d+|[-+*%()]/g);
   if (!toks || toks.join('') !== text.replace(/\s/g, '')) throw new RuleError(`Cannot read <${text}> in ${where}`);
   let i = 0;
-  const atom = (): number => {
+  const atom = (): Infix => {
     const t = toks[i++];
     if (t === undefined) throw new RuleError(`Cannot read <${text}> in ${where}`);
-    if (t === '-') return -atom();
+    if (t === '-') { const a = atom(); return (get) => -a(get); }
     if (t === '(') {
       const v = sum();
       if (toks[i++] !== ')') throw new RuleError(`Cannot read <${text}> in ${where}: a ( without its )`);
       return v;
     }
-    if (/^\d+$/.test(t)) return Number(t);
-    return get(t);
+    if (/^\d+$/.test(t)) { const n = Number(t); return () => n; }
+    return (get) => get(t);
   };
-  const term = (): number => {
+  const term = (): Infix => {
     let v = atom();
     while (toks[i] === '*' || toks[i] === '%') {
       const op = toks[i++];
-      const w = atom();
-      v = op === '*' ? v * w : ((v % w) + w) % w;
+      const a = v, b = atom();
+      v = op === '*' ? (get) => a(get) * b(get) : (get) => { const x = a(get), w = b(get); return ((x % w) + w) % w; };
     }
     return v;
   };
-  const sum = (): number => {
+  const sum = (): Infix => {
     let v = term();
-    while (toks[i] === '+' || toks[i] === '-') { const op = toks[i++]; const w = term(); v = op === '+' ? v + w : v - w; }
+    while (toks[i] === '+' || toks[i] === '-') {
+      const op = toks[i++];
+      const a = v, b = term();
+      v = op === '+' ? (get) => a(get) + b(get) : (get) => a(get) - b(get);
+    }
     return v;
   };
   const v = sum();
   if (i !== toks.length) throw new RuleError(`Cannot read <${text}> in ${where}`);
+  infixCache.set(text, v);
   return v;
 }
+
+const infixWith = (text: string, get: (name: string) => number, where: string): number => compileInfix(text, where)(get);
 
 /** Fills each <...> whose names are all loop variables; leaves the rest (they read the position). */
 function expandName(name: string, env: Env, where: string): string {
@@ -247,6 +260,21 @@ const EXTRA: Record<string, (a: number[]) => number> = {
   xor: (a) => a.reduce((p, q) => truth((p !== 0) !== (q !== 0)), 0),
 };
 
+/** Two-argument operators without an array per call (day 16); each must agree with OPS and EXTRA. */
+const BINARY: Record<string, (a: number, b: number) => number> = {
+  '+': (a, b) => a + b,
+  '-': (a, b) => a - b,
+  '*': (a, b) => a * b,
+  '/': (a, b) => a / b,
+  mod: (x, y) => x - y * Math.floor(x / y),
+  min: (a, b) => Math.min(a, b),
+  max: (a, b) => Math.max(a, b),
+  '<': (a, b) => (a < b ? 1 : 0),
+  '>': (a, b) => (a > b ? 1 : 0),
+  '<=': (a, b) => (a <= b ? 1 : 0),
+  '>=': (a, b) => (a >= b ? 1 : 0),
+};
+
 interface Names {
   /** A fixed state or let name. */
   read(name: string): Compiled | null;
@@ -304,6 +332,12 @@ function compileExpr(f: SExpr, names: Names, where: string): Compiled {
         const parts = raw.map((x) => compileTuple(x, names, where));
         if (parts.length < 2) throw new RuleError(`(${name} ...) takes at least 2 arguments in ${where}`);
         if (parts.some((p) => p.length !== parts[0].length)) throw new RuleError(`(${name} ...) compares tuples of different lengths in ${where}`);
+        // One value on each side, the usual case: compare directly (day 16).
+        if (parts[0].length === 1 && parts.length === 2) {
+          const [[a], [b]] = parts;
+          if (name === '!=') return (x) => (a(x) !== b(x) ? 1 : 0);
+          return (x) => (a(x) === b(x) ? 1 : 0);
+        }
         const eqAt = (x: Ctx, p: Compiled[], q: number[]) => p.every((e, k) => e(x) === q[k]);
         const [first, ...others] = parts;
         if (name === '!=') {
@@ -330,13 +364,16 @@ function compileExpr(f: SExpr, names: Names, where: string): Compiled {
           return vals[k](x);
         };
       }
-      if (name === 'and') return (x) => truth(args.every((a) => a(x) !== 0));
-      if (name === 'or') return (x) => truth(args.some((a) => a(x) !== 0));
+      if (name === 'and') return (x) => { for (const a of args) if (a(x) === 0) return 0; return 1; };
+      if (name === 'or') return (x) => { for (const a of args) if (a(x) !== 0) return 1; return 0; };
+      const fast = args.length === 2 ? BINARY[name] : undefined;
+      if (fast) { const [a, b] = args; return (x) => fast(a(x), b(x)); }
       const extra = EXTRA[name];
       if (extra) return (x) => extra(args.map((a) => a(x)));
       const op = OPS[name];
       if (!op) throw new RuleError(`Unknown operator '${name}' in ${where}`);
       if (args.length < op.arity[0] || args.length > op.arity[1]) throw new RuleError(`'${name}' got ${args.length} argument(s) in ${where}`);
+      if (args.length === 1) { const [a] = args; return (x) => op.eval([a(x)]); }
       return (x) => op.eval(args.map((a) => a(x)));
     }
     default:
@@ -369,11 +406,15 @@ function compileReduction(name: string, raw: SExpr[], names: Names, where: strin
     members.push([body, cond]);
   }
   const otherwise = o.otherwise ? compileExpr(o.otherwise, names, where) : null;
+  const bodies = members.map((m) => m[0]);
+  const conds = members.map((m) => m[1]);
+  const step = red.step;
   return (x) => {
     let acc = red.start, any = false;
-    for (const [body, cond] of members) {
-      if (cond && cond(x) === 0) continue;
-      acc = red.step(acc, body(x));
+    for (let i = 0; i < bodies.length; i++) {
+      const cond = conds[i];
+      if (cond !== null && cond(x) === 0) continue;
+      acc = step(acc, bodies[i](x));
       any = true;
     }
     if (!any && red.empty !== undefined) {
@@ -543,13 +584,16 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
     }
     return null;
   };
-  /** Turns a template like t<b+1> into a function from the position to a name. */
-  const templateName = (template: string, where: string): ((c: Ctx) => string) | null => {
-    const pieces: ((c: Ctx) => string)[] = [];
+  /**
+   * Splits a template like t<b+1><c> into its fixed text and the numbers its <...> parts take in a
+   * position. Null if a <...> reads a name that is not a state or let.
+   */
+  const templateParts = (template: string, where: string): { text: string[]; at: ((c: Ctx) => number)[] } | null => {
+    const text: string[] = [];
+    const at: ((c: Ctx) => number)[] = [];
     let last = 0;
     for (const m of template.matchAll(/<([^<>]*)>/g)) {
-      const text = template.slice(last, m.index);
-      pieces.push(() => text);
+      text.push(template.slice(last, m.index));
       const body = m[1];
       const readers = new Map<string, Compiled>();
       for (const id of body.match(IDENT) ?? []) {
@@ -557,24 +601,42 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
         if (!r) return null;
         readers.set(id, r);
       }
-      pieces.push((c) => String(infixWith(body, (id) => readers.get(id)!(c), where)));
+      const f = compileInfix(body, where);
+      at.push((c) => f((id) => readers.get(id)!(c)));
       last = m.index! + m[0].length;
     }
-    const tail = template.slice(last);
-    pieces.push(() => tail);
-    return (c) => pieces.map((p) => p(c)).join('');
+    text.push(template.slice(last));
+    return { text, at };
   };
-  const readerCache = new Map<string, Compiled | null>();
   const scope: Names = {
     read,
     dynamic(template, where) {
-      const nameAt = templateName(template, where);
-      if (!nameAt) return null;
-      return (c) => {
-        const n = nameAt(c);
-        let r = readerCache.get(n);
-        if (r === undefined) { r = read(n); readerCache.set(n, r); }
+      const parts = templateParts(template, where);
+      if (!parts) return null;
+      const { text, at } = parts;
+      const nameOf = (vals: number[]) => text.map((t, i) => (i < vals.length ? t + String(vals[i]) : t)).join('');
+      const reader = (n: string) => {
+        const r = read(n);
         if (!r) throw new RuleError(`${template} names '${n}', which is not a state or let, in ${where}`);
+        return r;
+      };
+      // Readers by the number(s) inside <...>, so a position builds no name string (day 16).
+      if (at.length === 1) {
+        const byNumber = new Map<number, Compiled>();
+        const a = at[0];
+        return (c) => {
+          const v = a(c);
+          let r = byNumber.get(v);
+          if (r === undefined) { r = reader(nameOf([v])); byNumber.set(v, r); }
+          return r(c);
+        };
+      }
+      const byKey = new Map<string, Compiled>();
+      return (c) => {
+        const vals = at.map((a) => a(c));
+        const key = vals.join(',');
+        let r = byKey.get(key);
+        if (r === undefined) { r = reader(nameOf(vals)); byKey.set(key, r); }
         return r(c);
       };
     },
@@ -625,12 +687,21 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
           const code = compileExpr(valueSrc, scope, where);
           srcAssigns.push([tn, valueSrc]);
           if (tn.includes('<')) {
-            const nameAt = templateName(tn, where);
-            if (!nameAt) throw new RuleError(`${where}: cannot read the name ${tn}`);
+            const parts = templateParts(tn, where);
+            if (!parts) throw new RuleError(`${where}: cannot read the name ${tn}`);
+            const { text, at } = parts;
+            // State index by the number(s) inside <...>, found once each (day 16: a name and a search of every name per move).
+            const byKey = new Map<string, number>();
             assigns.push([(c) => {
-              const n = nameAt(c);
-              const k = names.indexOf(n);
-              if (k < 0) throw new RuleError(`${where} sets '${n}', which is not a state name`);
+              const vals = at.map((f) => f(c));
+              const key = vals.length === 1 ? String(vals[0]) : vals.join(',');
+              let k = byKey.get(key);
+              if (k === undefined) {
+                const n = text.map((t, j) => (j < vals.length ? t + String(vals[j]) : t)).join('');
+                k = names.indexOf(n);
+                if (k < 0) throw new RuleError(`${where} sets '${n}', which is not a state name`);
+                byKey.set(key, k);
+              }
               return k;
             }, code]);
             continue;
@@ -732,8 +803,9 @@ export function valueOf(g: RuleGame, s: readonly number[], name: string): number
 
 const moveIndex = new WeakMap<RuleGame, Map<string, MoveDef>>();
 /** Every move's result from one position, reading its lets once (day 13: lets were recomputed for each move). */
-export function successors(g: RuleGame, s: readonly number[], moves: readonly string[] = g.moves.map((m) => m.name)): number[][] {
+export function successors(g: RuleGame, s: readonly number[], moves?: readonly string[]): number[][] {
   const ctx = context(g, s);
+  if (!moves) return g.moves.map((m) => apply(g, m, s, ctx));
   return moves.map((m) => applyMove(g, s, m, ctx));
 }
 
@@ -742,22 +814,34 @@ export function applyMove(g: RuleGame, s: readonly number[], move: string, share
   if (!idx) { idx = new Map(g.moves.map((m) => [m.name, m])); moveIndex.set(g, idx); }
   const m = idx.get(move);
   if (!m) throw new RuleError(`No move '${move}'`);
-  const ctx = shared ?? context(g, s);
+  return apply(g, m, s, shared ?? context(g, s));
+}
+
+function apply(g: RuleGame, m: MoveDef, s: readonly number[], ctx: Ctx): number[] {
   if (m.guard && m.guard(ctx) === 0) return s as number[];
-  if (!m.assigns.length) return s as number[];
-  const targets = m.assigns.map(([t]) => (typeof t === 'number' ? t : t(ctx)));
-  const vals = m.assigns.map(([, e]) => e(ctx));
-  if (new Set(targets).size !== targets.length) {
-    const dup = targets.find((t, i) => targets.indexOf(t) !== i)!;
-    throw new RuleError(`(move ${move} ...) sets '${g.names[dup]}' twice`);
+  const n = m.assigns.length;
+  if (n === 0) return s as number[];
+  // Every value is read in the old position before any is written (simultaneous assignment).
+  const targets = new Array<number>(n);
+  const vals = new Array<number>(n);
+  for (let i = 0; i < n; i++) {
+    const t = m.assigns[i][0];
+    targets[i] = typeof t === 'number' ? t : t(ctx);
+    vals[i] = m.assigns[i][1](ctx);
+  }
+  if (n > 1) {
+    for (let i = 1; i < n; i++) {
+      for (let j = 0; j < i; j++) if (targets[i] === targets[j]) throw new RuleError(`(move ${m.name} ...) sets '${g.names[targets[i]]}' twice`);
+    }
   }
   const out = s.slice();
-  targets.forEach((k, i) => {
-    if (!Number.isFinite(vals[i])) throw new RuleError(`'${g.names[k]}' became ${vals[i]} after ${move}`);
+  for (let i = 0; i < n; i++) {
+    const k = targets[i], v = vals[i];
+    if (!Number.isFinite(v)) throw new RuleError(`'${g.names[k]}' became ${v} after ${m.name}`);
     // Values are floating point: past 2^53 whole numbers are no longer exact, so say so rather than drift (day 11).
-    if (Number.isInteger(vals[i]) && Math.abs(vals[i]) > Number.MAX_SAFE_INTEGER) throw new RuleError(`'${g.names[k]}' became ${vals[i]} after ${move}, past 2^53, where whole numbers stop being exact; use a formula (sweep --expect, rules eval) for numbers this large`);
-    const m = g.mods[k];
-    out[k] = m ? ((vals[i] % m) + m) % m : vals[i];
-  });
+    if (Math.abs(v) > Number.MAX_SAFE_INTEGER && Number.isInteger(v)) throw new RuleError(`'${g.names[k]}' became ${v} after ${m.name}, past 2^53, where whole numbers stop being exact; use a formula (sweep --expect, rules eval) for numbers this large`);
+    const mod = g.mods[k];
+    out[k] = mod ? ((v % mod) + mod) % mod : v;
+  }
   return out;
 }

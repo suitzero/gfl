@@ -749,6 +749,31 @@ Tests passed with both bugs in place: the test ports deliver messages at once an
 
 Close the rest of the 2.7x gap between GFL's interpreter and Python on searches.
 
+## Day 16: closing the interpreter gap
+
+Day 11 left GFL's searches 2.7 to 3.9 times slower than the plain Python breadth-first searches that agents write. Three games from day 11's hard test, timed end to end with the same answers before and after (Python times are the agents' own `solve.py`, 4 vCPUs):
+
+| search | GFL before | GFL now | Python |
+|---|---|---|---|
+| one-way Hanoi, n = 11, shortest win (39,308 moves, 177,147 positions) | 1.55 s | 0.49 s | 0.46 s |
+| 3 by 9 board, positions (143,677) | 5.46 s | 2.12 s | 1.29 s |
+| ring of 24, positions (9,642) | 0.27 s | 0.17 s | 0.08 s |
+| depth of the day-6 turnstile design (277,200 positions, round 7) | 5.91 s | 3.60 s | |
+| depth of the day-6 row design (226,800 positions, round 7) | 6.57 s | 3.99 s | |
+
+Every change came from a profile, and every answer and learnt depth is the same bit for bit:
+
+- **Positions without strings.** Half of every search was `s.join(',')` and string hashing. Positions now live in one growing array of numbers with an open-addressing table of indexes (`states.ts`); a move that changes nothing is skipped without a lookup.
+- **`<...>` read once.** A name like `d<top<a>>` parsed its infix text again at every evaluation, built a name string and searched every state name for it. The text is now compiled once, and readers and targets are cached by the number inside the brackets.
+- **No arrays per operation.** Two-argument operators, one-value `=` and `!=`, `and` and `or` no longer build an argument array on each call.
+- **The learner counts in one pass.** The decision tree recounted every position for each of its 16 thresholds per feature; it now bins positions once and sums bins, which was most of a depth measurement.
+
+What is left on the board game is the width of its positions (55 values, 22 of them a border that never changes) and the cost of a guard through closures; on Hanoi GFL now matches Python.
+
+### Next
+
+The board's border: state that no move can change could be left out of positions entirely, which would help every search and the learner's features too. Otherwise back to the language: rules the learner writes itself.
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and found its limit and its fix: blind players cannot tell a puzzle from noise, but a small learner can, and it finds structure exactly as far as its language lets it say it. A learner that writes its rules in GFL gains on the permutation puzzles and on a Tower of Hanoi packed into one integer, more with more experience, while every learner stays at zero on scrambled noise; so a game's learnt depth is what GFL can say about it. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.
