@@ -1,0 +1,8 @@
+- No way to see how "greedy, nearest values to the won position" measures distance, so whether a design fools greedy was trial and error (count-down form of the same game: greedy 600 vs 224,134 for count-up).
+- Greedy's count swings wildly with the start (n=200: start w=90 gives 5,789, w=100 gives 25,101) and nothing explains why; I had to scan starts by hand.
+- No sweep over the depth/score measurement itself (rules sweep only answers reachable/shortest/laws), so scanning params meant one shell loop per size.
+- Cannot tell whether the learner sees my own (let ...) names; I would have liked to expose a hint feature without adding a redundant state.
+- The learner's thresholds seem to come from a fixed candidate set: the same exact rule (x+y >= n) was learnt only to gain 0.90 in one encoding but 1.000 when rewritten as a two-variable comparison (w >= l); no way to see the candidates or tree depth.
+- The three learner lines and the final "small decision tree" line give different gains (1.000 / 0.961 / 0.854) and the sheet does not say which feeds the score (the score line says it, but only after the run).
+- (state ...) values accept expressions like (- n 1) but the sheet never says so; I had to try it.
+- No direct way to print the best-move labels for a few positions, to check by hand which moves count as "best" when there are ties.

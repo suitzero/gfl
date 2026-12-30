@@ -1,0 +1,9 @@
+- Truncating a pair move at the row's end cost tokens: (for j k (+ k 1) ...) and (for j k (min 5 (+ k 1)) ...) were rejected with only a generic "(for name low high ...)" usage message, so I fell back to (for j 1 5 :where (in j k (+ k 1)) ...).
+- The usage error did not say which part was wrong (expression bound? range?), so I had to guess.
+- Built names like c<k+1> cost ~6 tokens each (c < k + 1 >), which steers designs away from neighbour moves; a cheaper neighbour notation would help.
+- A start list [9 3 9 3 9] costs one token per value; under an 80-token cap this competed directly with adding moves (the final game sits at exactly 80).
+- No way to try many start positions in one command: I wanted "depth --start-sweep" or a --set for state start values, and instead wrote one file per start and re-ran the full measurement (10–20 s each).
+- depth prints "searched N positions" progress lines to stdout mixed with results, so filtering needs grep -v.
+- No option to run only the depth half (cheap players) without the three learners, which would make start-position scans faster.
+- The greedy player's distance measure ("nearest values") is not defined precisely in the task sheet (sum of absolute differences? mod-aware?), so its count had to be found by trial.
+- Can't pass a start position on the command line (only params via --set), so making the start a param-expression was the only cheap way to vary it.

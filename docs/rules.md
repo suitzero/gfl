@@ -826,6 +826,40 @@ The permutation puzzles: lets that count over families of the learner's own lets
 
 A sweep for exports nothing uses and files nothing imports found little after the week's earlier cleanups: seven functions and a type, all dead since earlier phases (a tier name lookup, a problem lookup, two literal helpers, two surreal-number helpers, a quality display hook), now deleted. No file under `src` is unreferenced. StreetVM was swept too; its exports are its public API and stay.
 
+## Day 20: agents against learnt depth
+
+Every measure of depth so far was gamed within a round. So four fresh agents got a new sheet (`rules design --round 8`): design a game under 80 tokens that scores high in learnt depth, log2(blind-search ratio) x the gain of the learner that builds its own lets. Noise no longer works, since a game whose best moves follow no pattern gains nothing.
+
+| run | game | depth ratio | gain | score |
+|---|---|---|---|---|
+| free (Python) | 18 lamps and a pilot lamp; a switch flips every lamp but its own | 14,064 | 1.00 | 13.75 |
+| free (GFL) | 18 lamps, button k flips lamp k and the 12 to its right | 11,074 | 1.00 | 13.38 |
+| row (GFL) | five dials mod 12, a move turns a dial and its right neighbour by 1 or 2 | 1,928 | 1.00 | 10.90 |
+| two moves (GFL) | two dials on a 547-notch wheel: turn one up, or lower the other by the first | 540 | 1.00 | 9.08 |
+
+(day 14's best real puzzle: 1.52; the 18-lamp design of day 10: 9.3; games, notes and frictions in `learnt-design/runs/`)
+
+All four found the same thing within ten to seventeen minutes: a puzzle that blind search finds hard but that has a one-line perfect rule, which the learner finds. "Press the leftmost lamp that is wrong", "turn the leftmost dial that is not 0", "drop when w is at least l". Each says so in its notes, and the Python run added that its last gain came from fitting the start to the depth-first player's 20 fixed seeds.
+
+### Two fixes that did not work
+
+A trick is learnt at once and a skill keeps improving, so two measures of "how long experience keeps paying" were tried on the four designs and the earlier puzzles:
+
+- **The learning curve** (gain after studying 16, 64, ... 10,000 positions, times the doublings needed to reach 90% of the final gain) rated the five-dial chase at 4.64 and the day-10 permutation puzzle at 1.31: a decision tree needs a few hundred positions even for a trick, and the puzzle's final gain is low.
+- **The skill ladder** (gain as the tree is allowed 1, 2, 3, 4, 5, 6 and 8 levels) gave 0.51, 0.92, 0.96, 1.00 ... for the chase, 0.50, 0.75, 0.87, 0.94, 0.97, 0.99, 1.00 for the lamp row, and 0.97 at once for the wheel, against 0.05 to 0.18 for the permutation puzzle and 0.35 to 0.55 for the cyclic Hanoi. The lamp row climbs a longer ladder than any real puzzle, because "the leftmost wrong lamp" is a long rule for a tree.
+
+Neither was kept. Both say the same thing as learnt depth: how deep a game is depends on the learner. "Leftmost wrong lamp" is one sentence to a person who notices the invariant and a deep tree to this learner. So learnt depth measures depth *for a given learner*, and a learner whose language has "the first k where" would mark these four games as shallow. That is the next measurement to try, and it fits the week's claim rather than breaking it: what GFL can say decides what counts as deep.
+
+### Friction fixed (two or more of four runs)
+
+- Inner `for` bounds may now be expressions of the outer loop variables: `(for j k (min 5 (+ k 1)) ...)` and `(for i (- k 1) (+ k 1) ...)` were rejected in two runs, which fell back on `:where` lists or padding. The error now names the bound that is not a number.
+- `depth --no-learn` measures only the cheap players (asked for in three runs scanning variants).
+- The round-8 sheet now says the greedy player's distance (sum of absolute differences, no wrap-around; three runs had to find out by trial), that the position limit counts every position reachable without passing a win (two runs expected the count to stop at the first win), and which learner the score uses.
+
+### Next
+
+A learner that can say "the first k where": a reduction that returns an index, `(min k :for k 1 n :where ...)`, among the features it builds. If the four trick games then fall while the cyclic Hanoi and the permutation puzzles stay, learnt depth will separate tricks from skills for a reason that can be written down.
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and found its limit and its fix: blind players cannot tell a puzzle from noise, but a small learner can, and it finds structure exactly as far as its language lets it say it. A learner that writes its rules in GFL gains on the permutation puzzles and on a Tower of Hanoi packed into one integer, more with more experience, while every learner stays at zero on scrambled noise; so a game's learnt depth is what GFL can say about it. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.

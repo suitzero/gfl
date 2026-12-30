@@ -70,6 +70,9 @@ export const bigLiterals = (text: string) => (text.match(/(?<![\w.])\d+(?:\.\d+)
 interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: number; tooBig: boolean; /** Each position's values, for the greedy cheap player (null if a Python state is not made of numbers). */ vecs?: (number[] | null)[] }
 
 /** Everything the score needs, from the graph alone, so GFL and Python are measured the same way. */
+/** Whether `depth` runs the learners (day 20: 3 of 4 design runs asked to skip them while scanning variants). */
+export const depthSettings = { learn: true };
+
 function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   const { moves, edges, won, count } = gr;
   const M = moves.length;
@@ -152,13 +155,14 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
     }
   }
   const cheap = goal < 0 || gr.tooBig ? undefined : cheapPlayers(gr, solution.length, goal);
+  const learn = cheap && depthSettings.learn;
   // farthest positions from the start, for designers looking for a hard start or goal (asked for by 3 runs on day 10)
   const dAll = new Int32Array(count).fill(-1);
   dAll[0] = 0;
   const fq2 = [0];
   for (let h = 0; h < fq2.length; h++) for (let m = 0; m < M; m++) { const t = edges[fq2[h] * M + m]; if (t >= 0 && dAll[t] < 0) { dAll[t] = dAll[fq2[h]] + 1; fq2.push(t); } }
   const far = fq2.slice(-FAR_KEEP).reverse().map((i) => ({ distance: dAll[i], values: gr.vecs?.[i] ?? null, won: !!won[i] }));
-  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: cheap ? learnability(gr) : undefined, learntGfl: cheap ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: cheap ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: cheap ? learnability(gr, 1, 'own') : undefined };
+  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined };
 }
 
 const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });

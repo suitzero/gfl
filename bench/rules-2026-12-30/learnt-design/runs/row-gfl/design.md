@@ -1,0 +1,3 @@
+What: "chase" — a row of 5 dials mod 12 starting at 9 3 9 3 9; move a<k><d> turns dial k and its right neighbour forward by d (1 or 2), the last dial turns alone; win when every dial shows 0.
+Why hard / what's learnable: dials only go up, so a dial at 9 must climb through 10, 11 before wrapping to 0 — value-greedy search is pushed away from the goal (25k positions looked at vs 13 on the best line; BFS 54k, DFS 153k of 249k); but a best move is always "turn the leftmost nonzero dial, by 2 unless it is at 11", which a small tree learns from p1, p2 thresholds (gain 0.999).
+Score: 10.900 (depth ratio 1928.38, gain 0.999, 80 tokens) — log2(1928.38) x 0.999.

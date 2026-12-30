@@ -1,0 +1,3 @@
+Game: Switchboard. 18 lamps plus a pilot lamp; switch m flips every lamp except lamp m (the pilot always flips); turn all lamps off from a fixed start that needs 10 presses.
+Why it is deep: every press flips 17 or 18 of 19 lamps, so "lamps lit" swings wildly and greedy explores all 262,144 positions, while BFS/DFS face an 18-way hypercube with the goal 10 presses away (best cheap player looks at 154,705 positions vs 11 on the best line); a learner finds the exact rule "press m when lamp m differs from the pilot" (99.9% vs 49.8% for a fixed move).
+Score: 13.750 (depth ratio 14064.11, gain 0.998, 74 tokens).

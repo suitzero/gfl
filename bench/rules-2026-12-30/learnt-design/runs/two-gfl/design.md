@@ -1,0 +1,3 @@
+What it is: two dials on a 547-notch wheel; "turn" advances the wheel dial w by one, "drop" lowers the load dial l by whatever w shows (mod 547); win with both at 0 (start w=300, l=546).
+Why search struggles / what is learnt: drop jumps l by large varying amounts and w must climb away from 0 before it wraps, so value-closeness misleads greedy and BFS/DFS sweep most of the 299,209 positions for a 248-move win; but the optimal rule is one comparison: drop exactly when w >= l (and l != 0), else turn -- a learner finds it, a fixed move cannot.
+Score: 9.077 (depth ratio 540.00, gain 1.000, 47 tokens).
