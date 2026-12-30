@@ -1,0 +1,6 @@
+(game oneway
+  (param n 5)
+  (state d<k> 1 :for k 1 n)
+  (let top<p> (min k :for k 1 n :where (= d<k> p) :else (+ n 1)) :for p 1 3)
+  (move m<a><b> :each [a b] [1 2] [2 3] [3 1] :if (< top<a> top<b>) d<top<a>> b)
+  (won (all (= d<k> 2) :for k 1 n)))

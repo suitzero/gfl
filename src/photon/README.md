@@ -6,7 +6,7 @@ This module encapsulates the photon and shot-noise simulation for the visual dem
 
 ## API Contract
 
-The primary data contract for the photon budget graph is exposed via `src/photon/index.ts`.
+The photon budget graph is in `simulator.ts`, `analysis.ts`, `overlay.ts` and `integration.ts`; import from the file you need.
 
 ### `computePhotonBudgetCurve`
 Computes the expected theoretical and simulated error and SNR metrics given a list of photon budgets.

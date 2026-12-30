@@ -1,0 +1,9 @@
+(game oneway
+  (param n 4)
+  ; d<k> = peg (1..3) of disc k
+  (state d<k> 1 :for k 1 n)
+  (let top<p> (min k :for k 1 n :where (= d<k> p) :else (+ n 1)) :for p 1 3)
+  (move <mv> :each [mv f t] [m12 1 2] [m23 2 3] [m31 3 1]
+     :if (< top<f> top<t>)
+     d<top<f>> t)
+  (won (all (= d<k> 2) :for k 1 n)))

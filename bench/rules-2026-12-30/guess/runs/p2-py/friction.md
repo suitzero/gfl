@@ -1,0 +1,5 @@
+- The answer grammar has no sqrt/round, so the natural closed form ((1+√3)^(n+1)-(1-√3)^(n+1))/(2√3)-1 had to be re-encoded as an exact big-integer generating-function trick (floor(B^(n+2)/(B^2-2B-2)) mod B); floats would go wrong past n≈40.
+- That integer trick grows as ~2n² bits, so it is exact but slows down for very large n (n=2000 takes ~0.16 s); no loop/sum or matrix power is allowed in the expression to do better.
+- No built-in Smith normal form / integer linear algebra in the standard library, so the Game 1 formula was derived by hand (cokernel of 1+x mod x^k-1) and only brute-force-checked up to m^n ≈ 2e6.
+- My first float formula was off by a factor of 2 (wrote 4√3 instead of 2√3); caught only because I printed it beside the BFS values.
+- Editing game2.py with sed to add a __main__ guard so check.py could import rec() was clumsy; I should have written it as a module from the start.

@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers.
 
 ## The question
 
@@ -483,6 +483,55 @@ Asked for by all four and not built: a tool that suggests the closed form from t
 
 - **Shortest counterexamples: yes, measurably.** Counterexamples are four times shorter than before, and the search against the reference closes a real hole in grading: 3% of wrong rules used to pass.
 - **Interpretations: half of it.** The useful half is params and sweeps: one file for every size, the tool checked against search at 70 sizes, wrong-looking-right formulas caught, and agents writing a fifth of the code to reach the same answers with more checking. The other half, a theory with a render interpretation and a finite-model interpretation, had no game that needed it this week, so it stays a candidate until two games ask for it.
+
+## Day 9: a formula suggested from the numbers
+
+All four GFL agents of day 8 asked for the same thing: they swept a game, read the counts, and worked the closed form out by hand. `gfl rules guess game.gfl n=2..12 [m=2..6] [--what reachable|shortest] [--at n=40,m=7]` does the search a person does with a table of numbers (`src/rules/guess.ts`):
+
+- **Closed forms:** the shortest expression over the params and 1 to 4 with `+ - * // ** factorial gcd`, by bottom-up enumeration up to 9 nodes, keeping one expression per distinct list of values (about 400,000 kept).
+- **Cases:** the same, split by one param's remainder mod 2, 3, 4 or 6, or two params at once; classes that one expression of no greater size fits are merged. Each extra case costs 3, so a split has to pay for itself.
+- **Recurrences:** for a single param, the lowest-order linear recurrence with constant coefficients and an optional constant term, solved in exact fractions, with two equations to spare.
+- **Evidence:** every guess is fitted without the largest fifth of the sizes and then checked on them, and the report says how many it predicted. A guess is a hypothesis; the held-out check is the evidence.
+
+On the week's games it finds `m ** (n - 1) if n % 2 == 0 else m ** n // gcd(m, 2)` for the ring lock (8 of 8 held-out sizes), `2 ** (n - 1) if n % 3 == 2 else 2 ** n` for lights out on a line, and a three-case formula by `n mod 4` for lights out on a 2 by n strip, each in about 4 seconds with one param and 15 to 22 seconds with two.
+
+### Fresh agents on two new games
+
+A new task sheet (`guess/task-*.md`) with two games no earlier day used. A ring lock whose moves turn a wheel and the one two places on (n wheels mod m), whose count has three cases (n odd, n = 2 mod 4, n = 0 mod 4) and a factor that depends on m's parity; and a one-way Tower of Hanoi (discs move only clockwise), whose shortest solution grows like (1 + sqrt 3)^n and has no closed form in whole numbers that a person writes down easily. The formula for the first is graded at 132 sizes up to 31 wheels, the second at n = 1 to 60, plus exact values at n = 14, 18, 22 and 30, beyond any search. Two GFL runs with `guess`, one GFL run without it (day 8's tools) as a control, two Python runs (`guess/runs/`, `guess/grade.py`).
+
+| run | skip formula, 132 sizes | one-way formula, n = 1..60 | values at 14, 18, 22, 30 | tokens written |
+|---|---|---|---|---|
+| GFL with guess (g1) | 132/132 | 60/60 | 4/4 | 192 |
+| GFL with guess (g2) | 132/132 | 60/60 | 4/4 | 241 |
+| GFL without guess (n1) | 132/132 | 60/60 | 4/4 | 178 |
+| Python (p1) | 132/132 | 60/60 | 4/4 | 726 |
+| Python (p2) | 132/132 | 60/60 | 4/4 | 794 |
+| GFL with the fixes below (g3) | 132/132 | 60/60 | 4/4 | 182 |
+
+- **Everyone got everything right again, so the tool did not change correctness.** Every agent derived the skip lock's three cases by its own algebra (two rings of n/2 wheels when n is even), and every one of the five, independently, wrote the one-way Hanoi as a digit of its generating function read in a large base, `B**(n+2) // (B**2 - 2*B - 2) % B - 1` with `B = 4**(n+2)`, because the answers allow no loops and no square roots. The GFL agents used `guess` as a second opinion: it found the same case split and the same recurrence on its own, and its `--at` predictions confirmed their values at n = 14 to 30.
+- **GFL agents wrote a quarter as much** (178 to 241 tokens against 726 to 794), as on day 8. The Python agents wrote their own breadth-first search for each game and checked the skip formula only up to about 2 million positions; the GFL agents checked theirs at up to 66 sizes, n up to 30, because the tool's counts for added amounts are exact at any size.
+- **The control run without `guess` took 2.5 times as long** (7.7 minutes against about 3), most of it a 4-minute search for Hanoi at n = 12 to 14 to check a formula `guess` would have extrapolated.
+
+### Friction, and what changed
+
+| friction | runs | change |
+|---|---|---|
+| `guess --at n=14,18,22,30` read the list as four params and printed NaN | 2 | `--at n=14,18,22` is a list of sizes; `--at n=40,m=7` is one size |
+| no way to name a repeated piece of a formula (`4**(n+2)` pasted five times) | 2 | `(B := 4**(n+2))` in Python style, as in Python itself; `(let (B ...) body)` in prefix |
+| the prefix spelling of `--expect` had no `mod`, `floor` or `//` in some places, and a failed prefix formula reported the Python reader's error ("Unknown function mod") | 3 | prefix has `mod`, `quot`, `floor (/ a b)` and `let`; an unreadable formula reports the error in the spelling it seems to use and lists both spellings |
+| a size with no exact answer (search stopped) printed "NO (got none)" and counted as a failed formula | 2 | it prints "formula gives X, not checked" and the summary counts checked sizes only |
+| `guess` found the recurrence but no formula, so the whole-number digit trick was done by hand | 5 (one game) | `guess` prints the recurrence as one exact formula, `(B := 8**(n + 1))**(n) * (2*B + 2) // (B**2 - 2*B - 2) % B - 1`, checked against 80 terms of the recurrence before it is shown |
+
+The last row comes from one game, so by the week's rule it is not a language change; it is the output of `guess` itself, which already had the recurrence in hand. A fresh run with the fixes (g3) used the printed formula as its answer, every value right; its remaining complaints were that the task sheet did not list `:=` as allowed in answers (it is valid Python, so the grader accepts it; the sheet is fixed in `task-gfl-v2.md`), and that the Hanoi game is plain search past n = 12. Kept as candidates, one game each: a peg family for the three Hanoi moves (two runs wrote three near-copies, though `:each` covers it), and `structure` printing the invariant factors of the added amounts (one run).
+
+### What slowed this round
+
+- **The benchmark did not separate anything, for the second day running.** Days 8 and 9 both ended 100% for every run in both languages, because the agents know the algebra (Smith normal form, generating functions) that the games need. The token counts and times still differ, but correctness cannot show whether a tool helps. The next round's tasks should be games whose answers have no theory the agents already know, where fitting numbers is the only way, so that a run without the tool can fail.
+- **The first version of `guess` enumerated twice** (once for the held-out fit, once for all sizes) and timed out in tests; it now enumerates once over every size and fits subsets of it.
+
+### Next
+
+Measure depth by a cheap player: how many more moves a greedy or short-lookahead player needs than the optimal one, the experiment day 6 pointed to after every graph measure was gamed. It also gives the next benchmark what days 8 and 9 lacked: a quantity no agent can derive by algebra.
 
 ## For a one-page portfolio
 
