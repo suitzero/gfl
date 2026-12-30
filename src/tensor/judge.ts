@@ -15,6 +15,7 @@ import { compile, evaluate, type Values } from './run';
 import { makeInputs, perturbAfter } from './inputs';
 import { runPython, type PyCase } from './python';
 import { runTensorVM, type TensorPort } from './vm';
+import { compileTensorGLSL, type GLProgram } from './glsl';
 import type { MLTask } from './tasks';
 import type { Ins } from './refs';
 
@@ -25,9 +26,11 @@ export type Clause =
   | ({ kind: 'sizes'; dims: Record<string, number>[] } & Tol)
   | ({ kind: 'stable'; scale?: Record<string, number>; shift?: Record<string, number> } & Tol)
   | ({ kind: 'causal'; input: string[] } & Tol)
-  | { kind: 'deterministic'; workers: number[]; crash: boolean };
+  | { kind: 'deterministic'; workers: number[]; crash: boolean }
+  /** Day 41: the answer compiled to GLSL gives the interpreter's outputs on the GPU (GFL answers only). */
+  | ({ kind: 'gpu' } & Tol);
 
-export interface ClauseResult { kind: Clause['kind']; pass: boolean; error: number; detail: string }
+export interface ClauseResult { kind: Clause['kind']; pass: boolean; error: number; detail: string; skipped?: boolean }
 export interface MLVerdict { pass: boolean; score: number; clauses: ClauseResult[]; ops?: number; lines: number }
 
 export type Answer = { stack: 'gfl'; source: string } | { stack: 'numpy'; file: string; source: string };
@@ -39,6 +42,8 @@ export interface JudgeOptions {
   spawn?: (id: number) => TensorPort;
   /** BLAS threads for the NumPy determinism clause. */
   threads?: number;
+  /** Runs a program compiled to GLSL on a GPU, for the gpu clause; without it that clause is not checked. */
+  gpu?: (prog: GLProgram, inputs: Record<string, Float32Array>) => Promise<Record<string, Float32Array>>;
 }
 
 interface Case { label: string; dims: Record<string, number>; inputs: Values }
@@ -122,7 +127,7 @@ export async function judgeML(task: MLTask, answer: Answer, opts: JudgeOptions =
         plan.push({ clause, cases: [example, { label: `positions after ${cut} redrawn`, dims: task.dims, inputs: perturbAfter(task, example.inputs, clause.input, cut, task.dims, 77) }], want: () => null });
         break;
       }
-      case 'deterministic': break;
+      case 'deterministic': case 'gpu': break;
     }
   }
   const all = plan.flatMap((p) => p.cases);
@@ -150,6 +155,8 @@ export async function judgeML(task: MLTask, answer: Answer, opts: JudgeOptions =
 
   const det = clauses.find((c): c is Extract<Clause, { kind: 'deterministic' }> => c.kind === 'deterministic');
   if (det) results.push(await determinism(task, answer, det, opts, example));
+  const gpuClause = clauses.find((c): c is Extract<Clause, { kind: 'gpu' }> => c.kind === 'gpu');
+  if (gpuClause) results.push(await onGPU(task, answer, gpuClause, opts, example, outShape(task.dims)));
 
   const ops = answer.stack === 'gfl' ? (() => { try { return compile(answer.source).ops; } catch { return undefined; } })() : undefined;
   const score = results.length ? results.reduce((s, r) => s + (r.pass ? 1 : r.error === Infinity ? 0 : 1 / r.error), 0) / results.length : 0;
@@ -160,6 +167,24 @@ export async function judgeML(task: MLTask, answer: Answer, opts: JudgeOptions =
     ops,
     lines: lineCount(answer.source, answer.stack === 'gfl' ? ';' : '#'),
   };
+}
+
+async function onGPU(task: MLTask, answer: Answer, clause: Extract<Clause, { kind: 'gpu' }>, opts: JudgeOptions, example: Case, shape: number[]): Promise<ClauseResult> {
+  const skip = (why: string): ClauseResult => ({ kind: 'gpu', pass: true, error: 0, detail: `not checked: ${why}`, skipped: true });
+  if (answer.stack !== 'gfl') return skip('NumPy answers do not compile to GLSL');
+  if (!opts.gpu) return skip('no GPU runner (gfl ml ... --gpu, where Chrome is installed)');
+  let cpu: Float32Array;
+  let gpu: Float32Array | undefined;
+  try {
+    cpu = evaluate(compile(answer.source, task.dims), example.inputs)[task.output.name].data;
+    const inputs = Object.fromEntries(Object.entries(example.inputs).map(([k, v]) => [k, Float32Array.from(v.data)]));
+    gpu = (await opts.gpu(compileTensorGLSL(answer.source, task.dims), inputs))[task.output.name];
+  } catch (e) {
+    return { kind: 'gpu', pass: false, error: Infinity, detail: (e as Error).message };
+  }
+  if (!gpu) return { kind: 'gpu', pass: false, error: Infinity, detail: `the GPU gave no '${task.output.name}'` };
+  const c = compare({ ok: true, data: gpu, shape }, cpu, shape, clause);
+  return { kind: 'gpu', pass: c.error <= 1, error: c.error, detail: c.error <= 1 ? `the GPU agrees with the interpreter (worst ${c.error.toFixed(3)} of the tolerance)` : `the GPU differs from the interpreter: ${c.detail}` };
 }
 
 /** Bigger sizes for the determinism runs, so the work splits into many grains (and BLAS uses threads). */
@@ -210,6 +235,6 @@ async function determinism(task: MLTask, answer: Answer, clause: Extract<Clause,
 /** One line per clause, for people and for agents' feedback. */
 export function formatVerdict(v: MLVerdict): string {
   const lines = [`${v.pass ? 'PASS' : 'FAIL'}  score ${v.score.toFixed(3)}  ${v.lines} lines${v.ops !== undefined ? `  ${v.ops} ops` : ''}`];
-  for (const c of v.clauses) lines.push(`  ${c.pass ? 'ok  ' : 'FAIL'} ${c.kind}: ${c.detail}`);
+  for (const c of v.clauses) lines.push(`  ${c.skipped ? '--  ' : c.pass ? 'ok  ' : 'FAIL'} ${c.kind}: ${c.detail}`);
   return lines.join('\n');
 }

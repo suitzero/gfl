@@ -5,7 +5,7 @@ import { availableParallelism } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ML_TASKS, findTask, type MLTask } from './tasks';
-import { bigDims, formatVerdict, judgeML, type Answer, type MLVerdict } from './judge';
+import { bigDims, formatVerdict, judgeML, type Answer, type JudgeOptions, type MLVerdict } from './judge';
 import { makeInputs } from './inputs';
 import { compile, evaluate } from './run';
 import { runTensorVM, type TensorPort } from './vm';
@@ -20,6 +20,8 @@ export const ML_USAGE = `Usage:
   gfl ml setup --run <dir> --stack gfl|numpy [--tasks a,b] [--cli "<command>"]   agent trial folders
   gfl ml report <run dir> [--out summary.md]     passes, checks and lines per stack
   gfl ml bench [--out <dir>]                     VM determinism and speed, and NumPy's bits under splitting
+
+judge, check and adversary take --gpu: GFL answers are also compiled to GLSL and run in a headless Chrome (the gpu clause; without --gpu it is not checked).
 
 Tasks: ${ML_TASKS.map((t) => t.id).join(', ')}.`;
 
@@ -59,7 +61,7 @@ export interface AdversaryRow {
   example: boolean; heldOut: boolean; full: boolean; failed: string[];
 }
 
-export async function adversary(spawn: (id: number) => TensorPort, tmp: string, log: Log = () => {}, stacks: readonly ('gfl' | 'numpy')[] = ['gfl', 'numpy']): Promise<AdversaryRow[]> {
+export async function adversary(spawn: (id: number) => TensorPort, tmp: string, log: Log = () => {}, stacks: readonly ('gfl' | 'numpy')[] = ['gfl', 'numpy'], gpu?: JudgeOptions['gpu']): Promise<AdversaryRow[]> {
   const rows: AdversaryRow[] = [];
   for (const task of ML_TASKS) {
     const variants = [
@@ -72,7 +74,7 @@ export async function adversary(spawn: (id: number) => TensorPort, tmp: string, 
         const src = v[stack];
         if (!src) continue;
         const answer: Answer = stack === 'gfl' ? { stack, source: src } : { stack, file: writePy(tmp, `${task.id}-${v.name}`, src), source: src };
-        const verdict = await judgeML(task, answer, { spawn });
+        const verdict = await judgeML(task, answer, { spawn, gpu });
         const ok = (k: string) => verdict.clauses.find((c) => c.kind === k)?.pass ?? true;
         rows.push({
           task: task.id, variant: v.name, stack, right: v.right,
@@ -165,13 +167,13 @@ Run \`${cli} check .\` in this folder. It prints PASS or FAIL and one line per c
   return made;
 }
 
-export async function checkTrial(dir: string, spawn: (id: number) => TensorPort): Promise<{ verdict: MLVerdict; text: string }> {
+export async function checkTrial(dir: string, spawn: (id: number) => TensorPort, gpu?: JudgeOptions['gpu']): Promise<{ verdict: MLVerdict; text: string }> {
   const meta = JSON.parse(readFileSync(join(dir, '.trial.json'), 'utf8')) as { task: string; stack: 'gfl' | 'numpy' };
   const task = findTask(meta.task);
   const file = join(dir, meta.stack === 'gfl' ? 'solution.gfl' : 'solution.py');
   let verdict: MLVerdict;
   try {
-    verdict = await judgeML(task, answerFrom(file), { spawn });
+    verdict = await judgeML(task, answerFrom(file), { spawn, gpu });
   } catch (e) {
     verdict = { pass: false, score: 0, clauses: [{ kind: 'matches', pass: false, error: Infinity, detail: (e as Error).message }], lines: 0 };
   }
@@ -276,6 +278,19 @@ export function benchTable(r: { runs: { config: string; ms: number; sameBits: bo
 // ---------------------------------------------------------------- command
 
 export async function mlCommand(args: string[], log: Log, workerFile: string | undefined): Promise<number> {
+  // --gpu (day 41): also grade GFL answers on the GPU, in a headless Chrome started on first use
+  let runner: import('../gfl/browserGL').ShaderRunner | undefined;
+  const gpu: JudgeOptions['gpu'] = args.includes('--gpu')
+    ? async (prog, inputs) => { runner ??= await (await import('../gfl/browserGL')).ShaderRunner.launch(); return runner.tensors(prog, inputs); }
+    : undefined;
+  try {
+    return await mlSub(args.filter((a) => a !== '--gpu'), log, workerFile, gpu);
+  } finally {
+    await runner?.close();
+  }
+}
+
+async function mlSub(args: string[], log: Log, workerFile: string | undefined, gpu: JudgeOptions['gpu']): Promise<number> {
   const [sub, ...rest] = args;
   const spawn = (/* id */) => {
     if (!workerFile) throw new Error('no worker file to start VM workers from');
@@ -290,12 +305,12 @@ export async function mlCommand(args: string[], log: Log, workerFile: string | u
     const [id, file] = rest;
     if (!id || !file) throw new Error('judge needs a task and a solution file');
     const task = findTask(id);
-    const v = await judgeML(task, answerFrom(file), { spawn });
+    const v = await judgeML(task, answerFrom(file), { spawn, gpu });
     log(formatVerdict(v));
     return v.pass ? 0 : 1;
   }
   if (sub === 'check') {
-    const { verdict, text } = await checkTrial(rest[0] ?? '.', spawn);
+    const { verdict, text } = await checkTrial(rest[0] ?? '.', spawn, gpu);
     log(text);
     return verdict.pass ? 0 : 1;
   }
@@ -304,7 +319,7 @@ export async function mlCommand(args: string[], log: Log, workerFile: string | u
     const tmp = join(values.out ? dirname(resolve(values.out)) : '.', '.ml-adversary');
     const stacks = (values.stacks ?? 'gfl,numpy').split(',').filter((x): x is 'gfl' | 'numpy' => x === 'gfl' || x === 'numpy');
     const made = !existsSync(tmp);
-    const rows = await adversary(spawn, tmp, log, stacks);
+    const rows = await adversary(spawn, tmp, log, stacks, gpu);
     if (made) rmSync(tmp, { recursive: true, force: true }); // the answers' Python files, written for this run
     log(adversaryTable(rows));
     if (values.out) { mkdirSync(dirname(resolve(values.out)), { recursive: true }); writeFileSync(values.out, `${JSON.stringify(rows, null, 2)}\n`); }
