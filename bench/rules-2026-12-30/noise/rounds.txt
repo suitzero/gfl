@@ -1,0 +1,52 @@
+== design-d30/runs/b
+seed 1 done gain 0.61
+seed 1 bits 6.43
+seed 2 done gain 0.66
+seed 2 bits 5.70
+seed 3 done gain 0.64
+seed 3 bits 6.49
+seed 4 kept round 0
+seed 4 done gain 0.66
+seed 4 bits 5.75
+seed 5 done gain 0.54
+seed 5 bits 5.70
+seed 6 done gain 0.63
+seed 6 bits 5.64
+seed 7 done gain 0.54
+seed 7 bits 6.63
+seed 8 kept round 0
+seed 8 kept round 1
+seed 8 done gain 0.60
+seed 8 bits 4.00
+seed 9 kept round 0
+seed 9 kept round 1
+seed 9 done gain 0.67
+seed 9 bits 5.58
+== design-d33/runs/b
+seed 1 kept round 0
+seed 1 kept round 1
+seed 1 done gain 0.77
+seed 1 bits 4.00
+seed 2 kept round 0
+seed 2 done gain 0.76
+seed 2 bits 4.95
+seed 3 kept round 0
+seed 3 kept round 1
+seed 3 done gain 0.76
+seed 3 bits 5.13
+seed 4 done gain 0.73
+seed 4 bits 5.43
+seed 5 done gain 0.75
+seed 5 bits 5.17
+seed 6 kept round 0
+seed 6 kept round 1
+seed 6 done gain 0.78
+seed 6 bits 3.70
+seed 7 kept round 0
+seed 7 done gain 0.79
+seed 7 bits 5.13
+seed 8 kept round 0
+seed 8 done gain 0.76
+seed 8 bits 5.00
+seed 9 done gain 0.71
+seed 9 bits 5.21

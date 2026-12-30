@@ -1096,7 +1096,9 @@ Split noise has come up in every agent report since day 29. One guess at its cau
 | Crane | 4.88, 0.09 | 3.90, 0.11 |
 | Gap Lines | 4.86, 0.56 | 4.34, 0.61 |
 
-Interpolating cuts the average spread from 0.49 to 0.40 bits, and much more for two designs, but the big outliers (a split at 3.7 or 4.0 among fives) are there either way: they come from splits where the learner itself gains less, not from where the ladder is cut. That is not enough to change every score again, so the score stays as it is; the middle of five splits already narrows a spread of 0.5 to roughly 0.25. A steadier learner, not a smoother cut, is what would help next.
+Interpolating cuts the average spread from 0.49 to 0.40 bits, and much more for two designs, but the big outliers (a split at 3.7 or 4.0 among fives) are there either way: they come from splits where the learner itself gains less, not from where the ladder is cut. That is not enough to change every score again, so the score stays as it is; the middle of five splits already narrows a spread of 0.5 to roughly 0.25.
+
+Logging the learner on Overdrive and Gap Lines (bench/rules-2026-12-30/noise/rounds.txt) shows where the low splits come from: in each of the three splits that scored 3.7 to 4.0, the learner kept both of its rounds of self-built lets, and with those combined questions it reaches the same gain with a much shorter rule. So the outliers are not mistakes: on those splits the learner found a shorter description of the skill. Which split gets there depends on a small validation (the second round is kept only if it does better on a quarter of the positions), and making that decision once for every split would only move the arbitrariness from the splits to that one decision. The median of five keeps it honest: a design scores low only if most splits find the short rule.
 
 ## For a one-page portfolio
 
