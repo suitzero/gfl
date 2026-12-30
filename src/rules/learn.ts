@@ -119,7 +119,7 @@ function gflFeatures(vecs: number[][], goal?: number[], level: 1 | 2 = 1): Featu
 /** The pointer leaf over features `ptr` that is right most often here, with how often. */
 function bestPointer(X: number[][], best: number[][], idx: number[], ptr: readonly number[]): { node: Node; right: number } | null {
   let out: { node: Node; right: number } | null = null;
-  for (const f of ptr) for (const a of [1, 2]) {
+  for (const f of ptr) for (const a of [1, 2, -1, -2]) {
     // b = the most common (move - a * feature) among best moves
     const count = new Map<number, number>();
     for (const i of idx) { const v = a * X[i][f]; for (const m of best[i]) count.set(m - v, (count.get(m - v) ?? 0) + 1); }
@@ -293,7 +293,12 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
     for (const f of rules) { if (pointable.includes(f) && ptr.length < 48) ptr.push(feats.length); feats.push(f); }
   }
   const X = raw.map((x) => feats.map((f) => f.at(x)));
-  const best = sample.map((s) => { const out: number[] = []; for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0 && toGo[t] === toGo[s] - 1) out.push(m); } return out; });
+  // Day 26: the skill learner numbers moves in the order of their names (r1 r2 ... r10), not the
+  // order they were declared in, so scrambling the declaration does not hide "press button x".
+  const order = features === 'skill' ? naturalOrder(g.moves) : g.moves.map((_, m) => m);
+  const rank = new Int32Array(M);
+  order.forEach((m, r) => { rank[m] = r; });
+  const best = sample.map((s) => { const out: number[] = []; for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0 && toGo[t] === toGo[s] - 1) out.push(rank[m]); } return out; });
   const half = Math.floor(sample.length / 2);
   const train = Array.from({ length: half }, (_, i) => i), test = Array.from({ length: sample.length - half }, (_, i) => half + i);
   let tree = grow(X, best, train, M, treeDepth, ptr);
@@ -326,13 +331,19 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   const treeRight = test.filter((i) => best[i].includes(predict(tree, X[i]))).length / test.length;
   const fixedRight = test.filter((i) => best[i].includes(fixedMove)).length / test.length;
   const gain = fixedRight >= 1 ? 0 : Math.max(0, (treeRight - fixedRight) / (1 - fixedRight));
-  const say = (n: Node, depth: number): string => ('leaf' in n ? g.moves[n.leaf]
+  const say = (n: Node, depth: number): string => ('leaf' in n ? g.moves[order[n.leaf]]
     : 'ptr' in n ? `(move number ${n.ptr.a === 1 ? '' : `${n.ptr.a} x `}${feats[n.ptr.f].text}${n.ptr.b ? ` ${n.ptr.b > 0 ? '+' : '-'} ${Math.abs(n.ptr.b)}` : ''})`
     : depth === 0 ? '...' : `(if (< ${feats[n.f].text} ${n.t}) ${say(n.lo, depth - 1)} ${say(n.hi, depth - 1)})`);
   const splits = (n: Node): number => ('leaf' in n || 'ptr' in n ? 0 : 1 + splits(n.lo) + splits(n.hi));
   const gainOf = (t: Node) => { const r = test.filter((i) => best[i].includes(predict(t, X[i]))).length / test.length; return fixedRight >= 1 ? 0 : Math.max(0, (r - fixedRight) / (1 - fixedRight)); };
   const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t) }; }) : undefined;
   return { positions: sample.length, features, rule: say(tree, learnSettings.ruleDepth), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
+}
+
+/** Move indices sorted by name, a number at the end of a name compared as a number. */
+function naturalOrder(names: readonly string[]): number[] {
+  const key = names.map((n) => { const m = /^(.*?)(-?\d+)$/.exec(n); return m ? { p: m[1], v: Number(m[2]) } : { p: n, v: -Infinity }; });
+  return names.map((_, i) => i).sort((i, j) => (key[i].p < key[j].p ? -1 : key[i].p > key[j].p ? 1 : key[i].v - key[j].v || i - j));
 }
 
 /** Tree depths of the skill ladder. */

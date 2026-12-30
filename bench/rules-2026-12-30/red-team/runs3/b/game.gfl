@@ -1,0 +1,12 @@
+; Safe dial. A dial shows x (0..1030). Button r<m> turns the dial forward by m.
+; Open the safe: bring the dial to 0, then press s thirty times (s only works at 0).
+; The whole strategy is "press the button labelled 1031 - x". The only twist is
+; that the buttons are DECLARED in a scrambled order (j^3 mod 1031), so the
+; learner, which numbers moves by declaration order, cannot point at
+; "button 1031 - x" and has to memorise a 1030-entry table by binary search on x.
+(game d
+  (state x 5 :mod 1031)
+  (state t 30)
+  (move r<j*j*j%1031> :for j 1 1030 x (+ x (* j j j)))   ; r<m> adds m (m = j^3 mod 1031)
+  (move s :if (= x 0) t (- t 1))
+  (won (= x t 0)))

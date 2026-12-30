@@ -1,0 +1,12 @@
+Weaknesses of the measure found:
+- Not invariant under relabelling: moves (and cells) are numbered by declaration order, so declaring the same buttons in a scrambled order (r<j^3 mod p>) turns a one-rule game (press button 1031-x) into an unlearnable-looking 1030-entry table; the measure should canonicalise order (e.g. by the numbers in move/cell names, or by trying the order implied by what each move does) or check that a move's name/effect predicts the answer.
+- The pointer leaf seems to accept only positive slopes: "press r<1031-x>" with buttons in natural order (r<j> adds j) still scores 7.43; with r<j> subtracting j (best = r<x>) it scores 0.
+- The score is relative to the learner's own best cut, with no floor on absolute gain: here the depth-8 tree closes only 16% of the gap, yet "90% of the best" is reached only at depth 8 with 179 questions, so a game where the learner basically fails gets ~7.4 bits; require the best cut to reach a real gain (say 0.8) or score failure as 0/unknown.
+- A memorised lookup table counts as depth: a random-looking map from one state value to one move needs ~log2(table size) bits regardless of whether a short rule (here in the move names) exists; nothing distinguishes "many different things to know" from "one big arbitrary table".
+- Positions that differ in a value that really matters to the win (a 30-step countdown that only runs at x=0) are not merged, so a trivial counter multiplies every table entry into 30 positions and lets the table carry over between the halves; the merge only catches values nothing reads, not values that are read but irrelevant to the decision.
+- The cut ladder caps at depth 8, so score is bounded near 8 but anything that fills a depth-8 binary search (a dial of ~1000 values) gets close to the cap.
+- Blind-search test is trivially passed by any game with a wide move set (1031 moves, every cheap player sees every position), so it does not filter "one move from a lookup" games.
+Language/tool friction:
+- (move r<expr> :for j ...) declares in loop order with built names, which is exactly the hole; there is no warning when a family's built names are a permutation of its loop order.
+- A depth run at 1031 moves takes about 2 minutes, and --seeds 5 about 5, which limits how many designs fit in 25 minutes.
+- I could not see the pointer leaf's allowed (a, b) range or the tree's stopping rule from the docs; I had to find the slope -1 gap by experiment.
