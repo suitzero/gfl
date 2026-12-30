@@ -1,0 +1,10 @@
+; Two dials on one wheel of n notches.
+; turn: the wheel dial w moves up one notch (wrapping at n).
+; drop: the load dial l is lowered by however many notches w shows.
+; Win: both dials at 0.
+(game wheel-and-load
+  (param n 547 s 300 t 546)
+  (state w s l t :mod n)
+  (move turn w (+ w 1))
+  (move drop l (- l w))
+  (won (= w l 0)))

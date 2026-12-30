@@ -1,0 +1,9 @@
+- The task sheet says the 300,000 limit is on a BFS that stops at a won position, but the tool rejected an 2^20-position game whose BFS-to-win would have been ~264k ("more than 300,000 positions"); it counts the whole reachable set.
+- "Depth-first in random move order ... 20 fixed orders" is not specified (per-node shuffle or one permutation per seed?), so the best start can only be found by trial; my last gains came from fitting the start to those 20 seeds, not from design.
+- Only the 20-seed average is printed for depth-first; no spread or per-seed counts, so I could not tell signal from seed noise.
+- "Greedy, nearest values to the won position" does not say what distance it uses (sum of absolute differences? count of differing cells?).
+- The learner's let discovery was fragile: the same game with a different start dropped from gain 0.987 to 0.586 because it stopped finding the parity let; I had to add a redundant pilot lamp to make the best move a plain pairwise comparison.
+- No flag to measure only part (just positions/cheap players, or just the learner), and no way to sweep start positions in one run; each measurement near the limit cost 20-30 s.
+- The learner's rule is cut off with "..."; there is no option to print the whole tree.
+- The 80-token limit counts Python tokens, so tuple plumbing like (0,) + (1,) * 9 costs a lot; two of my better starts were rejected at 82 and 84 tokens purely for how the start tuple was spelled.
+- The tokens command shows counts per line but not which tokens were counted, so trimming is guesswork.

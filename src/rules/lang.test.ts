@@ -88,3 +88,14 @@ describe('rule-game language', () => {
     expect(() => parseRuleGame('(game g (state a 0) (move m a 1 a 2))')).toThrow(/twice/);
   });
 });
+
+describe('inner for bounds (day 20)', () => {
+  it('may be expressions of the outer loop variables', () => {
+    const g = parseRuleGame('(game g (state c<k> 0 :for k 1 4) (move a<k> :for k 1 4 (for j k (min 4 (+ k 1)) c<j> (+ c<j> 1))))');
+    expect(applyMove(g, g.start, 'a2')).toEqual([0, 1, 1, 0]);
+    expect(applyMove(g, g.start, 'a4')).toEqual([0, 0, 0, 1]);
+  });
+  it('say which bound is not a number', () => {
+    expect(() => parseRuleGame('(game g (state c<k> 0 :for k 1 4) (move a<k> :for k 1 4 (for j k (+ q 1) c<j> 1)))')).toThrow(/the bound \(\+ q 1\) is not a number/);
+  });
+});

@@ -1,0 +1,8 @@
+; Lamp row: 18 graded lamps followed by 12 hidden ones. Pressing button k flips
+; lamp k and the 12 lamps to its right (13 in all, running into the hidden part).
+; Start all dark; win when lamps 1..18 show the pairs pattern
+; off, on on, off off, on on, ... (lamp k lit when floor(k/2) is odd).
+(game lamprow
+  (state c<k> 0 :for k 1 30 :mod 2)
+  (move p<k> :for k 1 18 (for j 0 12 c<k+j> (+ c<k+j> 1)))
+  (won (all (= c<k> (mod (floor (/ k 2)) 2)) :for k 1 18)))

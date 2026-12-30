@@ -1,0 +1,7 @@
+; Chase on a row: five dials, each counting mod 12.
+; Move a<k><d> turns dial k and its right neighbour forward by d (1 or 2); the last dial turns alone.
+; Win: every dial shows 0. Dials only go up, so a dial near 0 from above (e.g. 9) must climb past 11.
+(game chase
+  (state c<k> [9 3 9 3 9] :for k 1 5 :mod 12)
+  (move a<k><d> :for k 1 5 d 1 2 (for j 1 5 :where (in j k (+ k 1)) c<j> (+ c<j> d)))
+  (won (not (any c<k> :for k 1 5))))

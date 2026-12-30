@@ -1,0 +1,3 @@
+Game: a row of 18 lamps (plus 12 hidden ones after it); button k flips lamp k and the 12 lamps to its right; from all dark, light the "pairs" pattern (off, on on, off off, ...).
+Blind search struggles because every press flips 13 lamps, so lamp-count closeness says almost nothing, the 2^18 = 262,144 positions all differ, and the 11-press answer is one specific subset (BFS 225k, DFS 133k, greedy 137k positions); a learner learns "press the leftmost wrong lamp" (and reads the hidden lamps as a record of the rightmost buttons), since only buttons <= k touch lamp k.
+Score: 13.379 (depth ratio 11073.5, gain 0.996, 74 tokens).

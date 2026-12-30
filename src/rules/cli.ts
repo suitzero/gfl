@@ -16,7 +16,7 @@ function* combos(ranges: [string, number[]][], at = 0, acc: Record<string, numbe
 }
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
 import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
-import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, whyNot } from './depth';
+import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, depthSettings, whyNot } from './depth';
 import { DFS_ORDERS } from './cheap';
 import { learntDepth } from './learn';
 import { playTrace, PROBE_BUDGET, traces, TRAIN, type Trace } from './hidden';
@@ -65,9 +65,9 @@ export const RULES_USAGE = `Usage:
   gfl rules traces <h-game> | probe <h-game> --moves a,b | fit <h-game> <file>   hidden games (day 5)
   gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
   gfl rules design --theme two|three|grid|row|wrap|free --lang game|py   day 6 task sheet
-  gfl rules depth <game.gfl|game.py> [--round 4] [--brief] [--far N]
+  gfl rules depth <game.gfl|game.py> [--round 4..8] [--brief] [--far N] [--no-learn]
                                           positions, fewest moves to win, random play, cheap players, tokens, score;
-                                          --brief prints one line, --far N the N positions farthest from the start
+                                          --brief prints one line, --far N the N positions farthest from the start, --no-learn skips the learners (faster, for scanning variants)
   gfl rules designreport <dir> [--out f] [--round 1]  score every <name>-gfl and <name>-py design
   gfl rules guess <game.gfl> n=2..12 [m=2..6] [--what reachable|shortest] [--at n=40,m=7 ...]
                                           suggest a formula from the counts at every size: the shortest closed form
@@ -80,7 +80,7 @@ export const RULES_USAGE = `Usage:
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -146,13 +146,14 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'design') {
     const theme = values.theme ?? 'free';
     if (!DESIGN_THEMES[theme]) throw new Error(`themes: ${Object.keys(DESIGN_THEMES).join(' ')}`);
-    log(designSheet(theme, values.lang === 'py' ? 'py' : 'game', cli, DEPTH_LIMIT, PLAYOUTS, values.round === '4' ? 4 : 3));
+    log(designSheet(theme, values.lang === 'py' ? 'py' : 'game', cli, DEPTH_LIMIT, PLAYOUTS, values.round === '4' ? 4 : values.round === '8' ? 8 : 3));
     return 0;
   }
   if (sub === 'depth') {
     const file = positionals[0];
-    if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..4] [--brief] [--far N]');
+    if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..8] [--brief] [--far N] [--no-learn]');
     const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : values.round === '6' ? 6 : values.round === '7' ? 7 : values.round === '8' ? 8 : 3;
+    depthSettings.learn = !values['no-learn'];
     const d = depthOf(file, provided, values.brief ? undefined : (line) => process.stderr.write(`${line}\n`));
     if (d.error) { log(`ERROR ${d.error}`); return 1; }
     const why = whyNot(d, round);

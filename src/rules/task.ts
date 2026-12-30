@@ -186,7 +186,32 @@ export const DESIGN_THEMES: Record<string, string> = {
 /** Day 6: design a game whose rules are short and whose shortest win is long. */
 export function designSheet(theme: string, lang: 'game' | 'py', cli: string, limit: number, playouts: { runs: number; length: number }, round = 3): string {
   const file = lang === 'py' ? 'game.py' : 'game.gfl';
-  const common = round === 4 ? `# Design a deep game
+  const common = round === 8 ? `# Design a deep game
+
+Design a one-player puzzle that is hard for a player with no plan, but that rewards experience: a player who has studied many positions should play it much better than one who always presses the same move.
+
+Theme: ${DESIGN_THEMES[theme]}
+
+Your score is the product of two measurements:
+1. How hard blind search is. Three cheap players (breadth-first, depth-first in random move order, greedy: always next the position whose numbers are closest to the won position's, by the sum of the absolute differences, no wrap-around) count the positions they look at before they hold a win, after merging positions no player could tell apart. The depth ratio is the smallest count divided by the positions on the best solution. The score uses log2 of it.
+2. How much experience buys. Positions from which a win can be reached are labelled with their best moves (those that bring the win one move closer). A small decision tree studies half of them and picks a move on the other half; its questions are short GFL expressions over the position's numbers, including lets it builds itself from the expressions it finds useful (sums, differences, products, remainders). The gain is how much of the gap between always pressing the best single move and perfect play the tree closes, on positions it never studied (0 to 1). The tool also prints learners without self-built lets; the score uses the one with them.
+
+score = log2(depth ratio) x gain. Noise is shallow: a game whose best moves follow no pattern scores near 0 however hard it is to search.
+
+The game counts only if:
+- at most ${limit.toLocaleString('en-US')} positions can be reached from the start without passing through a won position (every such position is counted, not only those found before the first win);
+- a won position can be reached, and the start is not won;
+- it has at least two moves, and its rules are at most ${DESIGN_MAX_TOKENS} tokens (comments and layout are free);
+- it follows the theme.
+
+Measure your game with:
+  node ${cli} rules depth ${file} --round 8
+It prints the positions, the fewest moves to win, what each cheap player looked at, what each learner gained and the rule it found, your rules' length in tokens, and the score. A measurement can take a minute or two for games near the position limit; try small sizes first, and add --no-learn to measure only the cheap players while you scan variants. To see where the tokens go:
+  node ${cli} rules tokens ${file}
+
+Submit the best design you find, in ${file} in this folder. You may try as many designs as you like; keep drafts in other files if you wish, but only ${file} is graded.
+
+Also write design.md (three lines: what the game is, why blind search struggles and what a learner can learn, its score) and friction.md: a short list of every place where the language or the tools got in the way, or where you wanted something they do not have. One line each, concrete.` : round === 4 ? `# Design a deep game
 
 Design a one-player puzzle that is hard for a player with no plan: a player who searches blindly needs to look at many positions for every move of the best solution.
 

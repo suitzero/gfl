@@ -669,12 +669,20 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
         for (let i = 0; i < list.length; i++) {
           const it = list[i];
           if (head(it) === 'for') {
-            // Outer loop variables are filled in first, so a bound may be one: (for k 1 j ...) inside a family over j.
-            const xs = (it as List).items.slice(1).map((x) => (x.kind === 'symbol' && typeof env2.get(x.value) === 'number' ? substitute(x, env2, where) : x));
+            // Outer loop variables are filled in first, so a bound may be one or an expression of them:
+            // (for k 1 j ...) or (for i (- k 1) (+ k 1) ...) inside a family over j or k (day 20, 2 of 3 runs).
+            const xs = (it as List).items.slice(1);
+            for (let t = 0; t + 2 < xs.length && xs[t].kind === 'symbol'; t += 3) {
+              for (const b of [t + 1, t + 2]) if (xs[b].kind === 'symbol' || xs[b].kind === 'list') xs[b] = substitute(xs[b], env2, where);
+              if (staticNumber(xs[t + 1]) === null || staticNumber(xs[t + 2]) === null) break;
+            }
             const [loops, j] = rangeLoops(xs, 0);
             const rest = options(xs.slice(j), `(for ...) in ${where}`, ['where', 'each', 'for']);
             loops.push(...rest.loops);
-            if (!loops.length) throw new RuleError(`(for name low high ... name expr ...) or (for :each [v ...] [x ...] ... name expr ...) in ${where}`);
+            if (!loops.length) {
+              const bad = [xs[1], xs[2]].find((x) => x !== undefined && staticNumber(x) === null);
+              throw new RuleError(`(for name low high ... name expr ...) or (for :each [v ...] [x ...] ... name expr ...) in ${where}${bad ? `: the bound ${printForm(bad)} is not a number here (a bound may use numbers, params and the loop variables outside this for)` : ''}`);
+            }
             for (const e3 of family(loops, rest.whereC, env2, `(for ...) in ${where}`)) addAssigns(rest.rest, e3);
             continue;
           }

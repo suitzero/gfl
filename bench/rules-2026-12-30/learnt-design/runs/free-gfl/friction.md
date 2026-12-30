@@ -1,0 +1,10 @@
+- `(state c<k> 0 :for k 0 n+1)` is rejected ("`:for` takes name low high"); bounds need `(+ n 1)` even though `<k+1>` works inside names. The error didn't point at the bound.
+- An inner move loop `(for j (- k 1) (+ k 1) ...)` is rejected; inner bounds can't use outer loop variables, so I had to write offsets inside names (`c<k+j-1>`). The error only restated the syntax.
+- Clipping a window at the board edge costs about 15 tokens (`:where (and (>= i 1) (<= i n))`). I padded with hidden cells instead, and the learner then reads those cells (p29/p30) as a record of which presses were made.
+- There's no way to mark state as hidden or not graded, so padding cells count as position, are visible to learners and are never merged.
+- There's no flip/xor-assign shorthand; toggling needs `:mod 2` plus `(+ x 1)` repeated with the full built name, which is about half my token budget.
+- `rules depth` refuses any game with more than 300k reachable positions, even when BFS would reach the win first. The task sheet's "the search does not go past a won position" made me expect it would count.
+- `sweep` has no `depth` (or score) answer, so comparing sizes, window widths and goal patterns meant shell loops and a scratch file per setting.
+- `depth` always runs all three learners and prints identical lines three times, and has no flag to skip learning when I only want the search counts. That made scans slower.
+- params cost tokens, so I explored with `--set` and then hard-coded the chosen values in the graded file.
+- There's no quick "shortest length only" for many goal variants; I used `(at g ...)` with a param `g` to switch goals, which works but is clumsy.
