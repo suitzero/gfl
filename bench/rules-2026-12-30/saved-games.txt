@@ -25,3 +25,5 @@ rules-2026-12-30/red-team/runs5/b/game.gfl
 rules-2026-12-30/design-d53/runs/a/game.gfl
 rules-2026-12-30/design-d53/runs/b/game.gfl
 rules-2026-12-30/red-team/runs6/game.gfl
+rules-2026-12-30/red-team/runs7/a/game.gfl
+rules-2026-12-30/red-team/runs7/b/game.gfl

@@ -306,6 +306,19 @@ function indexFeatures(L: number, goal?: number[]): Feature[] {
     out.push({ text: `(min k :for k 1 ${L} :where (!= p<k> (at (- k 1) ${gs})) :else ${L + 1})`, at: first((x, k) => x[k] !== goal[k]) });
     out.push({ text: `(max k :for k 1 ${L} :where (!= p<k> (at (- k 1) ${gs})) :else 0)`, at: last((x, k) => x[k] !== goal[k]) });
   }
+  // Day 48: the first cell smaller than the one before it (where a row stops rising), and the largest or
+  // smallest among the cells that are not 0, or not as in the won position. A red-team game was played
+  // by "press the smallest item still left", and its taken items read 0, so "the smallest cell" missed.
+  out.push({ text: `(min k :for k 2 ${L} :where (< p<k> p<k-1>) :else ${L + 1})`, at: (x) => { for (let k = 1; k < L; k++) if (x[k] < x[k - 1]) return k + 1; return L + 1; } });
+  const argAmong = (keep: (x: number[], k: number) => boolean, better: (a: number, b: number) => boolean) => (x: number[]) => {
+    let best = -1;
+    for (let k = 0; k < L; k++) if (keep(x, k) && (best < 0 || better(x[k], x[best]))) best = k;
+    return best + 1;
+  };
+  for (const [word, better] of [['largest', (a: number, b: number) => a > b], ['smallest', (a: number, b: number) => a < b]] as const) {
+    out.push({ text: `(the ${word} cell that is not 0)`, at: argAmong((x, k) => x[k] !== 0, better) });
+    if (goal && goal.length === L) out.push({ text: `(the ${word} cell not as in the won position)`, at: argAmong((x, k) => x[k] !== goal[k], better) });
+  }
   return out;
 }
 
@@ -450,6 +463,17 @@ function skillQuestions(g: CheapGraph, sample: number[], raw: number[][], goal: 
   // Day 21: "the first cell where ...", the largest or smallest cell (day 23), the first cell not as won
   const idxF = indexFeatures(L, goal);
   for (const f of idxF) add(f, true, Infinity);
+  // Day 48: the same index questions inside each family of state names (c1 ... c6), counted from its first
+  // member, so a value kept beside the family (a pile's top) does not get in the way.
+  if (g.names && g.names.length === L) {
+    const fams = new Map<string, number[]>();
+    for (const i of naturalOrder(g.names)) { const key = g.names[i].replace(/\d+/g, '#'); if (key.includes('#')) fams.set(key, [...(fams.get(key) ?? []), i]); }
+    for (const [key, cells] of fams) {
+      if (cells.length < 3 || cells.length === L) continue;
+      const sub = (x: number[]) => cells.map((i) => x[i]);
+      for (const f of indexFeatures(cells.length, goal ? sub(goal) : undefined)) add({ text: `(in ${key}: ${f.text})`, at: (x) => f.at(sub(x)) }, true);
+    }
+  }
   // Day 23: every expression in the game's lets, guards and moves; those that take whole values within
   // reach of a move number may also point. Day 38 added each move family's own conditions to these.
   const probe = raw.slice(0, 200);
@@ -460,6 +484,19 @@ function skillQuestions(g: CheapGraph, sample: number[], raw: number[][], goal: 
   const ind = indirectFeatures(raw, goal);
   for (const f of ind) add(f, true);
   if (ind.length) for (const f of idxF) add({ text: `p<${f.text}>`, at: (x) => { const k = f.at(x); return k >= 1 && k <= L ? x[k - 1] : -1; } }, true);
+  // Day 48: an arrangement read the other way round, value to place: the same index questions about
+  // where each value is, and the place they point at ("the card that comes next in order"). A red-team
+  // queue was played by "send the first value that sits before the one less than it to the back".
+  if (ind.length) {
+    const base = raw[0].every((v) => v >= 1) ? 1 : 0;
+    const inverse = new Map<number[], number[]>();
+    const inv = (x: number[]) => { let y = inverse.get(x); if (!y) { y = new Array(L); x.forEach((v, k) => { y![v - base] = k + 1; }); inverse.set(x, y); } return y; };
+    const invGoal = goal ? (() => { const y = new Array(L); goal.forEach((v, k) => { y[v - base] = k + 1; }); return y; })() : undefined;
+    for (const f of indexFeatures(L, invGoal)) {
+      add({ text: `(on values: ${f.text})`, at: (x) => f.at(inv(x)) }, true);
+      add({ text: `(the place of value number ${f.text})`, at: (x) => { const y = inv(x), k = f.at(y); return k >= 1 && k <= L ? y[k - 1] : -1; } }, true);
+    }
+  }
   // Day 43: one move ahead: the first member of a move family whose move raises or lowers a value.
   for (const f of lookaheadFeatures(g, sample, raw)) add(f, true);
 }

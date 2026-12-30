@@ -74,7 +74,7 @@ const MAX_LITERAL = 9;
 const bigLiterals = (text: string) => (text.match(/(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g) ?? []).filter((n) => Number(n) > MAX_LITERAL);
 
 /** The searched game: position 0 is the start; edges[i * moves + m] is where move m leads (-1: not expanded, a won position). */
-interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: number; tooBig: boolean; /** Each position's values, for the greedy cheap player (null if a Python state is not made of numbers). */ vecs?: (number[] | null)[]; extra?: { text: string; at: (x: number[]) => number }[] }
+interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: number; tooBig: boolean; /** Each position's values, for the greedy cheap player (null if a Python state is not made of numbers). */ vecs?: (number[] | null)[]; extra?: { text: string; at: (x: number[]) => number }[]; names?: string[] }
 
 /** Everything the score needs, from the graph alone, so GFL and Python are measured the same way. */
 /**
@@ -286,7 +286,7 @@ export function exploreGFL(source: string, limit: number, provided: Provided, pr
     }
   }
   if (tooBig) return { ...none(tokens, bigNumbers, ''), error: undefined, tooBig: true, positions: states.length, moves };
-  return { graph: { moves, edges: edges.subarray(0, used), won: Uint8Array.from(won), count: states.length, tooBig, vecs: states.map((x) => Array.from(x)), extra: ruleFeatures(g) }, tokens, bigNumbers };
+  return { graph: { moves, edges: edges.subarray(0, used), won: Uint8Array.from(won), count: states.length, tooBig, vecs: states.map((x) => Array.from(x)), extra: ruleFeatures(g), names: g.names }, tokens, bigNumbers };
 }
 
 const DEPTH_HARNESS = String.raw`

@@ -1,0 +1,9 @@
+; Rising pile: six items worth 1..6 and a pile whose top is L (0 = empty).
+; Pressing an item that is at least L takes it (it becomes 0 and is the new top).
+; Pressing an item below L bumps it up by one and knocks the pile over (L back to 0).
+; Won when every item is taken. Trick: always press the smallest item still left.
+(game p
+  (state L 0)
+  (state c<k> k :for k 1 6)
+  (move t<k> :for k 1 6 c<k> (if (< c<k> L) (+ c<k> 1) 0) L (* c<k> (>= c<k> L)))
+  (won (not (sum c<k> :for k 1 6))))
