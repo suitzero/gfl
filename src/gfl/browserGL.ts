@@ -105,7 +105,11 @@ export async function runTensorGL(runner: ShaderRunner, prog: import('../tensor/
         gl.bindTexture(gl.TEXTURE_2D, tex.get(name)!);
         gl.uniform1i(gl.getUniformLocation(program, `u${k}`), k);
       });
+      // make the target on a unit no sampler uses: a texture bound to a sampler while it is rendered
+      // into is a feedback loop, which WebGL refuses (INVALID_OPERATION)
+      gl.activeTexture(gl.TEXTURE0 + p.reads.length);
       const target = make(p.width, p.height, null, gl.RGBA32F, gl.RGBA);
+      gl.bindTexture(gl.TEXTURE_2D, null);
       const fb = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
