@@ -39,6 +39,13 @@ jobs:
           node dist-cli/gfl.js render examples/carousel.gfl --size 256 --out ci-render/carousel.png
           node dist-cli/gfl.js render examples/windmill.gfl --frames 32 --out ci-render/windmill/frame.png
 
+      - name: The judges still catch wrong answers
+        # day 38: a change to the language or a judge that lets a wrong edit or answer through fails the build
+        run: |
+          node dist-cli/gfl.js judge adversary --check
+          node dist-cli/gfl.js judge agree bench/edit-2026-12-23 --check
+          node dist-cli/gfl.js ml adversary --check --stacks gfl
+
       - name: Generate a small dataset with worker threads
         run: |
           node dist-cli/gfl.js gen --n 2000 --shard-size 250 --out ci-data

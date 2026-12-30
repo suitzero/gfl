@@ -260,8 +260,8 @@ overlap (0.61 to 0.78 against 0.8) and fixed by moving the object a little.
 2. Use the judge as the reward and filter for the Phase 3 vision model:
    sample programs for a picture, keep those the judge passes, and train on
    them (rejection sampling), then on the judge's score.
-3. Run `gfl judge adversary` and `agree` in CI so a change to the language or
-   the judge that lets a wrong edit through fails the build.
+3. ~~Run `gfl judge adversary` and `agree` in CI so a change to the language or
+   the judge that lets a wrong edit through fails the build.~~ Done (2026-12-30): CI runs both with `--check`, which fails if the strict judges let a wrong edit through, any judge rejects a right one, or the spec and the hand checks disagree.
 
 ## Reproduce
 

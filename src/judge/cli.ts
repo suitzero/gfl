@@ -10,8 +10,8 @@ import { ALL_OPS, generateSuite, HARD, HARD_OPS, OPS, type GenerateTaskOptions, 
 import { specText } from './spec';
 
 export const JUDGE_USAGE = `Usage:
-  gfl judge agree <run dir> [--out rows.json]       judge vs hand-written checks on every recorded attempt
-  gfl judge adversary [--out rows.json]             edits right or wrong by construction, through five judges
+  gfl judge agree <run dir> [--out rows.json] [--check]   judge vs hand-written checks on every recorded attempt (--check: exit 1 if they differ)
+  gfl judge adversary [--out rows.json] [--check]   edits right or wrong by construction, through five judges (--check: exit 1 on a strict-judge mistake)
   gfl judge loop [--seed 1] [--n 50] [--edits 1] [--ops a,b] [--hard] [--max-calls 3000] [--no-cascade] [--out rows.jsonl]
                                                     generated tasks, edited by search, graded by the judge
   gfl judge tasks [--seed 1] [--n 10] [--edits 1] [--ops a,b] [--hard]   print generated tasks and their specs
@@ -43,21 +43,27 @@ const genOptions = {
 export function judgeCommand(args: string[], log: (line: string) => void, cli: string): number {
   const [sub, ...rest] = args;
   if (sub === 'agree') {
-    const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { out: { type: 'string' } } });
+    const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { out: { type: 'string' }, check: { type: 'boolean' } } });
     if (!positionals[0]) throw new Error('agree needs a run folder');
     const rows = agree(positionals[0]);
     log(agreeTable(rows));
     const differ = rows.filter((r) => r.spec !== r.hand);
     log(differ.length ? `${differ.length} attempts where the spec and the hand check differ:\n${differ.map((r) => `${r.trial} #${r.n}`).join('\n')}` : 'The spec and the hand check agree on every attempt.');
     writeOut(values.out, `${JSON.stringify(rows, null, 2)}\n`);
-    return 0;
+    // --check (day 38, for CI): any disagreement fails the run
+    return values.check && differ.length ? 1 : 0;
   }
   if (sub === 'adversary') {
-    const { values } = parseArgs({ args: rest, options: { out: { type: 'string' } } });
+    const { values } = parseArgs({ args: rest, options: { out: { type: 'string' }, check: { type: 'boolean' } } });
     const rows = adversary();
     log(adversaryTable(rows));
     writeOut(values.out, `${JSON.stringify(rows, null, 2)}\n`);
-    return 0;
+    if (!values.check) return 0;
+    // --check (day 38, for CI): the strict spec and the spec from the target make no mistake, and no
+    // judge rejects a right edit. The task spec's three known misses (docs/judge.md) are not counted.
+    const bad = rows.filter((r) => (r.right ? !(r.hand && r.spec && r.strict && r.fromTarget && r.picture) : r.strict || r.fromTarget));
+    log(bad.length ? `CHECK FAILED: ${bad.map((r) => `${r.task} ${r.variant} (${r.right ? 'right edit rejected' : 'wrong edit accepted'})`).join('; ')}` : 'CHECK OK: no wrong edit passes the strict judges, no right edit is rejected.');
+    return bad.length ? 1 : 0;
   }
   const { values } = parseArgs({
     args: rest,

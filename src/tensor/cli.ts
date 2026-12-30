@@ -1,5 +1,5 @@
 /** `gfl ml ...`: the ML judge, its experiments, and agent trial folders for GFL and NumPy. */
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -16,7 +16,7 @@ export const ML_USAGE = `Usage:
   gfl ml tasks                                   list the ML tasks and their clauses
   gfl ml judge <task> <solution.gfl|solution.py> grade one answer
   gfl ml check [<trial dir>]                     grade a trial folder's answer and log the attempt
-  gfl ml adversary [--out rows.json]             our answers and answers wrong by construction, through three judges
+  gfl ml adversary [--out rows.json] [--check] [--stacks gfl,numpy]   our answers and wrong ones through three judges (--check: exit 1 if the full spec errs)
   gfl ml setup --run <dir> --stack gfl|numpy [--tasks a,b] [--cli "<command>"]   agent trial folders
   gfl ml report <run dir> [--out summary.md]     passes, checks and lines per stack
   gfl ml bench [--out <dir>]                     VM determinism and speed, and NumPy's bits under splitting
@@ -59,7 +59,7 @@ export interface AdversaryRow {
   example: boolean; heldOut: boolean; full: boolean; failed: string[];
 }
 
-export async function adversary(spawn: (id: number) => TensorPort, tmp: string, log: Log = () => {}): Promise<AdversaryRow[]> {
+export async function adversary(spawn: (id: number) => TensorPort, tmp: string, log: Log = () => {}, stacks: readonly ('gfl' | 'numpy')[] = ['gfl', 'numpy']): Promise<AdversaryRow[]> {
   const rows: AdversaryRow[] = [];
   for (const task of ML_TASKS) {
     const variants = [
@@ -68,7 +68,7 @@ export async function adversary(spawn: (id: number) => TensorPort, tmp: string, 
       ...task.wrong.map((w) => ({ ...w, right: false })),
     ];
     for (const v of variants) {
-      for (const stack of ['gfl', 'numpy'] as const) {
+      for (const stack of stacks) {
         const src = v[stack];
         if (!src) continue;
         const answer: Answer = stack === 'gfl' ? { stack, source: src } : { stack, file: writePy(tmp, `${task.id}-${v.name}`, src), source: src };
@@ -300,12 +300,19 @@ export async function mlCommand(args: string[], log: Log, workerFile: string | u
     return verdict.pass ? 0 : 1;
   }
   if (sub === 'adversary') {
-    const { values } = parseArgs({ args: rest, options: { out: { type: 'string' } } });
+    const { values } = parseArgs({ args: rest, options: { out: { type: 'string' }, check: { type: 'boolean' }, stacks: { type: 'string' } } });
     const tmp = join(values.out ? dirname(resolve(values.out)) : '.', '.ml-adversary');
-    const rows = await adversary(spawn, tmp, log);
+    const stacks = (values.stacks ?? 'gfl,numpy').split(',').filter((x): x is 'gfl' | 'numpy' => x === 'gfl' || x === 'numpy');
+    const made = !existsSync(tmp);
+    const rows = await adversary(spawn, tmp, log, stacks);
+    if (made) rmSync(tmp, { recursive: true, force: true }); // the answers' Python files, written for this run
     log(adversaryTable(rows));
     if (values.out) { mkdirSync(dirname(resolve(values.out)), { recursive: true }); writeFileSync(values.out, `${JSON.stringify(rows, null, 2)}\n`); }
-    return 0;
+    if (!values.check) return 0;
+    // --check (day 38, for CI): the full spec accepts no wrong answer and rejects no right one
+    const bad = rows.filter((r) => r.full !== r.right);
+    log(bad.length ? `CHECK FAILED: ${bad.map((r) => `${r.task} ${r.variant} ${r.stack}`).join('; ')}` : 'CHECK OK: the full spec accepts every right answer and no wrong one.');
+    return bad.length ? 1 : 0;
   }
   if (sub === 'setup') {
     const { values } = parseArgs({ args: rest, options: { run: { type: 'string' }, stack: { type: 'string' }, tasks: { type: 'string' }, cli: { type: 'string' } } });

@@ -314,7 +314,7 @@ Lines count the GFL dims and inputs we gave, and the NumPy signature.
    same clauses, to measure what "simpler" saves.
 3. Tensor-level functions and views in the language, so a block is a few
    lines.
-4. Run `gfl ml adversary` in CI next to the picture judge's.
+4. ~~Run `gfl ml adversary` in CI next to the picture judge's.~~ Done (2026-12-30): CI runs `gfl ml adversary --check --stacks gfl`, which fails if the full spec accepts a wrong answer or rejects a right one (the NumPy stack needs NumPy, which CI does not install).
 
 ## Reproduce
 
