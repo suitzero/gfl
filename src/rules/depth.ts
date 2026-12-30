@@ -19,7 +19,7 @@ import { mulberry } from './judge';
 import { gflRuleText } from './report';
 import { lengthOf, stripPython } from './measure';
 import { cheapPlayers, type Cheap } from './cheap';
-import { learnability, learntDepth, skillLadder, type Learnt, type Skill } from './learn';
+import { learnability, learntDepth, naturalOrder, skillLadder, type Learnt, type Skill } from './learn';
 import { DESIGN_MAX_TOKENS } from './task';
 
 export const DEPTH_LIMIT = 300_000;
@@ -98,6 +98,47 @@ export function ruleFeatures(g: RuleGame, cap = 300): { text: string; at: (x: nu
     try { fn = g.compile(f); fn && evaluateIn(g, g.start, fn); } catch { continue; }
     out.push({ text, at: (x) => evaluateIn(g, x, fn!) });
     if (out.length >= cap) break;
+  }
+  return [...familyConditions(g), ...out];
+}
+
+const CONDITION = new Set(['=', '!=', '<', '>', '<=', '>=', 'and', 'or', 'not']);
+
+/**
+ * Day 38: in a family of moves written once (m<j>x<k> :for ...), each member's own conditions, as
+ * "the first member, in the order of the names, whose condition holds here". A red-team lock gave
+ * every button the guard "the dial shows my number": the rules said which button works, but the
+ * learner could only ask about one dial value at a time and wrote out 133 questions. Pointing at
+ * the member whose condition holds says it in one.
+ */
+function familyConditions(g: RuleGame): { text: string; at: (x: number[]) => number }[] {
+  const order = naturalOrder(g.moves.map((m) => m.name));
+  const rank = new Map<number, number>();
+  order.forEach((m, r) => rank.set(m, r));
+  const groups = new Map<string, number[]>();
+  g.moves.forEach((m, i) => { const key = m.name.replace(/\d+/g, '#'); if (key.includes('#')) groups.set(key, [...(groups.get(key) ?? []), i]); });
+  const out: { text: string; at: (x: number[]) => number }[] = [];
+  for (const [key, members] of groups) {
+    if (members.length < 3) continue;
+    const conds = members.map((i) => {
+      const found: SExpr[] = [];
+      const walk = (f: SExpr) => { if (f.kind !== 'list' || f.open !== '(') return; const h = f.items[0]; if (h?.kind === 'symbol' && CONDITION.has(h.value)) found.push(f); f.items.forEach(walk); };
+      const m = g.moves[i];
+      if (m.src.guard) walk(m.src.guard);
+      for (const [, f] of m.src.assigns) walk(f);
+      return found;
+    });
+    const slots = conds[0].length;
+    if (!slots || conds.some((c) => c.length !== slots) || members.length * Math.min(slots, 4) > 4096) continue;
+    const sorted = [...members].sort((a, b) => rank.get(a)! - rank.get(b)!);
+    for (let k = 0; k < Math.min(slots, 4); k++) {
+      let fns;
+      try { fns = sorted.map((i) => ({ r: rank.get(i)!, fn: g.compile(conds[members.indexOf(i)][k]) })); } catch { continue; }
+      out.push({
+        text: `(first ${key} whose ${printForm(conds[0][k])} holds)`,
+        at: (x) => { for (const { r, fn } of fns) if (evaluateIn(g, x, fn) !== 0) return r; return -1; },
+      });
+    }
   }
   return out;
 }

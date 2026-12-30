@@ -86,3 +86,15 @@ describe('positions no player can tell apart (day 25)', () => {
     expect(depthGFL(src).skill!.bits).toBe(0);
   }, 60_000);
 });
+
+describe('the member of a move family whose own condition holds (day 38)', () => {
+  it('lets the learner point at the button whose guard names the dial', async () => {
+    const { depthGFL } = await import('./depth');
+    // a smaller copy of the day-38 red-team lock: on dial j, button k works when the dial shows
+    // 37k mod 64 (without the family's conditions as features this scored 5.36 bits)
+    const src = `(game lock (state t<j> 0 :for j 1 2)
+  (move m<j>x<k> :for j 1 2 k 0 63 t<j> (if (= t<j> (mod (* k 37) 64)) (+ t<j> 1) (min t<j> (mod k 3))))
+  (won (= t1 t2 64)))`;
+    expect(depthGFL(src).skill!.bits).toBe(0);
+  }, 60_000);
+});

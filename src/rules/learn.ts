@@ -409,7 +409,7 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
 }
 
 /** Move indices sorted by name, a number at the end of a name compared as a number. */
-function naturalOrder(names: readonly string[]): number[] {
+export function naturalOrder(names: readonly string[]): number[] {
   const key = names.map((n) => { const m = /^(.*?)(-?\d+)$/.exec(n); return m ? { p: m[1], v: Number(m[2]) } : { p: n, v: -Infinity }; });
   return names.map((_, i) => i).sort((i, j) => (key[i].p < key[j].p ? -1 : key[i].p > key[j].p ? 1 : key[i].v - key[j].v || i - j));
 }
