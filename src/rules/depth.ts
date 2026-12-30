@@ -8,7 +8,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { applyMove, parseRuleGame, valueOf } from './lang';
+import { applyMove, parseRuleGame, valueOf, type Provided } from './lang';
 import { posKey } from './ask';
 import { mulberry } from './judge';
 import { gflRuleText } from './report';
@@ -134,11 +134,11 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
 
 const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
 
-export function depthGFL(source: string, limit = DEPTH_LIMIT): Depth {
+export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided = {}): Depth {
   const text = gflRuleText(source);
   const tokens = lengthOf(text).tokens;
   const bigNumbers = bigLiterals(text);
-  const g = parseRuleGame(source);
+  const g = parseRuleGame(source, provided);
   if (!g.lets.includes('won')) return none(tokens, bigNumbers, 'the game needs a (won ...)');
   const moves = g.moves.map((m) => m.name);
   const M = moves.length;
@@ -208,7 +208,7 @@ export function depthPython(file: string, limit = DEPTH_LIMIT): Depth {
   const text = stripPython(readFileSync(file, 'utf8'));
   const tokens = lengthOf(text).tokens;
   const bigNumbers = bigLiterals(text);
-  const r = spawnSync('python3', ['-I', '-c', DEPTH_HARNESS, file], { input: JSON.stringify({ limit }), encoding: 'utf8', maxBuffer: 1 << 28, timeout: 600_000 });
+  const r = spawnSync('python3', ['-I', '-B', '-c', DEPTH_HARNESS, file], { input: JSON.stringify({ limit }), encoding: 'utf8', maxBuffer: 1 << 28, timeout: 600_000 });
   if (r.status !== 0) return none(tokens, bigNumbers, (r.stderr || 'timed out').slice(-400));
   const res = JSON.parse(r.stdout) as { error?: string; moves: string[]; count: number; tooBig: boolean; edges: number[]; won: number[] };
   if (res.error) return none(tokens, bigNumbers, res.error);
@@ -216,7 +216,7 @@ export function depthPython(file: string, limit = DEPTH_LIMIT): Depth {
   return measure({ moves: res.moves, edges: Int32Array.from(res.edges), won: Uint8Array.from(res.won), count: res.count, tooBig: false }, tokens, bigNumbers);
 }
 
-export const depthOf = (file: string) => (file.endsWith('.py') ? depthPython(file) : depthGFL(readFileSync(file, 'utf8')));
+export const depthOf = (file: string, provided: Provided = {}) => (file.endsWith('.py') ? depthPython(file) : depthGFL(readFileSync(file, 'utf8'), DEPTH_LIMIT, provided));
 
 /** Which rules decide whether a game counts: round one, round two, or round three (wrong turns behind the start do not count). */
 export type DesignRules = 1 | 2 | 3;

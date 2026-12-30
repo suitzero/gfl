@@ -19,6 +19,10 @@
  *     and `(at i v0 v1 ...)`; tuples in brackets for `=`, `!=` and `in`, as in `(in [x y] [1 0] [3 1])`;
  *     `:each [h s n] [a x 3] [b y 4]` for families over listed items, whose values may be names;
  *     computed names, read or assigned, whose brackets read the position: `t<b>` with `b` a let.
+ *   params: `(param m 12)` names a constant the rules need, usable anywhere a number is (values,
+ *     :mod, :for bounds, inside <...>, `r^m` in laws). `(param m)` has no default, so the game
+ *     cannot be read until a value is provided (`--set m=3`): a game says what it needs, a run
+ *     provides it. Agents copied whole games to run them at a smaller size (docs/rules.md, params).
  * A move whose guard is 0 changes nothing.
  */
 import { readForms, type List, type SExpr } from '../gfl/reader';
@@ -57,6 +61,8 @@ export interface RuleGame {
   letSrc: Map<string, SExpr>;
   /** Wrap-around declared with :mod on (state ...), by state index (0 for none). */
   mods: number[];
+  /** The (param ...) constants and the values they were read with. */
+  params: { name: string; value: number; given: boolean }[];
   /** Compiles an expression over this game's names, as a let would be. */
   compile(f: SExpr): Compiled;
 }
@@ -225,6 +231,8 @@ const EXTRA: Record<string, (a: number[]) => number> = {
   '>=': ([a, b]) => truth(a >= b),
   not: ([a]) => truth(a === 0),
   xor: (a) => a.reduce((p, q) => truth((p !== 0) !== (q !== 0)), 0),
+  pow: ([a, b]) => a ** b,
+  fact: ([a]) => { let r = 1; for (let k = 2; k <= a; k++) r *= k; return r; },
 };
 
 interface Names {
@@ -374,12 +382,75 @@ export const isReduction = (f: SExpr) => f.kind === 'list' && f.items.some((x) =
 
 // ---- the game form ----
 
-export function parseRuleGame(source: string): RuleGame {
+export type Provided = Readonly<Record<string, number>>;
+
+/**
+ * Reads the (param ...) forms and puts each value into the rest of the game: a symbol that is a
+ * param's name becomes its number, also inside <...> and after ^ in a move sequence.
+ */
+function bindParams(body: SExpr[], provided: Provided): { body: SExpr[]; params: RuleGame['params'] } {
+  const params: RuleGame['params'] = [];
+  const values = new Map<string, number>();
+  const rest: SExpr[] = [];
+  for (const f of body) {
+    if (head(f) !== 'param') { rest.push(f); continue; }
+    const items = (f as List).items.slice(1);
+    for (let i = 0; i < items.length; i++) {
+      const n = items[i];
+      if (n.kind !== 'symbol' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(n.value)) throw new RuleError(`(param ...) takes names, each with an optional default: (param m 12 n)`);
+      if (values.has(n.value)) throw new RuleError(`(param ${n.value}) is declared twice`);
+      const d = items[i + 1];
+      const def = d && d.kind !== 'symbol' ? (i++, staticNumber(substituteParams(d, values))) : null;
+      if (d && d.kind !== 'symbol' && def === null) throw new RuleError(`The default of (param ${n.value} ...) must be a number`);
+      const given = Object.hasOwn(provided, n.value);
+      const v = given ? provided[n.value] : def;
+      if (v === null || v === undefined) throw new RuleError(`The game needs (param ${n.value}) and has no default: provide it, as in --set ${n.value}=3`);
+      if (!Number.isFinite(v)) throw new RuleError(`${n.value}=${v} is not a number`);
+      values.set(n.value, v);
+      params.push({ name: n.value, value: v, given });
+    }
+  }
+  for (const k of Object.keys(provided)) if (!values.has(k)) throw new RuleError(`--set ${k}=...: the game has no (param ${k})${values.size ? `; its params are ${[...values.keys()].join(' ')}` : ''}`);
+  if (!values.size) return { body, params };
+  for (const f of rest) checkNotLoopVar(f, values);
+  return { body: rest.map((f) => substituteParams(f, values)), params };
+}
+
+function checkNotLoopVar(f: SExpr, values: Map<string, number>) {
+  if (f.kind !== 'list') return;
+  f.items.forEach((x, i) => {
+    const prev = f.items[i - 1];
+    const isVar = x.kind === 'symbol' && values.has(x.value) && ((prev?.kind === 'keyword' && prev.value === 'for') || (i === 1 && head(f) === 'for'));
+    if (isVar) throw new RuleError(`'${(x as { value: string }).value}' is a (param ...) and cannot also be a loop variable`);
+    checkNotLoopVar(x, values);
+  });
+}
+
+function substituteParams(f: SExpr, values: Map<string, number>): SExpr {
+  if (f.kind === 'symbol') {
+    const v = values.get(f.value);
+    if (v !== undefined) return { ...f, kind: 'number', value: v } as SExpr;
+    let text = f.value.replace(/<([^<>]*)>/g, (_w, b: string) => `<${b.replace(IDENT, (id) => (values.has(id) ? String(values.get(id)) : id))}>`);
+    text = text.replace(/\^([A-Za-z_][A-Za-z0-9_]*)$/, (w, id: string) => (values.has(id) ? `^${values.get(id)}` : w));
+    return text === f.value ? f : { ...f, value: text };
+  }
+  if (f.kind === 'list') return { ...f, items: f.items.map((x) => substituteParams(x, values)) };
+  return f;
+}
+
+/** A constant expression over param values, as in a sweep's --expect: "(pow m (- n 1))". */
+export function evalWithParams(text: string, values: Provided): number {
+  const forms = readForms(text);
+  if (forms.length !== 1) throw new RuleError(`Expected one expression, got '${text}'`);
+  return staticValue(substituteParams(forms[0], new Map(Object.entries(values))), `'${text}'`);
+}
+
+export function parseRuleGame(source: string, provided: Provided = {}): RuleGame {
   const forms = readForms(source);
   const game = forms.find((f) => head(f) === 'game') as List | undefined;
   if (!game) throw new RuleError('A rule game is one (game name ...) form');
   const name = game.items[1]?.kind === 'symbol' ? game.items[1].value : 'game';
-  const body = game.items.slice(game.items[1]?.kind === 'symbol' ? 2 : 1).filter((f) => f.kind !== 'string');
+  const { body, params } = bindParams(game.items.slice(game.items[1]?.kind === 'symbol' ? 2 : 1).filter((f) => f.kind !== 'string'), provided);
   const names: string[] = [];
   const startForms: SExpr[] = [];
   const modForms: (SExpr | null)[] = [];
@@ -429,7 +500,7 @@ export function parseRuleGame(source: string): RuleGame {
       }
     } else if (h === 'move') moveForms.push(f as List);
     else if (h === 'law') lawForms.push(f as List);
-    else throw new RuleError(`(${h} ...) is not a rule-game form (state let won move law)`);
+    else throw new RuleError(`(${h} ...) is not a rule-game form (param state let won move law)`);
   }
   if (!names.length) throw new RuleError('A rule game needs (state name value ...)');
   const lets = letForms.map(([n]) => n);
@@ -577,7 +648,7 @@ export function parseRuleGame(source: string): RuleGame {
       laws.push({ name: ln, left: seq(substitute(o.rest[0], env, where), where), right: seq(substitute(o.rest[1], env, where), where) });
     }
   }
-  const g: RuleGame = { name, names, start, lets, moves, laws, source, read, letSrc: new Map(letForms), mods, compile: (f) => compileExpr(f, scope, 'expression') };
+  const g: RuleGame = { name, names, start, lets, moves, laws, source, read, letSrc: new Map(letForms), mods, params, compile: (f) => compileExpr(f, scope, 'expression') };
   // Fail early on bad arithmetic and unknown names: read every let and try every move once.
   const ctx = context(g, start);
   lets.forEach((n) => read(n)!(ctx));

@@ -54,6 +54,25 @@ export function shortest(g: RuleGame, goal: (s: number[]) => boolean, limit = 2_
   return null;
 }
 
+/**
+ * The nearest position (fewest moves from the start) from which two move sequences end apart, the
+ * moves that reach it, and only the names on which the two ends differ. Breadth first, so the path
+ * is a shortest one. Null if none turns up within the limit.
+ */
+export function sameCounterexample(g: RuleGame, left: readonly string[], right: readonly string[], limit = 300_000):
+  { path: string[]; from: number[]; left: number[]; right: number[]; text: string } | null {
+  const r = shortest(g, (s) => posKey(runSeq(g, s, left)) !== posKey(runSeq(g, s, right)), limit);
+  if (!r) return null;
+  const from = runSeq(g, g.start, r.moves);
+  const a = runSeq(g, from, left), b = runSeq(g, from, right);
+  const diff = g.names.map((n, k) => (a[k] === b[k] ? null : `${n}=${a[k]} vs ${n}=${b[k]}`)).filter(Boolean);
+  const reach = r.moves.length ? `after ${shortList(r.moves)} (${r.moves.length} move${r.moves.length === 1 ? '' : 's'} from the start)` : 'at the start';
+  return { path: r.moves, from, left: a, right: b, text: `${reach} the two sides end apart: ${diff.join(', ')}` };
+}
+
+/** A long move list, shortened in the middle. */
+export const shortList = (ms: readonly string[]) => (ms.length > 60 ? `${ms.slice(0, 30).join(' ')} ... (${ms.length - 60} more) ... ${ms.slice(-30).join(' ')}` : ms.join(' '));
+
 export const isWon = (g: RuleGame) => (s: number[]) => valueOf(g, s, 'won') !== 0;
 
 export interface SameResult { same: boolean; checked: number; counter?: { from: number[]; left: number[]; right: number[] } }
@@ -109,12 +128,13 @@ export function winningMoves(g: RuleGame, limit = 2_000_000): string[] | null {
   });
 }
 
-export interface LawResult { name: string; holds: boolean; checked: number; counter?: SameResult['counter'] }
+export interface LawResult { name: string; holds: boolean; checked: number; counter?: SameResult['counter']; path?: string[] }
 
 export function checkLaws(g: RuleGame, states = explore(g).states): LawResult[] {
   return g.laws.map((law) => {
     const r = same(g, law.left, law.right, states);
-    return { name: law.name, holds: r.same, checked: r.checked, counter: r.counter };
+    const c = r.same ? null : sameCounterexample(g, law.left, law.right, states.length);
+    return { name: law.name, holds: r.same, checked: r.checked, counter: c ? { from: c.from, left: c.left, right: c.right } : r.counter, path: c?.path };
   });
 }
 
@@ -131,6 +151,15 @@ export function structureOf(g: RuleGame): Structure {
 }
 
 export function askSame(g: RuleGame, pairs: [string[], string[]][], limit: number): Answer<boolean>[] {
+  // A "false" says where: the shortest way from the start to a position the two sides split on.
+  return askSameBare(g, pairs, limit).map((a, i) => {
+    if (a.value) return a;
+    const c = sameCounterexample(g, pairs[i][0], pairs[i][1], limit);
+    return c ? { ...a, how: `${c.text}; ${a.how}` } : a;
+  });
+}
+
+function askSameBare(g: RuleGame, pairs: [string[], string[]][], limit: number): Answer<boolean>[] {
   const st = structureOf(g);
   if (st.labels.kind === 'labels' && !st.labels.truncated) {
     const a = labelAnswers(g, st.labels);
@@ -146,8 +175,7 @@ export function askSame(g: RuleGame, pairs: [string[], string[]][], limit: numbe
   const ex = explore(g, undefined, limit);
   return pairs.map(([u, v]) => {
     const r = same(g, u, v, ex.states);
-    const show = (x: number[]) => g.names.map((n, k) => `${n}=${x[k]}`).join(' ');
-    if (!r.same) return { value: false, how: `from ${show(r.counter!.from)} the left gives ${show(r.counter!.left)}, the right ${show(r.counter!.right)}`, proof: true };
+    if (!r.same) return { value: false, how: `search over ${r.checked} positions`, proof: true };
     return { value: true, how: `checked from ${r.checked} positions${ex.truncated ? ' (search stopped early: not a proof)' : ''}`, proof: !ex.truncated };
   });
 }

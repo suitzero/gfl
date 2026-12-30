@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { answers, type Game } from './games';
 import { ALL_GAMES as GAMES, findGame as gameById } from './catalog';
-import { checkGFL, checkPython, scoreAnswers, traceCart } from './judge';
-import { applyMove, parseRuleGame, parseSequence, valueOf } from './lang';
+import { checkGFL, checkPython, gradeGFL, scoreAnswers, traceCart, type SimResult } from './judge';
+import { applyMove, parseRuleGame, parseSequence, valueOf, type Provided } from './lang';
+import { parseRange, sweep, sweepTable } from './sweep';
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
 import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
 import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, whyNot } from './depth';
@@ -45,6 +46,12 @@ export const RULES_USAGE = `Usage:
   gfl rules ask <game.gfl> reach "x=1 y=2" [--moves a,b]        can that position be reached (with only those moves)?
   gfl rules ask <game.gfl> reach "(= [p<k> :for k 1 12] [...])"  the position as an expression, as in a let
   gfl rules check <game> <dir>            grade game.gfl + moves.json, game.py and answers.json in <dir>
+  A mismatch is shown as the shortest failing prefix of any run; for (game ...) rules, also the
+  fewest moves from the start after which they and the game can be told apart.
+  gfl rules sweep <game.gfl> m=2..6 [n=3,4] [--ask reachable,shortest,laws] [--expect reachable="(pow m (- n 1))"]
+                                          the same rules at every size: answers, laws, the tool's exact answers
+                                          checked against search, and your formulas checked
+  --set m=3 (any command that reads a game.gfl): a value for the game's (param m ...)
   gfl rules traces <h-game> | probe <h-game> --moves a,b | fit <h-game> <file>   hidden games (day 5)
   gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
   gfl rules design --theme two|three|grid|row|wrap|free --lang game|py   day 6 task sheet
@@ -55,13 +62,21 @@ export const RULES_USAGE = `Usage:
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
     return g;
   };
   const json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
+  // --set m=3 --set n=4, or --set m=3,n=4: values for the game's (param ...) forms.
+  const provided: Provided = Object.fromEntries((values.set ?? []).flatMap((x) => x.split(',')).filter(Boolean).map((kv) => {
+    const [k, v] = kv.split('=');
+    if (v === undefined || !Number.isFinite(Number(v))) throw new Error(`--set takes name=number, got '${kv}'`);
+    return [k.trim(), Number(v)];
+  }));
+  const load = (file: string) => parseRuleGame(readFileSync(file, 'utf8'), provided);
+  const mismatch = (r: SimResult) => `${r.first ? `\nshortest failing prefix ${r.first}${r.runsFailed ? ` (${r.runsFailed} of ${r.runs} runs go wrong)` : ''}` : ''}${r.shortest ? `\nfewest moves that tell your rules from the game: ${r.shortest}` : ''}${r.agreed ? `\n${r.agreed.all ? `the same game: every one of the ${r.agreed.pairs} pairs of positions agrees (proved)` : `no difference in the first ${r.agreed.pairs} pairs of positions (search stopped)`}` : ''}`;
   if (sub === 'list') {
     for (const g of GAMES) log(`${g.id.padEnd(8)} ${g.title} (${g.moves.length} moves, ${g.observe.length} observed)`);
     return 0;
@@ -104,10 +119,10 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     if (!file) throw new Error(RULES_USAGE);
     const runs = trainingRuns(g);
     const src = readFileSync(file, 'utf8');
-    const r = file.endsWith('.py') ? checkPython(g, file, runs) : checkGFL(g, src, null, runs);
+    const r = file.endsWith('.py') ? checkPython(g, file, runs) : checkGFL(g, src, null, runs, provided);
     let tokens = '';
     try { tokens = `\nyour rules: ${lengthOf(file.endsWith('.py') ? stripPython(src) : gflRuleText(src)).tokens} tokens`; } catch { /* does not parse */ }
-    log(r.error ? `ERROR ${r.error}` : `${r.matched}/${r.steps} moves match the traces and your probes${r.first ? `\nfirst mismatch ${r.first}` : ''}${tokens}`);
+    log(r.error ? `ERROR ${r.error}` : `${r.matched}/${r.steps} moves match the traces and your probes${mismatch(r)}${tokens}`);
     return r.ok ? 0 : 1;
   }
   if (sub === 'design') {
@@ -120,7 +135,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     const file = positionals[0];
     if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1]');
     const round = values.round === '1' ? 1 : values.round === '2' ? 2 : 3;
-    const d = depthOf(file);
+    const d = depthOf(file, provided);
     if (d.error) { log(`ERROR ${d.error}`); return 1; }
     log(`positions: ${d.tooBig ? `more than ${DEPTH_LIMIT.toLocaleString('en-US')} (too big to count)` : d.positions} (the search stops at won positions)`);
     log(`fewest moves to win: ${d.shortest ?? 'no won position is reachable'}`);
@@ -175,7 +190,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     const g = game(positionals[0]);
     const file = positionals[1];
     if (!file || file.endsWith('.py')) throw new Error('gfl rules gaps <game> <game.gfl>');
-    const rg = parseRuleGame(readFileSync(file, 'utf8'));
+    const rg = load(file);
     const r = gaps(rg, trainingRuns(g), Number(values.limit ?? 200_000));
     const show = (s: number[]) => g.observe.map((n) => `${n}=${+valueOf(rg, s, n).toFixed(6)}`).join(' ');
     log(`your rules reach ${r.truncated ? `more than ${r.positions}` : r.positions} positions from the start${r.truncated ? ' (they set no bound here, and the traces cannot show one)' : ''}`);
@@ -204,8 +219,8 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'sim') {
     const g = game(positionals[0]);
     if (!positionals[1]) throw new Error(RULES_USAGE);
-    const r = checkGFL(g, readFileSync(positionals[1], 'utf8'), values.table ? json(values.table) : null);
-    log(r.error ? `ERROR ${r.error}` : `${r.ok ? 'PASS' : 'FAIL'} ${r.matched}/${r.steps} moves match${r.first ? `\nfirst mismatch ${r.first}` : ''}`);
+    const r = gradeGFL(g, readFileSync(positionals[1], 'utf8'), values.table ? json(values.table) : null, undefined, provided);
+    log(r.error ? `ERROR ${r.error}` : `${r.ok ? 'PASS' : 'FAIL'} ${r.matched}/${r.steps} moves match${mismatch(r)}`);
     return r.ok ? 0 : 1;
   }
   if (sub === 'check') {
@@ -216,7 +231,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     if (existsSync(join(dir, 'game.gfl'))) {
       const src = readFileSync(join(dir, 'game.gfl'), 'utf8');
       const table = existsSync(join(dir, 'moves.json')) ? json(join(dir, 'moves.json')) : null;
-      const sim = checkGFL(g, src, table);
+      const sim = gradeGFL(g, src, table, undefined, provided);
       let chars: number | null = null;
       try { chars = gflRuleText(src).length; } catch { /* does not parse */ }
       out.gfl = { ...sim, ruleChars: chars };
@@ -231,7 +246,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   }
   if (sub === 'play') {
     if (!positionals[0]) throw new Error(RULES_USAGE);
-    const rg = parseRuleGame(readFileSync(positionals[0], 'utf8'));
+    const rg = load(positionals[0]);
     const moves = values.moves ? parseSequence(rg, values.moves) : [];
     const cols = [...rg.names, ...rg.lets];
     log(`move   ${cols.join(' ')}`);
@@ -243,7 +258,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   }
   if (sub === 'laws') {
     if (!positionals[0]) throw new Error(RULES_USAGE);
-    const rg = parseRuleGame(readFileSync(positionals[0], 'utf8'));
+    const rg = load(positionals[0]);
     const limit = values.limit ? Number(values.limit) : SEARCH_LIMIT;
     if (!rg.laws.length) { log('no (law ...) forms'); return 0; }
     const answers = askSame(rg, rg.laws.map((l) => [l.left, l.right]), limit);
@@ -253,7 +268,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   }
   if (sub === 'structure') {
     if (!positionals[0]) throw new Error(RULES_USAGE);
-    const rg = parseRuleGame(readFileSync(positionals[0], 'utf8'));
+    const rg = load(positionals[0]);
     const st = structureOf(rg);
     if (st.labels.kind === 'labels') {
       const L = st.labels;
@@ -273,7 +288,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'ask') {
     const [file, q, a, b] = positionals;
     if (!file || !q) throw new Error(RULES_USAGE);
-    const rg = parseRuleGame(readFileSync(file, 'utf8'));
+    const rg = load(file);
     const limit = values.limit ? Number(values.limit) : SEARCH_LIMIT;
     const note = (r: { how: string; proof: boolean }) => `(${r.how})`;
     if (q === 'shortest') {
@@ -303,6 +318,22 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
       log(w === null ? `too many positions to work back from (more than ${limit}; --limit N)` : w.length ? w.join(' ') : 'none');
     } else throw new Error(RULES_USAGE);
     return 0;
+  }
+  if (sub === 'sweep') {
+    const [file, ...rs] = positionals;
+    if (!file || !rs.length) throw new Error('gfl rules sweep <game.gfl> m=2..6 [n=3,4] [--ask reachable,shortest,laws] [--expect reachable="..."]');
+    const ask = new Set((values.ask ?? 'reachable,shortest,laws').split(',').map((x) => x.trim()));
+    for (const a of ask) if (!['reachable', 'shortest', 'laws'].includes(a)) throw new Error(`--ask takes reachable, shortest, laws; got '${a}'`);
+    const expect = (values.expect ?? []).map((e) => {
+      const k = e.indexOf('=');
+      if (k < 0) throw new Error(`--expect takes what=formula, as in reachable="(pow m 7)"; got '${e}'`);
+      return [e.slice(0, k).trim(), e.slice(k + 1).trim().replace(/^"|"$/g, '')] as [string, string];
+    });
+    const rows = sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: ask as never, expect, limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: SEARCH_LIMIT });
+    log(sweepTable(rows));
+    if (values.out) { mkdirSync(dirname(values.out), { recursive: true }); writeFileSync(values.out, JSON.stringify(rows, null, 1)); }
+    const bad = rows.some((r) => r.error || r.cross.some((c) => !c.ok) || r.expect.some((e) => !e.ok) || r.laws?.some((l) => !l.holds));
+    return bad ? 1 : 0;
   }
   if (sub === 'report') {
     if (!positionals[0]) throw new Error(RULES_USAGE);

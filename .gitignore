@@ -27,3 +27,4 @@ ci-render
 ci-data
 /data
 /runs
+__pycache__/
