@@ -53,3 +53,20 @@ describe('whole-board features (day 14)', () => {
     expect(by('(sum (> p<i> p<j>)')).toBe(5);
   });
 });
+
+describe('lets the learner builds itself (day 18)', () => {
+  it('a scrambled dial still teaches nothing', () => {
+    const P = 4099;
+    const g = graph(P, 3, (x, m) => (m === 0 ? (2 * x) % P : m === 1 ? (3 * x + 1) % P : (5 * x + 2) % P), (x) => x === 1234, (x) => [x]);
+    expect(learnability(g, 1, 'own')!.gain).toBeLessThan(0.1);
+  });
+  it('names a sum of two things that matter together: walking to the diagonal x + y = 40', () => {
+    // From (x, y), the best move depends on x + y alone: below 40 step up, above it step down.
+    const N = 41;
+    const g = graph(N * N, 4, (s, m) => { let x = Math.floor(s / N), y = s % N; if (m === 0) x = Math.min(N - 1, x + 1); else if (m === 1) x = Math.max(0, x - 1); else if (m === 2) y = Math.min(N - 1, y + 1); else y = Math.max(0, y - 1); return x * N + y; },
+      (s) => Math.floor(s / N) + (s % N) === 40, (s) => [Math.floor(s / N), s % N]);
+    const own = learnability(g, 1, 'own')!;
+    expect(own.gain).toBeGreaterThan(0.9);
+    expect(own.rule).toContain('(+ ');
+  });
+});
