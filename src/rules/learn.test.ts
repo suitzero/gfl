@@ -24,3 +24,21 @@ describe('what experience buys (day 12)', () => {
     expect(learntDepth(1, l)).toBe(0);
   });
 });
+
+describe('learning in GFL expressions (day 13)', () => {
+  it('reads a packed number by its digits, where splitting the raw number cannot', () => {
+    // Chinese rings on 12 bits packed in one number: a flips bit 0, b flips the bit above the lowest set bit
+    const n = 1 << 12;
+    const low = (x: number) => x & -x;
+    const g = graph(n, 2, (x, m) => { if (m === 0) return x ^ 1; const up = low(x) << 1; return x !== 0 && up < n ? x ^ up : x; }, (x) => x === 0, (x) => [x]);
+    const raw = learnability(g, 1, 'raw')!;
+    const gfl = learnability(g, 1, 'gfl')!;
+    expect(gfl.gain).toBeGreaterThan(raw.gain + 0.2);
+    expect(gfl.rule).toContain('(mod (floor (/ p1');
+  });
+  it('a scrambled dial stays near zero with GFL expressions too', () => {
+    const P = 4099;
+    const g = graph(P, 3, (x, m) => (m === 0 ? (2 * x) % P : m === 1 ? (3 * x + 1) % P : (5 * x + 2) % P), (x) => x === 1234, (x) => [x]);
+    expect(learnability(g, 1, 'gfl')!.gain).toBeLessThan(0.1);
+  });
+});

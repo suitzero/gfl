@@ -5,7 +5,7 @@
  * reached, a winning first move; and the game's own (law ...) forms, each
  * checked from every reachable position.
  */
-import { applyMove, evaluateIn, valueOf, type RuleGame } from './lang';
+import { applyMove, evaluateIn, successors, valueOf, type RuleGame } from './lang';
 import { readForms } from '../gfl/reader';
 import { analyze, labelAnswers, positionOf, shiftAnswers, wonPosition, type Structure } from './structure';
 
@@ -18,8 +18,7 @@ export function explore(g: RuleGame, moves = g.moves.map((m) => m.name), limit =
   const seen = new Set([posKey(from)]);
   const states = [from];
   for (let i = 0; i < states.length; i++) {
-    for (const m of moves) {
-      const t = applyMove(g, states[i], m);
+    for (const t of successors(g, states[i], moves)) {
       const k = posKey(t);
       if (!seen.has(k)) {
         if (states.length >= limit) return { states, truncated: true };
@@ -45,10 +44,12 @@ export function shortest(g: RuleGame, goal: (s: number[]) => boolean, limit = 2_
       for (let p = prev.get(k); p; p = prev.get(k)) { path.unshift(p[1]); k = p[0]; }
       return { length: path.length, moves: path };
     }
-    for (const m of g.moves) {
-      const t = applyMove(g, s, m.name);
+    const sk = posKey(s);
+    const next = successors(g, s);
+    for (let mi = 0; mi < next.length; mi++) {
+      const t = next[mi];
       const k = posKey(t);
-      if (!prev.has(k)) { prev.set(k, [posKey(s), m.name]); queue.push(t); }
+      if (!prev.has(k)) { prev.set(k, [sk, g.moves[mi].name]); queue.push(t); }
     }
   }
   return null;

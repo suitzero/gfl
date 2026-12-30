@@ -731,12 +731,18 @@ export function valueOf(g: RuleGame, s: readonly number[], name: string): number
 }
 
 const moveIndex = new WeakMap<RuleGame, Map<string, MoveDef>>();
-export function applyMove(g: RuleGame, s: readonly number[], move: string): number[] {
+/** Every move's result from one position, reading its lets once (day 13: lets were recomputed for each move). */
+export function successors(g: RuleGame, s: readonly number[], moves: readonly string[] = g.moves.map((m) => m.name)): number[][] {
+  const ctx = context(g, s);
+  return moves.map((m) => applyMove(g, s, m, ctx));
+}
+
+export function applyMove(g: RuleGame, s: readonly number[], move: string, shared?: Ctx): number[] {
   let idx = moveIndex.get(g);
   if (!idx) { idx = new Map(g.moves.map((m) => [m.name, m])); moveIndex.set(g, idx); }
   const m = idx.get(move);
   if (!m) throw new RuleError(`No move '${move}'`);
-  const ctx = context(g, s);
+  const ctx = shared ?? context(g, s);
   if (m.guard && m.guard(ctx) === 0) return s as number[];
   if (!m.assigns.length) return s as number[];
   const targets = m.assigns.map(([t]) => (typeof t === 'number' ? t : t(ctx)));
