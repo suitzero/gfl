@@ -1026,11 +1026,9 @@ function apply(g: RuleGame, m: MoveDef, s: readonly number[], ctx: Ctx): number[
     targets[i] = typeof t === 'number' ? t : t(ctx);
     vals[i] = m.assigns[i][1](ctx);
   }
-  if (n > 1) {
-    for (let i = 1; i < n; i++) {
-      for (let j = 0; j < i; j++) if (targets[i] === targets[j]) throw new RuleError(`(move ${m.name} ...) sets '${g.names[targets[i]]}' twice`);
-    }
-  }
+  // Day 45: two names built from the position that land on the same cell are written in order, the later
+  // one winning: swapping a cell with itself (p<b> p<j> p<j> 8 with j = b) is then what a player expects.
+  // A name written out twice in the rules is still an error, found when the game is read.
   const out = s.slice();
   for (let i = 0; i < n; i++) {
     const k = targets[i], v = vals[i];

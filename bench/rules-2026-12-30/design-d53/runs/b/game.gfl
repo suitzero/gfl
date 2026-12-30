@@ -1,0 +1,4 @@
+(game valves
+  (state v<k> k :for k 0 6 :mod 5)
+  (move t<k><s> :for k 0 6 s -1 1 :where s (for j 6 8 v<(k+j)%7> (+ v<(k+j)%7> s)))
+  (won (= 0 (sum v<k> :for k 0 6))))

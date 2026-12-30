@@ -501,7 +501,7 @@ async function depthMany(files: string[], round: DesignRules, workers: number, c
   const { depthBatch } = await import('./batch');
   const t0 = Date.now();
   const spec = { games: files.map((name) => ({ name, source: readFileSync(name, 'utf8') })), seeds: depthSettings.seeds, learn: depthSettings.learn, ruleDepth: learnSettings.ruleDepth };
-  const { rows, stats } = await depthBatch(spec, Math.max(1, Math.min(workers, files.length * spec.seeds)), await depthWorkers(cli));
+  const { rows, stats } = await depthBatch(spec, Math.max(1, Math.min(workers, files.length * spec.seeds)), await depthWorkers(cli), undefined, (line) => process.stderr.write(`${line}\n`));
   let bad = 0;
   for (const r of rows) {
     if (r.failed || r.depth?.error) { bad++; log(`${r.name}: ERROR ${r.failed ?? r.depth!.error}`); continue; }
@@ -533,7 +533,10 @@ const SCORE_MEANING: Record<DesignRules, string> = {
 async function depthSplitsParallel(file: string, provided: Provided, cli: string): Promise<Depth> {
   const { depthBatch } = await import('./batch');
   const spec = { games: [{ name: file, source: readFileSync(file, 'utf8'), provided }], seeds: depthSettings.seeds, learn: true, ruleDepth: learnSettings.ruleDepth };
-  const { rows } = await depthBatch(spec, Math.min(depthSettings.seeds, availableParallelism()), await depthWorkers(cli));
+  const workers = Math.min(depthSettings.seeds, availableParallelism());
+  const say = (line: string) => process.stderr.write(`${line}\n`);
+  say(`measuring ${depthSettings.seeds} splits on ${workers} workers (--seeds 1 measures one, a fifth of the work, for trying many variants side by side)...`);
+  const { rows } = await depthBatch(spec, workers, await depthWorkers(cli), undefined, say);
   const r = rows[0];
   if (r.failed) throw new Error(r.failed);
   return r.depth!;
