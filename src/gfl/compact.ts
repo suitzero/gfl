@@ -12,7 +12,7 @@
 import type { ASTNode } from './types';
 import { formatExpr, isExpr, type Expr } from './expr';
 import { paramSpec, getParam } from './schema';
-import { addressNear, addressPoint, packSigns, simplestBetween, surrealValue, unpackSigns, type Frame, type Vec3 } from './surreal';
+import { addressNear, packSigns, simplestBetween, unpackSigns, type Frame, type Vec3 } from './surreal';
 import { tokenize } from './reader';
 import { focalLength } from './camera';
 
@@ -159,9 +159,6 @@ export function codeStats(source: string): CodeStats {
   };
 }
 
-/** Value of a `~signs` literal in a frame, for callers that build literals by hand. */
-export const lengthValue = (signs: string, frame: Frame) => frame.half * surrealValue(unpackSigns(signs));
-export const placeValue = addressPoint;
 
 /** Longest frame-relative literal in a program: the number of refinement levels it has. */
 export function literalDepth(source: string): number {

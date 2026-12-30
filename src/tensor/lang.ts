@@ -34,7 +34,6 @@
  */
 import { ParseError, readForms, type List, type Position, type SExpr } from '../gfl/reader';
 
-export type Dim = { name: string; size: number } | { name: null; size: number };
 
 export type Expr =
   | { k: 'num'; v: number }

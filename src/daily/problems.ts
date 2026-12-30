@@ -533,4 +533,3 @@ export const PROBLEMS: HandProblem[] = [
   }),
 ];
 
-export const findProblem = (id: string) => PROBLEMS.find((p) => p.id === id);
