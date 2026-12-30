@@ -1,0 +1,7 @@
+- board: `(sum p<i><j> :each [i j] ... :where (in-bounds))` failed with "Unknown name 'p01'" — the :where does not stop names being built for out-of-range members, so I had to add a ring of never-moved border states (rows 0 and 4, columns 0 and n+1) just to make neighbour sums legal.
+- `rules structure` says rearrangement-style proof doesn't apply to any of these "lamp with guard" games, so every answer at real sizes had to come from search + guess, never a proof.
+- `rules guess` on board n=1..9 found nothing (an order-4 recurrence needs more points than that), so I had to rerun it at n=1..11 with --limit 3000000 (2.5 minutes, searches n=1..9 again from scratch); no caching of earlier sweep results.
+- The board guess output did not print the "predicts k of k held-out sizes" line it printed for the other games, so I spent an extra 1.5-minute sweep (n=10 with --expect) to confirm it.
+- `--expect` cannot name a recurrence (a(n) is "Unknown function"), and guess gave no whole-number formula for the inhomogeneous hanoi recurrence, so I derived a generating-function digit formula by hand to evaluate n=20..40 exactly.
+- To evaluate a formula at a big size I had to run `sweep ... --limit 1` and read "formula gives X, not checked" — a plain "evaluate this formula at n=..." command is missing.
+- hanoi at n=12,13 (3^n positions) needed --limit 2000000 and ~45 s; the second run repeated the first because the first errored only on the formula, after the search.

@@ -1,0 +1,4 @@
+- No built-in transfer-matrix / linear-recurrence helper in the standard library, so the column DP and wrap-around check were hand-written (no numpy, no sympy for matrix powers).
+- heapq has no decrease-key; used the usual "skip stale entries" pattern by hand.
+- Brute-force BFS for verification is exponential, so checks stop at n=12 (ring), n=5 (board), n=10 (hanoi); nothing in the stdlib to check a closed form beyond that.
+- Wrote the lamp BFS once for both lamp games, but still had to write separate neighbour builders (ring vs grid) — minor repetition.

@@ -241,6 +241,9 @@ const EXTRA: Record<string, (a: number[]) => number> = {
   '<=': (a) => truth(a.every((v, i) => i === 0 || a[i - 1] <= v)),
   '>=': (a) => truth(a.every((v, i) => i === 0 || a[i - 1] >= v)),
   not: ([a]) => truth(a === 0),
+  // The guides have always listed pow and fact; day 11 found the rules language did not have them.
+  pow: ([a, b]) => a ** b,
+  fact: ([a]) => { if (!Number.isInteger(a) || a < 0) return NaN; let r = 1; for (let k = 2; k <= a; k++) r *= k; return r; },
   xor: (a) => a.reduce((p, q) => truth((p !== 0) !== (q !== 0)), 0),
 };
 
@@ -357,8 +360,12 @@ function compileReduction(name: string, raw: SExpr[], names: Names, where: strin
   if (o.rest.length !== 1) throw new RuleError(`(${name} expr :for ...) takes one expression in ${where}`);
   const members: [Compiled, Compiled | null][] = [];
   for (const env of product(o.loops, new Map())) {
+    const whereF = o.whereC ? substitute(o.whereC, env, where) : null;
+    // A :where that reads only loop variables drops the member before its body is read, so
+    // (sum c<i><j> :each [i j] [(- r 1) k] ... :where (>= i 1)) never builds c0... (day 11, 3 runs).
+    if (whereF) { let fixed: number | null = null; try { fixed = staticValue(whereF, where); } catch { fixed = null; } if (fixed === 0) continue; }
     const body = compileExpr(substitute(o.rest[0], env, where), names, where);
-    const cond = o.whereC ? compileExpr(substitute(o.whereC, env, where), names, where) : null;
+    const cond = whereF ? compileExpr(whereF, names, where) : null;
     members.push([body, cond]);
   }
   const otherwise = o.otherwise ? compileExpr(o.otherwise, names, where) : null;
@@ -741,6 +748,8 @@ export function applyMove(g: RuleGame, s: readonly number[], move: string): numb
   const out = s.slice();
   targets.forEach((k, i) => {
     if (!Number.isFinite(vals[i])) throw new RuleError(`'${g.names[k]}' became ${vals[i]} after ${move}`);
+    // Values are floating point: past 2^53 whole numbers are no longer exact, so say so rather than drift (day 11).
+    if (Number.isInteger(vals[i]) && Math.abs(vals[i]) > Number.MAX_SAFE_INTEGER) throw new RuleError(`'${g.names[k]}' became ${vals[i]} after ${move}, past 2^53, where whole numbers stop being exact; use a formula (sweep --expect, rules eval) for numbers this large`);
     const m = g.mods[k];
     out[k] = m ? ((vals[i] % m) + m) % m : vals[i];
   });

@@ -1,0 +1,3 @@
+- Ring: every independent set of "lamps within 2 apart" is reachable (turn its lamps on one by one), so count cyclic 0/1 strings with 1s at cyclic distance >=3: fix first two bits, DP on last two bits, check the wrap (solve.py ring_count); matched BFS for n=3..12.
+- Hanoi: when disc k moves the k-1 smaller discs must sit as a tower on the third peg, so T_k(a,b) = shortest path (Dijkstra) over states (peg of disc k, peg of k-1 tower), tower moves costing T_{k-1}(u,v) and legal disc-k moves costing 1 (solve.py hanoi_rec); matched BFS for n=1..10.
+- Board: reachable positions = independent sets of the 3xn grid (all reachable by switching on one at a time); column transfer matrix over the 5 non-adjacent row patterns (solve.py board_count); matched BFS for n=1..5.
