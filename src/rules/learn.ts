@@ -361,26 +361,7 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   for (let s = 0; s < n && !goalVec; s++) if (g.won[s]) goalVec = vecs[s]!;
   const feats = features === 'gfl' ? gflFeatures(raw) : features === 'gfl2' || features === 'own' || features === 'skill' ? gflFeatures(raw, goalVec, 2) : rawFeatures(raw[0].length);
   const ptr: number[] = [];
-  if (features === 'skill') {
-    const idxF = indexFeatures(raw[0].length, goalVec);
-    ptr.push(...idxF.map((_, k) => feats.length + k));
-    feats.push(...idxF);
-    // Day 23: whatever the rules say, the learner may say too: every expression in the game's lets,
-    // guards and moves. Those that take whole values within reach of a move number may also point.
-    const rules = (g.extra ?? []).filter((f) => { try { return raw.slice(0, 200).every((x) => Number.isFinite(f.at(x))); } catch { return false; } });
-    const pointable = rules.filter((f) => raw.slice(0, 200).every((x) => { const v = f.at(x); return Number.isInteger(v) && v >= -M && v <= 2 * M; }));
-    for (const f of rules) { if (pointable.includes(f) && ptr.length < 48) ptr.push(feats.length); feats.push(f); }
-    // Day 46: one cell read through another, as GFL itself can say since day 39 (p<p1>), and where a value
-    // belongs in the won position. A red-team game was played by "take the number that sits where the
-    // hand's number belongs", which the learner could only write as a table.
-    const ind = indirectFeatures(raw, goalVec);
-    for (const f of ind) { if (ptr.length < 64) ptr.push(feats.length); feats.push(f); }
-    // and the value in the cell an index question points at, like "the number in the first wrong cell"
-    if (ind.length) for (const f of idxF) { const L = raw[0].length; if (ptr.length < 64) ptr.push(feats.length); feats.push({ text: `p<${f.text}>`, at: (x) => { const k = f.at(x); return k >= 1 && k <= L ? x[k - 1] : -1; } }); }
-    // Day 43: one move ahead, as a player reading the rules can look. Two red-team games hid "the
-    // button that scores" behind a 0/1 written as arithmetic, which no comparison feature sees.
-    for (const f of lookaheadFeatures(g, sample, raw)) { if (ptr.length < 64) ptr.push(feats.length); feats.push(f); }
-  }
+  if (features === 'skill') skillQuestions(g, sample, raw, goalVec, feats, ptr);
   const X = raw.map((x, i) => { if ((i & 255) === 0) pulse(); return feats.map((f) => f.at(x)); });
   // Day 26: the skill learner numbers moves in the order of their names (r1 r2 ... r10), not the
   // order they were declared in, so scrambling the declaration does not hide "press button x".
@@ -455,6 +436,32 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   };
   const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t), wrong: wrongOf(t), mix: mixOf(t) }; }) : undefined;
   return { positions: sample.length, features, rule: say(tree, learnSettings.ruleDepth), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
+}
+
+/**
+ * The skill learner's questions beyond the plain values, in a fixed order (the order breaks ties, so
+ * scores depend on it). Each red team that broke the measure added a kind, by one principle: whatever
+ * the rules can say, or a player reading them can see, the learner may ask. Pointer questions (a leaf
+ * may name "move number a x value + b") go in `ptr`, up to 48 from the rules and 64 in all.
+ */
+function skillQuestions(g: CheapGraph, sample: number[], raw: number[][], goal: number[] | undefined, feats: Feature[], ptr: number[]): void {
+  const M = g.moves.length, L = raw[0].length;
+  const add = (f: Feature, point: boolean, cap = 64) => { if (point && ptr.length < cap) ptr.push(feats.length); feats.push(f); };
+  // Day 21: "the first cell where ...", the largest or smallest cell (day 23), the first cell not as won
+  const idxF = indexFeatures(L, goal);
+  for (const f of idxF) add(f, true, Infinity);
+  // Day 23: every expression in the game's lets, guards and moves; those that take whole values within
+  // reach of a move number may also point. Day 38 added each move family's own conditions to these.
+  const probe = raw.slice(0, 200);
+  const rules = (g.extra ?? []).filter((f) => { try { return probe.every((x) => Number.isFinite(f.at(x))); } catch { return false; } });
+  for (const f of rules) add(f, probe.every((x) => { const v = f.at(x); return Number.isInteger(v) && v >= -M && v <= 2 * M; }), 48);
+  // Day 46: on arrangements, one cell read through another (p<p1>), a value's home in the won position,
+  // and the number in the cell an index question points at ("the number in the first wrong cell").
+  const ind = indirectFeatures(raw, goal);
+  for (const f of ind) add(f, true);
+  if (ind.length) for (const f of idxF) add({ text: `p<${f.text}>`, at: (x) => { const k = f.at(x); return k >= 1 && k <= L ? x[k - 1] : -1; } }, true);
+  // Day 43: one move ahead: the first member of a move family whose move raises or lowers a value.
+  for (const f of lookaheadFeatures(g, sample, raw)) add(f, true);
 }
 
 /** For cells whose values are cell numbers (1..L or 0..L-1): p<p_k>, and with a won position, home(p_k) and p<home(p_k)>. */

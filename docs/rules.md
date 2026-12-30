@@ -9,7 +9,7 @@ Later days (2026-12-30), in five threads:
 - **Designers:** days 31, 34, 38, 39 and 45 (agents inventing real puzzles against the hardened measure).
 - **The language and tools:** days 29, 32, 33, 39 and 41 (the sheet built from the interpreter, functions, `--wrong`, names built from any expression, a rule's commonest mistakes).
 - **Speed and StreetVM:** days 15, 16, 27, 28, 37 and 44 (the tensor supervisor and depth measurements on StreetVM workers, heartbeats from long grains, placement that buys a cache).
-- **Cleanup:** days 19, 24, 30, 35 and 42.
+- **Cleanup:** days 19, 24, 30, 35, 42 and 47.
 
 ## The question
 
@@ -1204,6 +1204,10 @@ Day 45's red-team "hand" scored 6.13 because the learner could not read one cell
 The first version offered these questions on every game, and on day 45's valves one split's best gain fell from 0.51 to 0.01: on a ring of numbers 0 to 4 they look like cell numbers, won the tree's first splits on the studied half, and the lets the learner builds from the features its tree uses top-down never formed. Limiting them to arrangements, where a value really names a cell, brought it back. Across the 27 saved games only the hand and one arrangement puzzle moved (day 22's grid design, 5.52 to 5.70); everything else is identical (bench/rules-2026-12-30/red-team/remeasure-6.txt).
 
 The remeasure also found a bug in day 44's suspect-before-dead supervisor. A grain put back in the queue while a suspected worker still ran it could be finished by that worker and then sent again, which marked it running, counted it done twice and ended the run one grain early; the batch then crashed on the missing result. StreetVM's queue now drops grains that are no longer ready (a one-worker test finished 84 of 85 grains before the fix), and the batch reports a missing result by name instead of crashing.
+
+## Day 47: cleanup
+
+The skill learner's extra questions had grown one block at a time, one per red team (index questions, the rules' own expressions and move-family conditions, one move ahead, cells read through cells), inside the learner's main function. They are now one function that lists them in their fixed order with the principle that admits each. The 27 saved games that every change is checked against are listed in bench/rules-2026-12-30/saved-games.txt, so the remeasure is one command from bench/, `gfl rules depth $(cat rules-2026-12-30/saved-games.txt) --round 9 --workers 4`; until now the list lived in a scratch file outside the repository. All 27 score exactly as before.
 
 ## For a one-page portfolio
 
