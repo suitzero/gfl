@@ -1,0 +1,3 @@
+Helix: four pieces on a 15-cell board in rows of 4 that wrap (right edge onto the next row, last cell back to cell 0); a move slides one piece right or down until the next cell is occupied, and the goal is to bring piece p2 to cell 0.
+A skilled player has to see, for each piece, where both of its slides stop (which depends on every other piece on the wrapped ray), which piece must be parked as a stopper one cell past the goal on p2's ray, and that slides only go forward, so a misplaced stopper costs a whole lap around the helix.
+Score: 7.087 (skill depth, middle of five splits; 28,224 positions, best win 3 moves, 80 tokens).

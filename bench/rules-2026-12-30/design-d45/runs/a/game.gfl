@@ -1,0 +1,9 @@
+; Burnt Stack: six burnt pancakes, each with a number and a side (sign).
+; Flip any top part of the stack, or any bottom part; the flipped part
+; reverses order and every pancake in it turns over.
+; Win: pancakes 1..6 in order, all golden side up (positive).
+(game rev
+  (state p<k> (- k) :for k 1 6)                         ; start: sorted but all burnt side up
+  (move f<a><b> :for a 1 6 b 1 6 :where (or (= a 1) (= b 6))   ; f1b = top b, fa6 = bottom part from a
+     (for i a b p<i> (- p<a+b-i>)))
+  (won (all (= p<k> k) :for k 1 6)))

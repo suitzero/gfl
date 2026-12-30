@@ -1,0 +1,7 @@
+- 80 tokens is spent mostly on syntax: a built name like p<k> costs 4 tokens and :each [d s][1 1][2 15][3 4][4 12] costs 19, so the obvious board with walls and four directions (125-147 tokens) could not be written; I had to find a number-theory trick (wrapped board mod 15, where 4*4=1) to fit.
+- No "first cell along a ray that is occupied" primitive: sliding needs (min t :for t ... :where ...) or a modular-inverse distance; a built-in slide/raycast would make the theme cheap.
+- An :each row value cannot be used as the prefix of a built name (a<k> with a = x gave "Unknown name 'a1'"), so horizontal and vertical moves on x<k>/y<k> cannot share one form.
+- No cheap way to give a family a direction vector: (pow 4 d) / (* d d) tricks stand in for a [dx dy] table; a small inline table without :each's cost would help.
+- Walls cost tokens (mod/range checks) because there is no way to declare fixed blocked cells; I dropped walls and used a wrap-around board instead, which also forced only two (forward) slide directions.
+- rules tokens reports per-form counts only; a per-subexpression breakdown would have saved the trial files I wrote just to price fragments.
+- The skill score saturates near 8 bits because the ladder stops at depth 8, so designs around 7 bits are hard to tell apart from split noise (one split gave 5.78 while others gave about 7.1).
