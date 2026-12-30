@@ -11,7 +11,8 @@ const counter = `(game c (state x 0 :mod 12) (move up x (+ x 1)) (move down x (-
 
 describe('depth of many games on StreetVM workers (day 27)', () => {
   it('gives the same measurements as one game at a time, in order', async () => {
-    const rows = await depthBatch({ games: [{ name: 'lamps', source: lamps }, { name: 'counter', source: counter }, { name: 'broken', source: '(game b (state x 0))' }], seeds: 3, learn: true, ruleDepth: 2 }, 2, () => localDepthPort());
+    const { rows, stats } = await depthBatch({ games: [{ name: 'lamps', source: lamps }, { name: 'counter', source: counter }, { name: 'broken', source: '(game b (state x 0))' }], seeds: 3, learn: true, ruleDepth: 2 }, 2, () => localDepthPort());
+    expect(stats.deaths).toEqual([]);
     expect(rows.map((r) => r.name)).toEqual(['lamps', 'counter', 'broken']);
     depthSettings.seeds = 3;
     const one = depthGFL(lamps);

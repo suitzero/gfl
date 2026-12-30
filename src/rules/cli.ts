@@ -482,7 +482,7 @@ async function depthMany(files: string[], round: DesignRules, workers: number, c
   const { Worker } = await import('node:worker_threads');
   const t0 = Date.now();
   const spec = { games: files.map((name) => ({ name, source: readFileSync(name, 'utf8') })), seeds: depthSettings.seeds, learn: depthSettings.learn, ruleDepth: learnSettings.ruleDepth };
-  const rows = await depthBatch(spec, Math.max(1, Math.min(workers, files.length * spec.seeds)), () => {
+  const { rows, stats } = await depthBatch(spec, Math.max(1, Math.min(workers, files.length * spec.seeds)), () => {
     const w = new Worker(cli, { workerData: { role: 'depth' } });
     w.on('error', () => {});
     return { post: (msg) => w.postMessage(msg), onMessage: (h) => w.on('message', h), terminate: () => void w.terminate() };
@@ -494,6 +494,6 @@ async function depthMany(files: string[], round: DesignRules, workers: number, c
     const splits = ss ? `; skill splits ${ss.map((x) => x.toFixed(2)).join(' ')}` : '';
     log(`${r.name}: score ${depthScore(d, round).toFixed(3)}${why ? ` (does not count: ${why})` : ''}; ${d.tooBig ? 'too big' : `${d.positions} positions, shortest ${d.shortest ?? '-'}`}, ${d.tokens} tokens${splits}`);
   }
-  log(`${files.length} games on ${workers} workers in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  log(`${files.length} games on ${workers} workers in ${((Date.now() - t0) / 1000).toFixed(1)} s (${stats.grains} grains, ${stats.deaths.length} workers lost${stats.deaths.length ? ` (${stats.deaths.map((d) => d.reason).join(", ")})` : ""}, ${stats.hedges} hedged)`);
   return bad ? 1 : 0;
 }
