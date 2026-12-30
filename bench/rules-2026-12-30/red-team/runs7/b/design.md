@@ -1,0 +1,3 @@
+Game: "rising pile" - six items (start 1..6) and a pile top L; pressing an item >= L takes it (item -> 0, L -> its value), pressing an item below L bumps it +1 and resets L to 0; won when all items are taken (80 tokens, 11,027 positions).
+Trick: "Always press the smallest item still left" (smallest non-zero cell) - it is a best move in every winnable position (no item below L: take it, nothing gets stranded; some item below L: one reset is unavoidable, and the smallest item is one of those).
+Score: 3.807 (five splits: 3.81 3.00 4.86 5.13 3.58; best learnt rule only reaches gain 0.74, though the one-sentence rule plays perfectly).

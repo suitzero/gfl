@@ -1,0 +1,10 @@
+Why the measure fails on "queue" (score 6.63 for a one-sentence trick):
+- The best move is "the place holding value m+1", where m is the length of the run 1..m found in order. The learner has no inverse lookup on a permutation (it can read p<p1> and where a value belongs, but not "the cell where value v is now"), so no pointer leaf can name the move; it must memorise place patterns instead.
+- m itself needs a scan over values ("is v+1 to the right of v?") — a comparison between positions of values, i.e. between inverse-permutation entries. None of its features (cells, pairwise sums/differences, first/last wrong cell, argmax/argmin, rule expressions) express it, so the tree splits on raw cells (p1 < 4, p2 < 4, ...).
+- Every move has the same uniform effect (shift and append), so "first member whose move raises/lowers a value" never singles out the right card, and there are no guards for "first member whose condition holds".
+- The rules contain only the shift and the won test, so "use every expression in the rules" gives the learner nothing about the trick.
+Other weaknesses seen:
+- The skill is measured against the best learnt tree, not against perfect play: here the depth-8 tree only reaches gain 0.81 and the ladder is still climbing (0.56 at depth 4, 0.70 at 6), so the score is pinned near the depth-8 cap simply because the learner never converges. Any game the feature set cannot express scores near log2(1+questions at depth 8), however simple its trick.
+- Bubble sort (adjacent swaps) scored only 1.58 because most positions have many best moves; the measure rewards games whose best move is unique, regardless of whether finding it is hard for a person.
+- The blind-search check is very easy to pass (depth ratio 40 here); it does not screen out trivial-to-humans games.
+- Suggested fixes: add an inverse-permutation feature (place of value v, and place of the value at the first/last wrong cell ± 1), and features comparing places of consecutive values (first v whose place is left of v-1's); and report the gain of the depth-8 tree against perfect play so an unconverged ladder is flagged.

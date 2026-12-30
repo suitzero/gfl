@@ -132,3 +132,13 @@ describe('one cell read through another (day 46)', () => {
     expect(s.steps[0].gain).toBeGreaterThan(0.6);
   }, 120_000);
 });
+
+describe('rows, values and families (day 48)', () => {
+  it('plays a queue of cards, sorted by sending the next card in order to the back, with a pointer', async () => {
+    const { depthGFL } = await import('./depth');
+    const src = `(game queue (state p<k> [4 2 6 1 5 3] :for k 1 6)
+  (move m<k> :for k 1 5 (for i k 5 p<i> p<i+1>) p6 p<k>)
+  (won (all (= p<k> k) :for k 1 6)))`;
+    expect(depthGFL(src).skill!.bits).toBe(0);
+  }, 120_000);
+});
