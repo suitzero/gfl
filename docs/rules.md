@@ -953,6 +953,27 @@ What is left of the red team's list: the score saturates at 8 bits (a depth-8 tr
 
 A cleanup round. A scan for exports nothing else imports found no dead code, but 28 functions and constants in src/rules were exported only to be used in their own file; they are now private, so the module surface says what other code may lean on. The agents' scratch folders were removed once their runs were saved under bench/.
 
+## Day 25: red team, second try
+
+Two new red-team agents were told what day 23 closed and asked to find what is still open. Both broke it again, with the same idea in two forms.
+
+- **A modular safe** (7.16 bits): key k multiplies the display by k mod 761 and the safe opens at 1, so every position is one move from the win; perfect play is "press the inverse of the display". A clock hand ticks on every press and nothing reads it. Without the clock the same rules scored 0.
+- **A combination lock** (7.98 bits): button k carries the label k³ mod 257, and a lamp lights when the pressed label matches the code. Perfect play is "press the button whose label shows the code". Cells that only remember lamps that scrolled off copy every code many times.
+
+Neither strategy is written anywhere in the rules, so day 23's fix cannot see it, and the learner cannot say "inverse mod p" or "the button whose label is x" either; it writes out a lookup table. That alone would score 0, because a table learnt on the studied half says nothing about the other half. What made it score was padding: values nothing reads made each real position appear many times, so every entry of the table was in both halves.
+
+The fix: **positions that no player can tell apart count once.** The skill learner now keeps one position per class of the same merging the cheap players already use (bisimulation: same win, same moves to the same classes), before it splits them into studied and tested halves. Padding then adds nothing, and a table cannot carry over.
+
+| design | before | now |
+|---|---|---|
+| red team day 25: modular safe / lock | 7.16 / 7.98 | **0 / 0** |
+| red team day 23: safe / tallest tower | 0 / 0 | 0 / 0 |
+| day 22: burnt pancakes / pinwheel / dial row | 5.67 / 5.78 / 5.04 | 5.67 / 5.78 / 5.29 |
+| day 10: turnstile / row puzzle | 5.04 / 6.32 | 5.04 / 6.32 |
+| day 6: ring row | 3.91 | 3.91 |
+
+Real puzzles have little padding, so their numbers barely move. Still open from the agents' lists: the score tops out at 8 bits, the ladder cannot tell "needs depth 8" from "never gets there", and there is no floor on how much the best tree must learn.
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and kept handing it to fresh agents to break. Blind players cannot tell a puzzle from noise, but a small learner that writes its rules in GFL can, and it finds structure exactly as far as its language lets it say it. Agents then beat that score with one-sentence tricks ("press the button of the first wrong lamp"), so the final measure is the length of the shortest rule that plays well: tricks score 0 to 2 bits, noise 0, and the next agents could only score high by building real permutation puzzles (burnt pancakes, a necklace with jumps), 5.5 to 7.2 bits. Along the way GFL's searches got about three times faster and now match Python, and its tensor programs moved onto my distributed runtime, StreetVM, at the same speed. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.

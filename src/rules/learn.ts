@@ -19,7 +19,7 @@
  *
  * high only when blind search is expensive AND experience pays.
  */
-import type { CheapGraph } from './cheap';
+import { bisimulation, type CheapGraph } from './cheap';
 import { mulberry } from './judge';
 
 const SAMPLE = 20000;
@@ -263,11 +263,18 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   const q: number[] = [];
   for (let s = 0; s < n; s++) if (g.won[s]) { toGo[s] = 0; q.push(s); }
   for (let h = 0; h < q.length; h++) for (const s of preds[q[h]]) if (toGo[s] < 0) { toGo[s] = toGo[q[h]] + 1; q.push(s); }
-  const pool: number[] = [];
+  let pool: number[] = [];
   for (let s = 0; s < n; s++) if (toGo[s] > 0) pool.push(s);
-  if (pool.length < 4 * MIN_LEAF) return null;
   const rand = mulberry(seed);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  if (features === 'skill') {
+    // Day 25: one position per class of positions no player can tell apart. Two red-team games padded
+    // the position with values nothing reads, so every real position showed up many times and a
+    // memorised table seemed to carry over to the tested half.
+    const cls = bisimulation(g), kept = new Set<number>();
+    pool = pool.filter((s) => !kept.has(cls[s]) && (kept.add(cls[s]), true));
+  }
+  if (pool.length < 4 * MIN_LEAF) return null;
   const sample = pool.slice(0, SAMPLE);
   const raw = sample.map((s) => vecs[s]!);
   if (raw.some((x) => x.length !== raw[0].length)) return null;

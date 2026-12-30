@@ -1,0 +1,12 @@
+; Combination lock. Lamps c1..c8 show a code q (lamp j is worth 2^(j-1), so a lit lamp holds its own weight);
+; c9..c14 are older lamps that scrolled off (they only remember history).
+; Button k carries the printed label k^3 mod 257 (a fixed shuffle of 0..255).
+; Each press scrolls the lamps up one place and lights c1 iff the button's label matched the code.
+; Win: the shown code is 254 = seven matches in a row followed by one miss.
+(game lock
+  (state c<j> 0 :for j 1 14)
+  (let q (sum c<j> :for j 1 8))
+  (move b<k> :for k 0 255
+    (for j 2 14 c<j> (* 2 c<j-1>))
+    c1 (= q (mod (* k k k) 257)))
+  (won (= q 254)))

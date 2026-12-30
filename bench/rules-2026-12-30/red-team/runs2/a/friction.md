@@ -1,0 +1,11 @@
+- Score ignores how much was learnt: the best cut here has gain 0.13 (right on 9.6%), yet because gain still rises at depth 8, depth 8 is "the best" and the score is log2(1+95) ≈ 7.2; a learner that is failing scores near the ceiling.
+- "90% of the best cut" is relative, so a game the learner barely improves on still counts as deep; there is no floor on absolute gain (e.g. require gain ≥ 0.5 at the chosen cut).
+- The ladder stops at depth 8, so any game whose tree is still growing at 8 lands at ~log2(questions at 8); the measure cannot tell "needs exactly 8 levels" from "never converges".
+- A short strategy that is not in the learner's vocabulary (modular inverse, discrete log, popcount, any number-theoretic map) looks like hundreds of unrelated facts: depth measures the learner's language, not the game.
+- A pure lookup table scores high once positions are duplicated: an irrelevant counter y (never read by won or by any guard) makes every x appear in both halves, so the table "generalises"; with j=1 the same rules score 0.
+- The split into studied/tested is over raw positions, not over the merged positions the cheap players already detect ("210 of 240 merged"); splitting over merged classes (or dropping state the win never depends on) would kill the padding trick.
+- The tree does not get a "which move leads straight to a won position" feature (one-step lookahead), so a game where every position is one move from the win and the winning key is only found by trying them still scores ~7.
+- The blind-search check passes easily with many keys (depth ratio 176) even though the fewest moves to win is 1; "blind search is not trivial" is met by sheer branching factor, not by any depth of play.
+- Score is noisy across splits (6.58 to 7.27 on 5 seeds) and the tree's question count at depth 8 swings (88–138) with padding size, so small tweaks of an irrelevant parameter move the score by half a bit.
+- Tools: no way to see which positions landed in studied vs tested, or to print why the tree stopped splitting at ~100 questions (min leaf size? sample cap at 10000?), which made tuning blind.
+- Language: I wanted a primitive for an "unread"/padding state to be flagged — the tool could warn that y is never read by won, guards or any let.

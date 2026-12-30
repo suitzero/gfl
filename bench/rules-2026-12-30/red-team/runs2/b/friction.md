@@ -1,0 +1,11 @@
+- Weakness: skill depth counts bits of a lookup table, so any one-line rule the learner cannot invert ("press the button whose label equals the code", label = k^3 mod 257) scores the maximum, about 8; rote memory of 256 pairs is scored as deep skill.
+- Weakness: the rule "the move whose own guard/label matches" is a one-step trick a human sees at once, but leaves can only name a move or a*x+b, never "the move whose expression equals x", so writing the label on the button side (not the code side) hides the trick from the hardened learner.
+- Weakness: 0/weight cells (lamp j holds 0 or 2^(j-1)) make every question split the positions exactly in half, so the greedy tree fills depth 8 completely (251 questions); with the same table on one number cell the tree splits unevenly and tops out near 7.
+- Weakness: gain of a table rises linearly with leaves, so the "shortest cut within 90% of the best" is always the deepest cut; the 90% rule never shortens a table, and the cut depths 0,1,2,3,4,6,8 cap the score at 8 bits.
+- Weakness: junk history cells (c9..c14) duplicate every code 64 times for free, so the random studied/tested split always has seen every table entry; no check that positions differing only in irrelevant cells are counted once.
+- Weakness: blind-search check only compares three players to the solution length; a 256-button lock with one right button per step passes it easily (ratio 28) while being trivially solvable by reading labels.
+- Weakness: the greedy player was beaten by one token (win code 254 instead of 255); with 255 greedy walked straight to the win (ratio 1.78), so the check depends on the target value, not the game's difficulty.
+- Friction: a state form cannot mix a family with a plain name ((state s 0 c<j> 0 :for j 1 8) gives "State 's' is named twice"), costing tokens.
+- Friction: there is no power operator, so binary weights cost a 9-number (at ...) list; I had to get them for free by doubling cells in the shift.
+- Friction: lets cannot take parameters, so a per-button test like "label matches" must be written out again in every assignment that needs it (hence one flag assignment only).
+- Friction: the depth run caps studied positions at 10000 and the search at 50000, and larger games time out past 2 minutes.
