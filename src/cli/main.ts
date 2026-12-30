@@ -16,7 +16,7 @@ if (isMainThread) {
 } else if (workerData?.role === 'tensor') {
   const { serveTensorWorker } = await import('../tensor/vm');
   const stop = serveTensorWorker(
-    (msg) => parentPort!.postMessage(msg),
+    (msg, transfer) => parentPort!.postMessage(msg, transfer ?? []),
     (handler) => parentPort!.on('message', handler),
   );
   parentPort!.on('close', stop);

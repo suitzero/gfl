@@ -1,118 +1,130 @@
 /**
- * Tensor fields on the anytime VM's model: grains on workers that may die.
+ * Tensor programs on StreetVM's distributed runtime, as a dataflow graph.
  *
- * A grain is a run of elements of one tensor (`name:start-end`). Because an
- * element is a pure function of the inputs and the tensors before it, a grain
- * can run on any worker, run twice, or be redone after a crash, and the result
- * is the same bits. The supervisor:
+ * A grain is a run of elements of one tensor (`name:start-end`). It reads
+ * every grain of the tensors its tensor reads, so it is a pure function of
+ * its name and those inputs: it can run on any worker, run twice, or be redone
+ * after a crash, and give the same bits.
  *
- * - releases a tensor's grains once every array it reads is complete
- *   (dataflow, no global barrier between tensors that do not depend on
- *   each other) and sends each finished tensor to every worker;
- * - hands grains to idle workers, `window` at a time;
- * - declares a worker silent for `deadAfterMs` dead, fences it, requeues its
- *   grains and starts a replacement (OTP one_for_one, at most `maxRestarts`),
- *   which first receives the program and every finished tensor;
- * - spot checks `spotChecks` elements of each grain by computing them itself;
- *   a worker that got one wrong is treated as crashed and every grain it
- *   delivered is redone.
+ * StreetVM (`@suitzero/anytime-vm`, option `graph`) owns the supervisor: a
+ * grain is sent once its inputs are done, and its worker gets those inputs
+ * first (once per worker); silent workers are declared dead, fenced and
+ * replaced (one_for_one); every result goes through the health clause, and a
+ * worker that fails it is treated as crashed, with every grain it delivered
+ * and everything computed from them redone. This file supplies the GFL side:
+ * the program (source, sizes, input arrays, grain size), the kernel (fill a
+ * run of elements) and the health clause (recompute `spotChecks` elements
+ * from the trusted inputs and compare bits).
  *
- * What it does not do yet: split one element's reduction between workers
- * (a long dot product stays on one worker), place grains by data locality, or
- * talk over a network. Workers are threads.
+ * What it does not do yet: split one element's reduction between workers (a
+ * long dot product stays on one worker), or talk over a network. Workers are
+ * threads.
  */
+import {
+  Supervisor, localPort, serveWorker, type FromWorker, type GrainGraph, type GrainKernel, type SupervisorStats, type ToWorker, type WorkerPort,
+} from '@suitzero/anytime-vm';
 import { bindInputs, compile, type Compiled, type Values } from './run';
 
-export type ToTensorWorker =
-  | { type: 'program'; source: string; dims: Record<string, number>; heartbeatMs: number }
-  | { type: 'value'; name: string; data: Float32Array }
-  | { type: 'grain'; id: number; tensor: string; start: number; end: number }
-  | { type: 'fault'; mode: 'none' | 'lie'; amount: number };
-
-export type FromTensorWorker =
-  | { type: 'ready' }
-  | { type: 'beat' }
-  | { type: 'done'; id: number; data: Float32Array }
-  | { type: 'error'; id: number; message: string };
-
-export interface TensorPort {
-  post(msg: ToTensorWorker): void;
-  onMessage(handler: (msg: FromTensorWorker) => void): void;
-  terminate(): void;
+/** The program every worker gets: code, input arrays and grain size, so workers name grains the same way. */
+export interface TensorSpec {
+  source: string;
+  dims: Record<string, number>;
+  inputs: Record<string, Float32Array>;
+  /** Elements per grain. */
+  grain: number;
 }
 
-/** The worker's logic, without threads: same code in a worker thread, the browser and tests. */
-export function createTensorExecutor(): (msg: ToTensorWorker) => FromTensorWorker | null {
-  let compiled: Compiled | null = null;
-  const vals = new Map<string, Float32Array>();
-  let fault: { mode: 'none' | 'lie'; amount: number } = { mode: 'none', amount: 0 };
-  return (msg) => {
-    switch (msg.type) {
-      case 'program':
-        compiled = compile(msg.source, msg.dims);
-        vals.clear();
-        return { type: 'ready' };
-      case 'value':
-        vals.set(msg.name, msg.data);
-        return null;
-      case 'fault':
-        fault = { mode: msg.mode, amount: msg.amount };
-        return null;
-      case 'grain': {
-        try {
-          const t = compiled!.tensors.find((x) => x.name === msg.tensor)!;
-          const data = new Float32Array(msg.end - msg.start);
-          t.fill(msg.start, msg.end, vals, data, msg.start);
-          if (fault.mode === 'lie') for (let i = 0; i < data.length; i++) if ((i * 7919 + msg.id) % 100 < fault.amount * 100) data[i] += 1;
-          return { type: 'done', id: msg.id, data };
-        } catch (e) {
-          return { type: 'error', id: msg.id, message: (e as Error).message };
-        }
+export type TensorPort = WorkerPort<TensorSpec, Float32Array>;
+export type ToTensorWorker = ToWorker<TensorSpec, Float32Array>;
+export type FromTensorWorker = FromWorker<Float32Array>;
+
+const parse = (path: string) => {
+  const colon = path.lastIndexOf(':');
+  const [start, end] = path.slice(colon + 1).split('-').map(Number);
+  return { tensor: path.slice(0, colon), start, end };
+};
+
+interface TensorGraph extends GrainGraph {
+  /** Grains of each computed tensor, in element order. */
+  of: Map<string, string[]>;
+}
+
+/** The grains of every computed tensor, `grain` elements each, and what each reads. */
+function tensorGraph(c: Compiled, grain: number): TensorGraph {
+  const of = new Map<string, string[]>();
+  for (const t of c.tensors) {
+    const list: string[] = [];
+    for (let s = 0; s < t.size; s += grain) list.push(`${t.name}:${s}-${Math.min(t.size, s + grain)}`);
+    of.set(t.name, list);
+  }
+  const reads = new Map(c.tensors.map((t) => [t.name, t.reads.flatMap((r) => of.get(r) ?? [])]));
+  return { paths: [...of.values()].flat(), reads: (p) => reads.get(parse(p).tensor)!, of };
+}
+
+/**
+ * The arrays a grain's tensor reads: program inputs as given, computed
+ * tensors assembled from the grains that hold them. An array is rebuilt only
+ * when one of its parts is a different object (a redone grain), so all the
+ * grains of a tensor share one copy.
+ */
+function assembler(c: Compiled, graph: TensorGraph, inputs: Map<string, Float32Array>) {
+  const cache = new Map<string, { parts: Float32Array[]; data: Float32Array }>();
+  const size = new Map(c.tensors.map((t) => [t.name, t.size]));
+  return (reads: readonly string[], input: (dep: string) => Float32Array): Map<string, Float32Array> => {
+    const vals = new Map(inputs);
+    for (const name of reads) {
+      const paths = graph.of.get(name);
+      if (!paths) continue;
+      const parts = paths.map(input);
+      let hit = cache.get(name);
+      if (!hit || hit.parts.some((p, i) => p !== parts[i])) {
+        const data = new Float32Array(size.get(name)!);
+        paths.forEach((p, i) => data.set(parts[i], parse(p).start));
+        hit = { parts, data };
+        cache.set(name, hit);
       }
+      vals.set(name, hit.data);
     }
+    return vals;
   };
 }
 
-/** The worker side over a message channel, with heartbeats between grains. */
-export function serveTensorWorker(post: (msg: FromTensorWorker) => void, listen: (handler: (msg: ToTensorWorker) => void) => void): () => void {
-  const execute = createTensorExecutor();
-  let beat: ReturnType<typeof setInterval> | null = null;
-  const queue: ToTensorWorker[] = [];
-  let scheduled = false;
-  const runNext = () => {
-    scheduled = false;
-    const msg = queue.shift();
-    if (!msg) return;
-    const reply = execute(msg);
-    if (reply) post(reply);
-    if (queue.length && !scheduled) { scheduled = true; setTimeout(runNext, 0); }
-  };
-  listen((msg) => {
-    if (msg.type === 'program' && beat === null) beat = setInterval(() => post({ type: 'beat' }), msg.heartbeatMs);
-    if (msg.type === 'grain') {
-      queue.push(msg);
-      if (!scheduled) { scheduled = true; setTimeout(runNext, 0); }
-    } else {
-      // program, values and faults go ahead of queued grains only if nothing is queued; keep order otherwise
-      if (queue.length) { queue.push(msg); return; }
-      const reply = execute(msg);
-      if (reply) post(reply);
-    }
-  });
-  return () => { if (beat !== null) clearInterval(beat); beat = null; };
+/** One loaded program: its tensors, grains, and arrays assembled from inputs. */
+function load(spec: TensorSpec) {
+  const c = compile(spec.source, spec.dims);
+  const graph = tensorGraph(c, spec.grain);
+  const tensor = new Map(c.tensors.map((t) => [t.name, t]));
+  const assemble = assembler(c, graph, new Map(Object.entries(spec.inputs)));
+  return { c, graph, tensor, assemble };
+}
+
+/** How workers compute tensor grains. */
+export const tensorKernel: GrainKernel<TensorSpec, Float32Array> = {
+  load(spec) {
+    const { tensor, assemble } = load(spec);
+    return (path, input) => {
+      const { tensor: name, start, end } = parse(path);
+      const t = tensor.get(name)!;
+      const data = new Float32Array(end - start);
+      t.fill(start, end, assemble(t.reads, input!), data, start);
+      return data;
+    };
+  },
+  corrupt: (result, share, random) => result.map((x) => (random() < share ? x + 1 : x)),
+  transfer: (result) => [result.buffer as ArrayBuffer],
+};
+
+/** The worker side over a message channel (a worker thread, or `localTensorPort`). */
+export function serveTensorWorker(
+  post: (msg: FromTensorWorker, transfer?: ArrayBuffer[]) => void,
+  listen: (handler: (msg: ToTensorWorker) => void) => void,
+): () => void {
+  return serveWorker(tensorKernel, post, listen);
 }
 
 /** A worker in this thread with deferred delivery, for tests. */
 export function localTensorPort(): TensorPort {
-  let toSup: ((m: FromTensorWorker) => void) | null = null;
-  let toWorker: ((m: ToTensorWorker) => void) | null = null;
-  let dead = false;
-  const stop = serveTensorWorker((m) => { if (!dead) setTimeout(() => !dead && toSup?.(m), 0); }, (h) => { toWorker = h; });
-  return {
-    post: (m) => { if (!dead) setTimeout(() => !dead && toWorker?.(m), 0); },
-    onMessage: (h) => { toSup = h; },
-    terminate: () => { dead = true; stop(); },
-  };
+  return localPort(tensorKernel);
 }
 
 export interface TensorVMOptions {
@@ -128,6 +140,7 @@ export interface TensorVMOptions {
   deadAfterMs?: number;
   restart?: boolean;
   maxRestarts?: number;
+  /** Elements of each grain the supervisor recomputes to check it. */
   spotChecks?: number;
   /** Fault injection: stop worker `worker` without telling the supervisor once it has delivered `afterGrains` grains. */
   crash?: { worker: number; afterGrains: number };
@@ -137,194 +150,90 @@ export interface TensorVMOptions {
   timeoutMs?: number;
 }
 
-export interface TensorVMStats {
-  grains: number;
-  delivered: number;
-  deaths: { worker: number; reason: 'silent' | 'failed-check' | 'error'; at: number }[];
-  redone: number;
-  restarts: number;
+export type TensorVMStats = SupervisorStats & {
+  /** Milliseconds from start to finish. */
   ms: number;
-  perWorker: Record<number, number>;
-}
-
-/** `attempt` names the current dispatch; an answer to an older one is ignored, even from the same worker. */
-interface Grain { id: number; tensor: string; start: number; end: number; worker: number | null; attempt: number; done: boolean }
+  /** Grains computed again: a caught liar's, and everything computed from them. */
+  redone: number;
+};
 
 /** Runs a tensor program on workers. Resolves with the outputs, or rejects if it cannot finish. */
-export function runTensorVM(o: TensorVMOptions): Promise<{ outputs: Values; stats: TensorVMStats }> {
-  const compiled = compile(o.source, o.dims ?? {});
-  const vals = bindInputs(compiled, o.inputs);
-  const grainSize = o.grain ?? 16;
-  const window = o.window ?? 2;
-  const heartbeatMs = o.heartbeatMs ?? 50;
-  const deadAfterMs = o.deadAfterMs ?? 400;
+export async function runTensorVM(o: TensorVMOptions): Promise<{ outputs: Values; stats: TensorVMStats }> {
+  const dims = compile(o.source, o.dims ?? {}).dims;
+  const spec: TensorSpec = { source: o.source, dims, inputs: {}, grain: o.grain ?? 16 };
+  const { c, graph, tensor } = load(spec);
+  const vals = bindInputs(c, o.inputs);
+  spec.inputs = Object.fromEntries(vals);
+  const supervisorSide = assembler(c, graph, vals);
   const spotChecks = o.spotChecks ?? 2;
-  const maxRestarts = o.maxRestarts ?? 8;
-  const restart = o.restart ?? true;
   const t0 = Date.now();
+  const shapeOf = (name: string) => tensor.get(name)?.shape ?? c.inputShapes[name];
 
-  const grains: Grain[] = [];
-  const byTensor = new Map<string, Grain[]>();
-  for (const t of compiled.tensors) {
-    const list: Grain[] = [];
-    for (let s = 0; s < t.size; s += grainSize) list.push({ id: grains.length + list.length, tensor: t.name, start: s, end: Math.min(t.size, s + grainSize), worker: null, attempt: 0, done: false });
-    grains.push(...list);
-    byTensor.set(t.name, list);
+  const finishWith = (results: ReadonlyMap<string, Float32Array>) => {
+    const outputs: Values = {};
+    for (const name of c.outputs) {
+      if (!tensor.has(name)) { outputs[name] = { shape: shapeOf(name), data: vals.get(name)! }; continue; }
+      const data = new Float32Array(tensor.get(name)!.size);
+      for (const p of graph.of.get(name)!) data.set(results.get(p)!, parse(p).start);
+      outputs[name] = { shape: shapeOf(name), data };
+    }
+    return outputs;
+  };
+  if (graph.paths.length === 0) {
+    return { outputs: finishWith(new Map()), stats: { ...emptyStats(), ms: 0, redone: 0 } };
   }
-  const results = new Map<string, Float32Array>();
-  for (const t of compiled.tensors) results.set(t.name, new Float32Array(t.size));
-  const complete = new Set<string>(compiled.inputShapes ? Object.keys(compiled.inputShapes) : []);
-  const remaining = new Map(compiled.tensors.map((t) => [t.name, byTensor.get(t.name)!.length]));
-  const stats: TensorVMStats = { grains: grains.length, delivered: 0, deaths: [], redone: 0, restarts: 0, ms: 0, perWorker: {} };
 
-  interface W { id: number; port: TensorPort; alive: boolean; ready: boolean; lastSeen: number; inFlight: Set<number>; delivered: number[] }
-  const workers = new Map<number, W>();
-  let nextId = 0;
-  let attempts = 0;
-  const attemptGrain = new Map<number, Grain>();
-
-  return new Promise((resolve, reject) => {
-    let finished = false;
-    const finish = (err?: Error) => {
-      if (finished) return;
-      finished = true;
-      clearInterval(timer);
-      for (const w of workers.values()) w.port.terminate();
-      stats.ms = Date.now() - t0;
-      if (err) { reject(err); return; }
-      const outputs: Values = {};
-      for (const name of compiled.outputs) {
-        const t = compiled.tensors.find((x) => x.name === name);
-        outputs[name] = t ? { shape: t.shape, data: results.get(name)! } : { shape: compiled.inputShapes[name], data: vals.get(name)! };
-      }
-      resolve({ outputs, stats });
-    };
-
-    const tensorReady = (name: string) => compiled.tensors.find((t) => t.name === name)!.reads.every((r) => complete.has(r));
-
-    const spawn = () => {
-      const id = nextId++;
-      const port = o.spawn(id);
-      const w: W = { id, port, alive: true, ready: false, lastSeen: Date.now(), inFlight: new Set(), delivered: [] };
-      workers.set(id, w);
-      if (o.lie && o.lie.worker === id) port.post({ type: 'fault', mode: 'lie', amount: o.lie.amount });
-      port.onMessage((m) => onMessage(w, m));
-      port.post({ type: 'program', source: o.source, dims: compiled.dims, heartbeatMs });
-      for (const name of compiled.tensors.map((t) => t.name)) if (complete.has(name)) port.post({ type: 'value', name, data: results.get(name)! });
-      for (const [name, data] of vals) if (!compiled.tensors.some((t) => t.name === name)) port.post({ type: 'value', name, data });
-    };
-
-    const kill = (w: W, reason: 'silent' | 'failed-check' | 'error') => {
-      if (!w.alive) return;
-      w.alive = false;
-      w.port.terminate();
-      stats.deaths.push({ worker: w.id, reason, at: Date.now() - t0 });
-      for (const att of w.inFlight) { const g = attemptGrain.get(att)!; if (g.attempt === att) { g.worker = null; g.attempt = 0; } }
-      w.inFlight.clear();
-      if (reason === 'failed-check') {
-        // it may have lied before: redo everything it delivered
-        const redoTensors = new Set<string>();
-        for (const gid of w.delivered) {
-          const g = grains[gid];
-          if (g.done) { g.done = false; g.worker = null; stats.redone++; remaining.set(g.tensor, remaining.get(g.tensor)! + 1); redoTensors.add(g.tensor); }
-        }
-        // every tensor computed from a redone one is redone in full, including
-        // tensors the liar also worked on, whose other grains read its bad values
-        const downstream = new Set<string>();
-        let changed = true;
-        while (changed) {
-          changed = false;
-          for (const t of compiled.tensors) {
-            if (downstream.has(t.name) || !t.reads.some((r) => redoTensors.has(r) || downstream.has(r))) continue;
-            downstream.add(t.name);
-            changed = true;
-          }
-        }
-        for (const name of downstream) {
-          redoTensors.add(name);
-          for (const g of byTensor.get(name)!) if (g.done) { g.done = false; g.worker = null; stats.redone++; remaining.set(name, remaining.get(name)! + 1); }
-        }
-        for (const name of redoTensors) {
-          complete.delete(name);
-          // grains of these tensors running elsewhere read bad values: take them back, ignore their answers
-          for (const g of byTensor.get(name)!) {
-            if (g.done || g.worker === null) continue;
-            workers.get(g.worker)?.inFlight.delete(g.attempt);
-            g.worker = null;
-            g.attempt = 0;
-          }
-        }
-        // the other workers hold stale copies of those tensors; they get fresh ones when the tensor completes again
-      }
-      if (restart && stats.restarts < maxRestarts) { stats.restarts++; spawn(); }
-      else if ([...workers.values()].every((x) => !x.alive)) finish(new Error('every worker died and restarts are used up'));
-    };
-
-    const onMessage = (w: W, m: FromTensorWorker) => {
-      if (!w.alive || finished) return;
-      w.lastSeen = Date.now();
-      if (m.type === 'ready') { w.ready = true; return; }
-      if (m.type === 'beat') return;
-      if (m.type === 'error') { kill(w, 'error'); return; }
-      const g = attemptGrain.get(m.id)!;
-      if (g.done || g.attempt !== m.id) { w.inFlight.delete(m.id); return; } // late, reassigned or taken back
-      // still in flight until it passes the checks, so a failed check requeues it with the rest
-      const t = compiled.tensors.find((x) => x.name === g.tensor)!;
-      if (m.data.length !== g.end - g.start) { kill(w, 'failed-check'); return; }
+  const sup = new Supervisor<TensorSpec, Float32Array>({
+    spec, graph, workers: o.workers, spawn: o.spawn,
+    window: o.window, heartbeatMs: o.heartbeatMs, deadAfterMs: o.deadAfterMs, restart: o.restart, maxRestarts: o.maxRestarts, tickMs: o.tickMs ?? 10,
+    check: (path, result, random, input) => {
+      const { tensor: name, start, end } = parse(path);
+      if (result.length !== end - start) return false;
+      const t = tensor.get(name)!;
+      const at = spotChecks > 0 ? supervisorSide(t.reads, input) : null;
       for (let s = 0; s < spotChecks; s++) {
-        const flat = g.start + Math.floor(Math.random() * (g.end - g.start));
-        const mine = t.at(flat, vals);
-        if (!Object.is(mine, m.data[flat - g.start])) { kill(w, 'failed-check'); return; }
+        const flat = start + Math.floor(random() * (end - start));
+        if (!Object.is(t.at(flat, at!), result[flat - start])) return false;
       }
-      w.inFlight.delete(m.id);
-      results.get(g.tensor)!.set(m.data, g.start);
-      g.done = true;
-      w.delivered.push(g.id);
-      stats.delivered++;
-      stats.perWorker[w.id] = (stats.perWorker[w.id] ?? 0) + 1;
-      const left = remaining.get(g.tensor)! - 1;
-      remaining.set(g.tensor, left);
-      if (left === 0) {
-        complete.add(g.tensor);
-        vals.set(g.tensor, results.get(g.tensor)!);
-        for (const x of workers.values()) if (x.alive) x.port.post({ type: 'value', name: g.tensor, data: results.get(g.tensor)! });
-      }
-      if (o.crash && o.crash.worker === w.id && w.delivered.length >= o.crash.afterGrains) {
-        // the worker vanishes: it stops answering, and nobody tells the supervisor
-        o.crash = undefined;
-        w.port.terminate();
-      }
-      if ([...remaining.values()].every((n) => n === 0)) finish();
-      else dispatch();
-    };
-
-    const dispatch = () => {
-      const ready = grains.filter((g) => !g.done && g.worker === null && tensorReady(g.tensor));
-      for (const w of workers.values()) {
-        if (!w.alive || !w.ready) continue;
-        while (w.inFlight.size < window && ready.length) {
-          const g = ready.shift()!;
-          g.worker = w.id;
-          g.attempt = ++attempts;
-          attemptGrain.set(g.attempt, g);
-          w.inFlight.add(g.attempt);
-          w.port.post({ type: 'grain', id: g.attempt, tensor: g.tensor, start: g.start, end: g.end });
-        }
-      }
-    };
-
-    const timer = setInterval(() => {
-      const now = Date.now();
-      for (const w of workers.values()) if (w.alive && now - w.lastSeen > deadAfterMs) kill(w, 'silent');
-      if (o.timeoutMs && now - t0 > o.timeoutMs) {
-        const left = [...remaining].filter(([, n]) => n > 0).map(([name, n]) => `${name} ${n}`).join(', ');
-        const alive = [...workers.values()].filter((w) => w.alive).map((w) => `${w.id}${w.ready ? '' : ' (not ready)'} in flight ${w.inFlight.size}`).join('; ');
-        finish(new Error(`not done after ${o.timeoutMs} ms; grains left: ${left}; workers: ${alive}; deaths ${stats.deaths.length}`));
-      }
-      dispatch();
-    }, o.tickMs ?? 10);
-
-    for (let i = 0; i < o.workers; i++) spawn();
-    if (compiled.tensors.length === 0) finish();
+      return true;
+    },
   });
+  const delivered = new Map<number, number>();
+  let crash = o.crash;
+  sup.on((e) => {
+    if (e.kind === 'spawn' && o.lie && e.worker === o.lie.worker) sup.setFault(e.worker, 'lie', o.lie.amount);
+    if (e.kind === 'grain' && crash && e.worker === crash.worker) {
+      const n = (delivered.get(e.worker) ?? 0) + 1;
+      delivered.set(e.worker, n);
+      if (n >= crash.afterGrains) {
+        // the worker vanishes: it stops answering, and nobody tells the supervisor
+        sup.crash(e.worker);
+        crash = undefined;
+      }
+    }
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = o.timeoutMs === undefined ? null : new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const left = graph.paths.length - sup.accepted().size;
+      const workers = sup.workerStates().filter((w) => w.state !== 'dead').map((w) => `${w.id}${w.state === 'ready' ? '' : ' (not ready)'} in flight ${w.inflight}`).join('; ');
+      sup.stop();
+      reject(new Error(`not done after ${o.timeoutMs} ms; grains left: ${left}; workers: ${workers}; deaths ${sup.stats.deaths.length}`));
+    }, o.timeoutMs);
+  });
+  try {
+    const stats = await (timeout ? Promise.race([sup.run(), timeout]) : sup.run());
+    if (!stats.ok) throw new Error('every worker died and restarts are used up');
+    const redone = stats.deaths.reduce((n, d) => n + d.redone, 0) + stats.downstream;
+    return { outputs: finishWith(sup.accepted()), stats: Object.assign(stats, { ms: Date.now() - t0, redone }) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function emptyStats(): SupervisorStats {
+  return {
+    ok: true, grains: 0, levels: 0, levelAt: [], doneAt: 0, steps: 0, attempts: 0, wasted: 0, local: 0, rejected: 0,
+    deaths: [], restarts: 0, hedges: 0, checks: 0, inputsSent: 0, downstream: 0, perWorker: {},
+  };
 }
