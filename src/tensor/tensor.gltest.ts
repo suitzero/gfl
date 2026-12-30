@@ -19,9 +19,9 @@ describe('tensor programs on the GPU match the interpreter', () => {
       for (const name of Object.keys(want)) {
         const w = want[name].data, g = got[name] ?? Float32Array.from(inputs[name]?.data ?? []);
         expect(g.length).toBe(w.length);
-        let worst = 0;
-        for (let i = 0; i < w.length; i++) worst = Math.max(worst, Math.abs(g[i] - w[i]) / (1e-4 + 1e-4 * Math.abs(w[i])));
-        console.log(`${task.id} ${name} seed ${seed}: worst error ${worst.toFixed(3)} of the judge's tolerance`);
+        let worst = 0, same = 0;
+        for (let i = 0; i < w.length; i++) { worst = Math.max(worst, Math.abs(g[i] - w[i]) / (1e-4 + 1e-4 * Math.abs(w[i]))); if (Object.is(g[i], w[i])) same++; }
+        console.log(`${task.id} ${name} seed ${seed}: worst error ${worst.toFixed(3)} of the judge's tolerance; ${same} of ${w.length} elements the same bits`);
         expect(worst).toBeLessThanOrEqual(1);
       }
     }
