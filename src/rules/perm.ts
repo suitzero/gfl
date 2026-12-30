@@ -19,7 +19,7 @@ export function inverse(a: Perm): Perm {
 export const isIdentity = (a: Perm) => a.every((x, i) => x === i);
 
 /** Even or odd, by the number of cycles of even length. */
-export function isEven(a: Perm): boolean {
+function isEven(a: Perm): boolean {
   const seen = new Uint8Array(a.length);
   let odd = 0;
   for (let i = 0; i < a.length; i++) {

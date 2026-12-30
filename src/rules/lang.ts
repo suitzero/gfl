@@ -757,7 +757,7 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
  * A move sequence with repetition: `r^12` repeats a move, `(s r)^11` a group of moves
  * (written as a list followed by the symbol `^11`).
  */
-export function expandSequence(items: SExpr[], moves: Set<string>, where: string): string[] {
+function expandSequence(items: SExpr[], moves: Set<string>, where: string): string[] {
   const out: string[] = [];
   for (let i = 0; i < items.length; i++) {
     const it = items[i];

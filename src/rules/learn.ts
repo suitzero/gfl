@@ -22,11 +22,11 @@
 import type { CheapGraph } from './cheap';
 import { mulberry } from './judge';
 
-export const SAMPLE = 20000;
+const SAMPLE = 20000;
 /** How many levels of a learnt rule to print (day 22: four design runs asked to read the whole rule). */
 export const learnSettings = { ruleDepth: 2 };
 export const DEPTH = 8;
-export const MIN_LEAF = 5;
+const MIN_LEAF = 5;
 
 export interface Learnt {
   /** Positions studied and tested (half each). */
@@ -85,7 +85,7 @@ export function boardFeatures(vecs: number[][], goal?: number[]): Feature[] {
 export interface Feature { text: string; at: (x: number[]) => number }
 
 /** Day 12's learner: each number of the position on its own. */
-export function rawFeatures(L: number): Feature[] {
+function rawFeatures(L: number): Feature[] {
   return Array.from({ length: L }, (_, i) => ({ text: `p${i + 1}`, at: (x: number[]) => x[i] }));
 }
 
@@ -95,7 +95,7 @@ export function rawFeatures(L: number): Feature[] {
  * a digit of a packed number, a remainder). Each is at most one operator over names and small numbers,
  * so a learnt tree reads as a short (cond ...) of GFL.
  */
-export function gflFeatures(vecs: number[][], goal?: number[], level: 1 | 2 = 1): Feature[] {
+function gflFeatures(vecs: number[][], goal?: number[], level: 1 | 2 = 1): Feature[] {
   const L = vecs[0].length;
   const out = rawFeatures(L);
   if (level === 2 && L >= 2 && L <= 24) out.push(...boardFeatures(vecs, goal));
@@ -233,7 +233,7 @@ function composeFeatures(feats: Feature[], used: number[]): Feature[] {
  * with puzzles whose perfect rule is one sentence ("press the button of the leftmost wrong lamp");
  * a decision tree needed eight levels to say it. With these, the sentence is one leaf.
  */
-export function indexFeatures(L: number, goal?: number[]): Feature[] {
+function indexFeatures(L: number, goal?: number[]): Feature[] {
   const first = (test: (x: number[], k: number) => boolean) => (x: number[]) => { for (let k = 0; k < L; k++) if (test(x, k)) return k + 1; return L + 1; };
   const last = (test: (x: number[], k: number) => boolean) => (x: number[]) => { for (let k = L - 1; k >= 0; k--) if (test(x, k)) return k + 1; return 0; };
   const out: Feature[] = [
@@ -329,7 +329,7 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
 }
 
 /** Tree depths of the skill ladder. */
-export const LADDER = [0, 1, 2, 3, 4, 6, 8];
+const LADDER = [0, 1, 2, 3, 4, 6, 8];
 
 export interface Skill {
   /** Gain and questions of the tree allowed each depth in LADDER. */
@@ -339,7 +339,7 @@ export interface Skill {
   /** log2(1 + questions), or 0 when nothing much is learnable (best gain below MIN_GAIN). */
   bits: number;
 }
-export const MIN_GAIN = 0.05;
+const MIN_GAIN = 0.05;
 
 /**
  * Day 21: depth as the length of what a skilled player knows. The learner may point at a move by

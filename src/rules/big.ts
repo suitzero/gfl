@@ -47,7 +47,7 @@ function reduce(rows: number[][]): { rows: number[][]; pivots: number[] } {
 }
 
 /** Solves A x = b over two values (A given by columns); returns one solution and a basis of the null space, or null. */
-export function solveGF2(columns: number[][], b: number[]): { x: number[]; nullBasis: number[][] } | null {
+function solveGF2(columns: number[][], b: number[]): { x: number[]; nullBasis: number[][] } | null {
   const n = columns.length, m = b.length;
   // Augmented rows: [A | b].
   const rows = Array.from({ length: m }, (_, i) => [...columns.map((col) => col[i]), b[i]]);
@@ -338,7 +338,7 @@ export const BIG_GAMES: readonly BigGame[] = [
 // ---------- lights out with three states, over GF(3) ----------
 
 /** Solves A x = b over the integers mod a prime p (A by columns); one solution and a null-space basis, or null. */
-export function solveGFp(columns: number[][], b: number[], p: number): { x: number[]; nullBasis: number[][] } | null {
+function solveGFp(columns: number[][], b: number[], p: number): { x: number[]; nullBasis: number[][] } | null {
   const n = columns.length, m = b.length;
   const inv = (a: number) => { for (let x = 1; x < p; x++) if ((a * x) % p === 1) return x; throw new Error('no inverse'); };
   const rows = Array.from({ length: m }, (_, i) => [...columns.map((col) => ((col[i] % p) + p) % p), ((b[i] % p) + p) % p]);
@@ -469,7 +469,7 @@ Observed: p1 ... p${n}, the disc at each position. Won when the ring reads ${goa
 
 // ---------- Hanoi with many discs: no structure the tool sees, and just too many positions for its default search ----------
 
-export function hanoiGame(discs: number, id: string): Game {
+function hanoiGame(discs: number, id: string): Game {
   const move = (s: number[], m: string) => {
     const from = Number(m[1]), to = Number(m[2]);
     const d = s.findIndex((q) => q === from);

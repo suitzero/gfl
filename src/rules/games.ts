@@ -321,7 +321,7 @@ export interface Answers {
 
 const key = (g: Game, s: number[]) => g.look(s).join(',');
 
-export function reachableStates(g: Game, moves = g.moves): Map<string, number[]> {
+function reachableStates(g: Game, moves = g.moves): Map<string, number[]> {
   const seen = new Map<string, number[]>([[key(g, g.start), g.start]]);
   const queue = [g.start];
   for (let i = 0; i < queue.length; i++) {
@@ -335,7 +335,7 @@ export function reachableStates(g: Game, moves = g.moves): Map<string, number[]>
   return seen;
 }
 
-export function shortestWin(g: Game): number {
+function shortestWin(g: Game): number {
   const dist = new Map([[key(g, g.start), 0]]);
   const queue = [g.start];
   for (let i = 0; i < queue.length; i++) {
