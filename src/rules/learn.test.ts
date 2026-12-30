@@ -70,3 +70,25 @@ describe('lets the learner builds itself (day 18)', () => {
     expect(own.rule).toContain('(+ ');
   });
 });
+
+describe('the skill ladder (day 21)', () => {
+  // A row of 10 lamps; button k flips lamp k and lamp k+1 (the last flips alone); all must go off.
+  // The perfect rule is one sentence: press the button of the first lit lamp.
+  const L = 10;
+  const lamps = graph(1 << L, L, (s, m) => s ^ (1 << m) ^ (m + 1 < L ? 1 << (m + 1) : 0), (s) => s === 0, (s) => Array.from({ length: L }, (_, k) => (s >> k) & 1));
+  it('says a one-sentence trick as a pointer: no questions at all', async () => {
+    const { learnability, skillLadder } = await import('./learn');
+    const l = learnability(lamps, 1, 'skill', 0)!;
+    expect(l.gain).toBeGreaterThan(0.95);
+    expect(l.rule).toContain('move number');
+    const sk = skillLadder(lamps)!;
+    expect(sk.questions).toBe(0);
+    expect(sk.bits).toBe(0);
+  });
+  it('gives noise no depth', async () => {
+    const { skillLadder } = await import('./learn');
+    const P = 4099;
+    const g = graph(P, 3, (x, m) => (m === 0 ? (2 * x) % P : m === 1 ? (3 * x + 1) % P : (5 * x + 2) % P), (x) => x === 1234, (x) => [x]);
+    expect(skillLadder(g)!.bits).toBe(0);
+  });
+});

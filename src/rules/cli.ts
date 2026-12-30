@@ -65,7 +65,7 @@ export const RULES_USAGE = `Usage:
   gfl rules traces <h-game> | probe <h-game> --moves a,b | fit <h-game> <file>   hidden games (day 5)
   gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
   gfl rules design --theme two|three|grid|row|wrap|free --lang game|py   day 6 task sheet
-  gfl rules depth <game.gfl|game.py> [--round 4..8] [--brief] [--far N] [--no-learn]
+  gfl rules depth <game.gfl|game.py> [--round 4..9] [--brief] [--far N] [--no-learn]
                                           positions, fewest moves to win, random play, cheap players, tokens, score;
                                           --brief prints one line, --far N the N positions farthest from the start, --no-learn skips the learners (faster, for scanning variants)
   gfl rules designreport <dir> [--out f] [--round 1]  score every <name>-gfl and <name>-py design
@@ -146,18 +146,18 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'design') {
     const theme = values.theme ?? 'free';
     if (!DESIGN_THEMES[theme]) throw new Error(`themes: ${Object.keys(DESIGN_THEMES).join(' ')}`);
-    log(designSheet(theme, values.lang === 'py' ? 'py' : 'game', cli, DEPTH_LIMIT, PLAYOUTS, values.round === '4' ? 4 : values.round === '8' ? 8 : 3));
+    log(designSheet(theme, values.lang === 'py' ? 'py' : 'game', cli, DEPTH_LIMIT, PLAYOUTS, values.round === '4' ? 4 : values.round === '8' ? 8 : values.round === '9' ? 9 : 3));
     return 0;
   }
   if (sub === 'depth') {
     const file = positionals[0];
-    if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..8] [--brief] [--far N] [--no-learn]');
-    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : values.round === '6' ? 6 : values.round === '7' ? 7 : values.round === '8' ? 8 : 3;
+    if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..9] [--brief] [--far N] [--no-learn]');
+    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : values.round === '6' ? 6 : values.round === '7' ? 7 : values.round === '8' ? 8 : values.round === '9' ? 9 : 3;
     depthSettings.learn = !values['no-learn'];
     const d = depthOf(file, provided, values.brief ? undefined : (line) => process.stderr.write(`${line}\n`));
     if (d.error) { log(`ERROR ${d.error}`); return 1; }
     const why = whyNot(d, round);
-    const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${round === 4 ? 'depth ratio: the best cheap player\'s count / positions on the best win' : round === 5 ? 'learnt depth: log2 of the depth ratio x what a learnt rule gains' : round === 6 ? 'learnt depth with rules in GFL expressions' : round === 7 ? 'learnt depth with whole-board GFL reductions' : round === 8 ? 'learnt depth with lets the learner builds itself' : 'fewest moves to win / tokens'})${why ? ` - this game does not count: ${why}` : ''}`;
+    const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${round === 4 ? 'depth ratio: the best cheap player\'s count / positions on the best win' : round === 5 ? 'learnt depth: log2 of the depth ratio x what a learnt rule gains' : round === 6 ? 'learnt depth with rules in GFL expressions' : round === 7 ? 'learnt depth with whole-board GFL reductions' : round === 8 ? 'learnt depth with lets the learner builds itself' : round === 9 ? 'skill depth: bits in the shortest rule that plays 90% as well as the best learnt one' : 'fewest moves to win / tokens'})${why ? ` - this game does not count: ${why}` : ''}`;
     if (values.brief) {
       // One line, for trying many variants (asked for on day 10).
       const c = d.cheap;
@@ -192,6 +192,8 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
         const lg = d.learntGfl;
         const lg2 = d.learntGfl2;
         const own = d.learntOwn;
+        const sk = d.skill;
+        if (sk) log(`skill ladder (gain / questions by tree depth): ${sk.steps.map((x) => `${x.depth}: ${x.gain.toFixed(2)} / ${x.splits}`).join(', ')}; the shortest rule within 90% of the best asks ${sk.questions} question${sk.questions === 1 ? '' : 's'}, skill depth ${sk.bits.toFixed(2)} bits`);
         if (own) log(`what experience buys, building its own lets: right on ${(100 * own.tree).toFixed(1)}% (fixed move ${(100 * own.fixed).toFixed(1)}%), gain ${own.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, own).toFixed(2)}; the rule starts ${own.rule}`);
         if (lg2) log(`what experience buys, with whole-board GFL reductions too: right on ${(100 * lg2.tree).toFixed(1)}% (fixed move ${(100 * lg2.fixed).toFixed(1)}%), gain ${lg2.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg2).toFixed(2)}; the rule starts ${lg2.rule}`);
         if (lg) log(`what experience buys, learning in GFL expressions: right on ${(100 * lg.tree).toFixed(1)}% (fixed move ${(100 * lg.fixed).toFixed(1)}%), gain ${lg.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg).toFixed(2)}; the rule starts ${lg.rule}`);
@@ -225,21 +227,22 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'designreport') {
     const dir = positionals[0];
     if (!dir) throw new Error('gfl rules designreport <dir> [--round 1]');
-    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : values.round === '6' ? 6 : values.round === '7' ? 7 : values.round === '8' ? 8 : 3;
+    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : values.round === '6' ? 6 : values.round === '7' ? 7 : values.round === '8' ? 8 : values.round === '9' ? 9 : 3;
     const rows = readdirSync(dir).filter((d) => /-(gfl|py)$/.test(d)).sort().map((d) => {
       const file = join(dir, d, d.endsWith('-py') ? 'game.py' : 'game.gfl');
       const r = existsSync(file) ? depthOf(file) : null;
-      return { run: d, ...(r ? { positions: r.positions, tooBig: r.tooBig, shortest: r.shortest, randomWins: r.randomWins, tokens: r.tokens, offPath: r.offPath, wrongTurns: r.wrongTurns, wrongTurnCost: r.wrongTurnCost, unused: r.unused, cheap: r.cheap, learnt: r.learnt, learntGfl: r.learntGfl, learntGfl2: r.learntGfl2, learntOwn: r.learntOwn, score: depthScore(r, round), counts: !whyNot(r, round), why: whyNot(r, round) ?? undefined } : { missing: true }) };
+      return { run: d, ...(r ? { positions: r.positions, tooBig: r.tooBig, shortest: r.shortest, randomWins: r.randomWins, tokens: r.tokens, offPath: r.offPath, wrongTurns: r.wrongTurns, wrongTurnCost: r.wrongTurnCost, unused: r.unused, cheap: r.cheap, learnt: r.learnt, learntGfl: r.learntGfl, learntGfl2: r.learntGfl2, learntOwn: r.learntOwn, skill: r.skill, score: depthScore(r, round), counts: !whyNot(r, round), why: whyNot(r, round) ?? undefined } : { missing: true }) };
     });
-    log('| run | rules (tokens) | positions | fewest moves to win | off every shortest win | wrong turns ahead of the start (average extra moves) | merged positions | BFS / DFS / greedy effort | depth ratio | learnt rule / fixed move / gain | learnt depth | in GFL expressions: rule / gain / depth | with board reductions: rule / gain / depth | own lets: rule / gain / depth | score | why it does not count |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+    log('| run | rules (tokens) | positions | fewest moves to win | off every shortest win | wrong turns ahead of the start (average extra moves) | merged positions | BFS / DFS / greedy effort | depth ratio | learnt rule / fixed move / gain | learnt depth | in GFL expressions: rule / gain / depth | with board reductions: rule / gain / depth | own lets: rule / gain / depth | skill: best gain / questions / bits | score | why it does not count |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const r of rows) {
-      if (!('tokens' in r)) { log(`| ${r.run} | - | - | - | - | - | - | - | - | - | - | - | - | - | - | missing |`); continue; }
+      if (!('tokens' in r)) { log(`| ${r.run} | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | missing |`); continue; }
+      const sk = r.skill as { steps: { gain: number }[]; questions: number; bits: number } | null | undefined;
       const own = r.learntOwn as { tree: number; gain: number } | null | undefined;
       const lg2 = r.learntGfl2 as { tree: number; gain: number } | null | undefined;
       const lg = r.learntGfl as { positions: number; tree: number; fixed: number; gain: number } | null | undefined;
       const l = r.learnt as { positions: number; tree: number; fixed: number; gain: number } | null | undefined;
       const c = r.cheap as { merged: number; bfs: number; dfs: number; greedy: number | null; ratio: number } | undefined;
-      log(`| ${r.run} | ${r.tokens} | ${r.tooBig ? 'too many' : r.positions} | ${r.shortest ?? '-'} | ${(100 * (r.offPath as number)).toFixed(1)}% | ${(100 * (r.wrongTurns as number)).toFixed(1)}% (${(r.wrongTurnCost as number).toFixed(1)}) | ${c ? c.merged : '-'} | ${c ? `${c.bfs} / ${c.dfs.toFixed(0)} / ${c.greedy ?? '-'}` : '-'} | ${c ? c.ratio.toFixed(2) : '-'} | ${l ? `${(100 * l.tree).toFixed(0)}% / ${(100 * l.fixed).toFixed(0)}% / ${l.gain.toFixed(2)}` : '-'} | ${c && l ? learntDepth(c.ratio, l as never).toFixed(2) : '-'} | ${lg ? `${(100 * lg.tree).toFixed(0)}% / ${lg.gain.toFixed(2)} / ${learntDepth(c?.ratio ?? 1, lg as never).toFixed(2)}` : '-'} | ${lg2 ? `${(100 * lg2.tree).toFixed(0)}% / ${lg2.gain.toFixed(2)} / ${learntDepth(c?.ratio ?? 1, lg2 as never).toFixed(2)}` : '-'} | ${own ? `${(100 * own.tree).toFixed(0)}% / ${own.gain.toFixed(2)} / ${learntDepth(c?.ratio ?? 1, own as never).toFixed(2)}` : '-'} | ${(r.score as number).toFixed(1)} | ${r.why ?? ''} |`);
+      log(`| ${r.run} | ${r.tokens} | ${r.tooBig ? 'too many' : r.positions} | ${r.shortest ?? '-'} | ${(100 * (r.offPath as number)).toFixed(1)}% | ${(100 * (r.wrongTurns as number)).toFixed(1)}% (${(r.wrongTurnCost as number).toFixed(1)}) | ${c ? c.merged : '-'} | ${c ? `${c.bfs} / ${c.dfs.toFixed(0)} / ${c.greedy ?? '-'}` : '-'} | ${c ? c.ratio.toFixed(2) : '-'} | ${l ? `${(100 * l.tree).toFixed(0)}% / ${(100 * l.fixed).toFixed(0)}% / ${l.gain.toFixed(2)}` : '-'} | ${c && l ? learntDepth(c.ratio, l as never).toFixed(2) : '-'} | ${lg ? `${(100 * lg.tree).toFixed(0)}% / ${lg.gain.toFixed(2)} / ${learntDepth(c?.ratio ?? 1, lg as never).toFixed(2)}` : '-'} | ${lg2 ? `${(100 * lg2.tree).toFixed(0)}% / ${lg2.gain.toFixed(2)} / ${learntDepth(c?.ratio ?? 1, lg2 as never).toFixed(2)}` : '-'} | ${own ? `${(100 * own.tree).toFixed(0)}% / ${own.gain.toFixed(2)} / ${learntDepth(c?.ratio ?? 1, own as never).toFixed(2)}` : '-'} | ${sk ? `${Math.max(...sk.steps.map((x) => x.gain)).toFixed(2)} / ${sk.questions} / ${sk.bits.toFixed(2)}` : '-'} | ${(r.score as number).toFixed(1)} | ${r.why ?? ''} |`);
     }
     if (values.out) { mkdirSync(dirname(values.out), { recursive: true }); writeFileSync(values.out, JSON.stringify(rows, null, 1)); }
     return 0;
