@@ -1,0 +1,8 @@
+; Modular safe: the display x shows a number mod p; key k multiplies it by k.
+; The safe opens when the display reads 1. A clock hand y ticks on every press
+; (it does not matter for opening the safe).
+(game safe
+  (param p 761 j 12)
+  (state x 2 y 0)
+  (move key<k> :for k 1 (- p 1) x (mod (* x k) p) y (mod (+ y 1) j))
+  (won (= x 1)))

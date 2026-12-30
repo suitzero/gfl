@@ -74,3 +74,15 @@ describe('the rules\' own expressions (day 23)', () => {
     expect(d.skill!.bits).toBe(0);
   }, 60_000);
 });
+
+describe('positions no player can tell apart (day 25)', () => {
+  it('count once, so a memorised table does not carry over to the tested half', async () => {
+    const { depthGFL } = await import('./depth');
+    // a modular inverse safe padded with a clock hand nothing reads (red team, day 25)
+    const src = `(game inv
+  (state x 2 y 0)
+  (move k<k> :for k 2 100 x (mod (* x k) 101) y (mod (+ y 1) 12))
+  (won (= x 1)))`;
+    expect(depthGFL(src).skill!.bits).toBe(0);
+  }, 60_000);
+});
