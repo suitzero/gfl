@@ -1,0 +1,5 @@
+(game lock
+  (state t<j> 0 :for j 1 2)
+  (move m<j>x<k> :for j 1 2 k 0 383
+     t<j> (if (= t<j> (mod (* k 37) 384)) (+ t<j> 1) (min t<j> (mod k 3))))
+  (won (= t1 t2 384)))

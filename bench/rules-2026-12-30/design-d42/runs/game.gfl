@@ -1,0 +1,9 @@
+; Frog Pond: ten lily pads in a ring (0..9). Each frog carries a spring of
+; strength 0..3 and, when you tap its pad, leaps strength+1 pads clockwise,
+; trading places with the frog it lands on. Gather three frogs of the same
+; strength on the pads 0, 3 and 6 (the three stepping stones).
+(game hop
+ (state x<k> (mod k 4) :for k 0 9)                 ; strengths 0 1 2 3 0 1 2 3 0 1
+ (let g<k> (mod (+ k x<k> 1) 10) :for k 0 9)       ; where the frog on pad k lands
+ (move j<k> :for k 0 9 x<k> x<g<k>> x<g<k>> x<k>)  ; it leaps there and the two trade places
+ (won (= x0 x3 x6)))

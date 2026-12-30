@@ -1,0 +1,9 @@
+- A built name can't hold an expression with another name in it: x<(k+x<k>)%10> and x<k+x<k>%9> are both "Unknown name"; I had to add a whole let family g<k> (about 20 tokens) just to name the landing pad.
+- x<x<k>> does work, which isn't obvious from the sheet; it would help if the sheet said which forms inside <...> may read the position.
+- The 80-token limit takes over the design: a sorted-row goal (all (<= x<k> x<k+1>)) costs 22 tokens and scored 5.67 at 94 tokens, so I had to swap in a cheaper "three of a kind on 0,3,6" goal to fit.
+- Swaps that land on themselves fail with "sets 'x2' twice" when you run them, not as a do-nothing move; I had to pick values and a ring size so a frog never lands on its own pad (or pay tokens for a guard).
+- A list start value [4 3 2 1 ...] costs more tokens than an expression (mod k 4), so the start position gets picked to save tokens rather than for good play.
+- No integer division: sowing (mancala) needs (floor (/ ...)) and a (mod (- j k 1) n) offset, which put my first idea at 99-103 tokens before it even got going.
+- In expressions, mod has no cheap form like % (which only works inside names), so wrapping round a ring costs a token or more each time.
+- The score keeps rising as the tree gets deeper whenever the ladder never levels off (here 159 questions at depth 8), so it can't tell a deep strategy from positions that have no compact rule; I'd like the ladder to show the gain of the best tree next to the score.
+- --wrong lists positions as bare p1..p10 values; showing them as the state names (x0..x9) would save working out the offset by hand.

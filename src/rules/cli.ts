@@ -204,8 +204,11 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
           const nWrong = Number(values.wrong ?? 0);
           if (sk && nWrong > 0) {
             const ws = (sk.wrong ?? []).slice(0, nWrong);
-            log(`tested positions the ${sk.questions}-question rule plays wrongly (first split; values in the order declared, p1 p2 ...): ${ws.length ? '' : 'none'}`);
-            for (const w of ws) log(`  ${w.values.join(' ')}: it chose ${w.chose}; best ${w.best.join(' ')}`);
+            // day 38: name each value by its state, as a designer wrote it
+            let names: string[] | null = null;
+            try { if (file.endsWith('.gfl')) names = parseRuleGame(readFileSync(file, 'utf8'), provided).names; } catch { names = null; }
+            log(`tested positions the ${sk.questions}-question rule plays wrongly (first split): ${ws.length ? '' : 'none'}`);
+            for (const w of ws) log(`  ${w.values.map((v, i) => (names?.[i] ? `${names[i]}=${v}` : String(v))).join(' ')}: it chose ${w.chose}; best ${w.best.join(' ')}`);
           }
           if (own) log(`what experience buys, building its own lets: right on ${(100 * own.tree).toFixed(1)}% (fixed move ${(100 * own.fixed).toFixed(1)}%), gain ${own.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, own).toFixed(2)}; the rule starts ${own.rule}`);
           if (lg2) log(`what experience buys, with whole-board GFL reductions too: right on ${(100 * lg2.tree).toFixed(1)}% (fixed move ${(100 * lg2.fixed).toFixed(1)}%), gain ${lg2.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg2).toFixed(2)}; the rule starts ${lg2.rule}`);
