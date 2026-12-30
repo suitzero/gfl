@@ -3,13 +3,16 @@
  *
  * Remeasuring every design after a change to the measure took minutes one game at a time, and one
  * big game took minutes on its own. Each game is split into grains: `i.1` explores game i and
- * measures it with the first split of the skill ladder, and `i.k` for k = 2..seeds explores it again
- * and runs only split k. Grains read nothing, so StreetVM's graph option runs them on whichever worker
+ * measures it with the first split of the skill ladder, and `i.k` for k = 2..seeds runs only split k.
+ * A game's grains prefer the same worker, which keeps the explored game for them (day 37). Grains read nothing, so StreetVM's graph option runs them on whichever worker
  * is free, redoes the grains of a worker that dies, and hedges stragglers on idle workers. Grains
  * call StreetVM's `beat` while they run (day 28), so a worker silent for five seconds is dead.
  */
 import { Supervisor, localPort, serveWorker, type GrainKernel, type SupervisorStats, type WorkerPort } from '@suitzero/anytime-vm';
-import { DEPTH_LIMIT, depthGFL, depthSettings, skillBitsGFL, type Depth } from './depth';
+import { DEPTH_LIMIT, depthOfExplored, depthSettings, exploreGFL, skillBitsOfExplored, type Depth, type Explored } from './depth';
+
+/** Explored games a worker keeps for the grains still to come. */
+const KEEP_EXPLORED = 2;
 import type { Provided } from './lang';
 import { learnSettings } from './learn';
 import { heart } from './beat';
@@ -27,12 +30,20 @@ export const depthKernel: GrainKernel<BatchSpec, string> = {
     depthSettings.learn = spec.learn;
     depthSettings.seeds = 1;
     learnSettings.ruleDepth = spec.ruleDepth;
+    const explored = new Map<number, Explored>();
     return (path, _input, beat) => {
       heart.beat = beat;
       const [i, k] = path.split('.').map(Number);
       const { source, provided = {} } = spec.games[i];
       try {
-        return JSON.stringify(k === 1 ? depthGFL(source, DEPTH_LIMIT, provided) : { bits: skillBitsGFL(source, k, DEPTH_LIMIT, provided) });
+        // Day 37: a game's grains prefer one worker (see place), which explores the game once for all its splits
+        let e = explored.get(i);
+        if (!e) {
+          e = exploreGFL(source, DEPTH_LIMIT, provided);
+          explored.set(i, e);
+          if (explored.size > KEEP_EXPLORED) explored.delete(explored.keys().next().value!);
+        }
+        return JSON.stringify(k === 1 ? depthOfExplored(e) : { bits: skillBitsOfExplored(e, k) });
       } catch (e) {
         return JSON.stringify({ failed: (e as Error).message });
       }
@@ -55,11 +66,12 @@ export interface BatchResult { name: string; depth?: Depth; failed?: string }
 export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: number) => DepthPort, deadAfterMs = 5000): Promise<{ rows: BatchResult[]; stats: SupervisorStats }> {
   const seeds = spec.learn ? Math.max(1, spec.seeds) : 1;
   // the first split of every game first, so the long whole measurements start early
+  // a game's splits together, so the worker that explored it measures them all (day 37)
   const paths: string[] = [];
-  for (let k = 1; k <= seeds; k++) for (let i = 0; i < spec.games.length; i++) paths.push(`${i}.${k}`);
+  for (let i = 0; i < spec.games.length; i++) for (let k = 1; k <= seeds; k++) paths.push(`${i}.${k}`);
   const sup = new Supervisor<BatchSpec, string>({
     spec, workers, spawn,
-    graph: { paths, reads: () => [] },
+    graph: { paths, reads: () => [], place: (path) => path.split('.')[0] },
     // grains run for many seconds but beat while they run (exploring, and at every tree node)
     deadAfterMs, startupMs: 60_000, heartbeatMs: Math.max(50, deadAfterMs / 8), tickMs: 20,
   });

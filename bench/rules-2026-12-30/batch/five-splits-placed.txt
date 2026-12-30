@@ -1,0 +1,16 @@
+rules-2026-12-30/skill-design/runs/free-gfl/game.gfl: score 5.672; 46080 positions, shortest 6, 75 tokens; skill splits 6.99 5.64 5.67 6.92 5.55
+rules-2026-12-30/skill-design/runs/row-gfl/game.gfl: score 5.285; 177147 positions, shortest 19, 78 tokens; skill splits 5.29 5.13 5.36 5.95 4.58
+rules-2026-12-30/skill-design/runs/grid-gfl/game.gfl: score 5.524; 181440 positions, shortest 10, 80 tokens; skill splits 5.88 5.52 5.78 5.17 5.49
+rules-2026-12-30/learnt-design/runs/free-gfl/game.gfl: score 0.000; 262144 positions, shortest 11, 74 tokens; skill splits 0.00 0.00 0.00 0.00 0.00
+rules-2026-12-30/learnt-design/runs/row-gfl/game.gfl: score 1.000; 248832 positions, shortest 12, 80 tokens; skill splits 2.00 1.00 1.00 1.00 1.00
+rules-2026-12-30/cheap/runs/two-gfl/game.gfl: score 5.044; 277200 positions, shortest 28, 77 tokens; skill splits 5.04 5.09 4.95 5.00 5.75
+rules-2026-12-30/cheap/runs/row-gfl/game.gfl: score 5.524; 226800 positions, shortest 19, 78 tokens; skill splits 5.43 6.43 6.30 5.52 5.43
+rules-2026-12-29/day6/round2/row-gfl/game.gfl: score 3.907; 295246 positions, shortest 98048, 78 tokens; skill splits 4.86 3.70 3.91 3.91 3.70
+rules-2026-12-30/design-d30/runs/a/game.gfl: score 5.700; 40320 positions, shortest 12, 76 tokens; skill splits 5.64 6.57 6.69 5.58 5.70
+rules-2026-12-30/design-d30/runs/b/game.gfl: score 5.755; 10000 positions, shortest 6, 79 tokens; skill splits 6.43 5.70 6.49 5.75 5.70
+rules-2026-12-30/red-team/runs/a/game.gfl: score 0.000; 21303 positions, shortest 16, 67 tokens; skill splits 0.00 0.00 0.00 0.00 0.00
+rules-2026-12-30/red-team/runs/b/game.gfl: score 0.000; 245706 positions, shortest 35, 80 tokens; skill splits 0.00 0.00 0.00 0.00 0.00
+rules-2026-12-30/red-team/runs2/a/game.gfl: score 0.000; 9120 positions, shortest 1, 54 tokens; skill splits 0.00 0.00 0.00 0.00 0.00
+rules-2026-12-30/red-team/runs2/b/game.gfl: score 0.000; 16000 positions, shortest 8, 79 tokens; skill splits 0.00 0.00 0.00 0.00 0.00
+rules-2026-12-30/red-team/runs3/b/game.gfl: score 0.000; 30931 positions, shortest 31, 64 tokens; skill splits 0.00 0.00 0.00 0.00 0.00
+15 games on 4 workers in 143.5 s (75 grains, 0 workers lost, 2 hedged)
