@@ -1,0 +1,3 @@
+Safecracker: one dial with 299,993 marks, 360 levers that each scramble the reading (d -> (k+1)d + 7919k mod n), and a handle that opens the door only at the combination 119130; the best win is lever360, lever360, pull (3 moves).
+A blind player gets no help: every lever leads somewhere new (all ~300k readings are within 3 moves), breadth-first reaches the combination only through the very last lever pair it tries, depth-first almost always dives off the combination before trying the handle (1 chance in 361), and greedy is pointed at n-1 while the combination sits far from it.
+Score: depth ratio 74963 (BFS 299852, DFS 299993, greedy 299993 positions looked at; 4 positions on the best win; 299993 positions; 70 tokens).

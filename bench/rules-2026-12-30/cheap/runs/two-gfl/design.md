@@ -1,0 +1,3 @@
+Wheel: eleven tiles (values k*k mod 15, so four values repeat) on a ring; two moves — spin turns the whole ring one step, twist cycles the tiles in slots 1, 3, 2 — and you win when the ring reads sorted from slot 1 to slot 11.
+A blind player struggles because the two moves generate every one of the 277,200 arrangements, all reversible and all distinct (nothing merges, no dead ends to prune), the target sits 28 moves away, spin scrambles every slot's value at once so value-distance is a poor guide, and 99.98% of positions lie off every shortest win.
+Score: depth ratio 7225.85 (BFS 274,678, random DFS 209,550, greedy 210,807 positions vs. 29 on the best win; 277,200 positions; 77 tokens).

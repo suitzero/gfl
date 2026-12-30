@@ -1,0 +1,8 @@
+- The measuring tool has a hard ~60 s timeout per run, and cost grows as positions x moves, so a 200-key variant (estimated ~60,000) died with "ERROR timed out" and no partial numbers; the timeout limit isn't stated in task.md or the tool output.
+- The first timed-out run printed nothing at all (grep swallowed the lone "ERROR timed out"), so I had to rerun the full 1-minute measurement just to see why.
+- No way to measure a cheaper proxy (e.g. --no-dfs or a fewer-orders option) for quick iteration; every try is a full run of all three players with 20 DFS orders.
+- The 80-token limit counts every Python token (parentheses, colons, `return`), so `if m == 2 and p == 1:` style guards eat ~10 tokens each; my final design is at 78/80 and a third rule wouldn't fit.
+- The metric is easy to push by representation rather than play: positions whose numbers carry no information (modular multiply) blind the greedy player, and a single hidden press from the start makes random DFS cover the whole graph, so score tracks "big opaque graph + narrow secret path", not a game a person would find deep.
+- The merge step (indistinguishable positions) isn't shown: I had to reason by hand that dead-end trap regions would collapse to one node, and the tool doesn't report how many positions merged.
+- It's unclear whether "looks at" counts positions when generated or when expanded; the BFS number (296,444 vs 294,930 within depth 4) suggests generated, but the docs don't say.
+- The tool path lives outside my folder and I may not read it, so its behaviour (timeout, counting rule, greedy tie-breaking) can only be inferred from runs.

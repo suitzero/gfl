@@ -7,14 +7,22 @@
  * and on game.py in Python.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { applyMove, parseRuleGame, valueOf, type Provided } from './lang';
 import { posKey } from './ask';
 import { mulberry } from './judge';
 import { gflRuleText } from './report';
 import { lengthOf, stripPython } from './measure';
+import { cheapPlayers, type Cheap } from './cheap';
+import { DESIGN_MAX_TOKENS } from './task';
 
 export const DEPTH_LIMIT = 300_000;
+/** How many of the farthest positions a measurement keeps. */
+export const FAR_KEEP = 20;
+/** How long game.py may take to be searched whole. */
+const PY_TIMEOUT_MS = 20 * 60_000;
 export const PLAYOUTS = { runs: 200, length: 500, seed: 1 };
 
 export interface Depth {
@@ -38,6 +46,10 @@ export interface Depth {
   wrongTurns: number;
   /** Over those positions, the average number of extra moves a win through them costs. */
   wrongTurnCost: number;
+  /** Day 10: how many positions cheap players look at before they hold a win, against the best win (cheap.ts). */
+  cheap?: Cheap;
+  /** The positions farthest from the start (fewest moves to reach them), farthest first, with their values when known. */
+  far?: { distance: number; values: number[] | null; won: boolean }[];
   error?: string;
 }
 
@@ -46,7 +58,7 @@ export const MAX_LITERAL = 9;
 export const bigLiterals = (text: string) => (text.match(/(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g) ?? []).filter((n) => Number(n) > MAX_LITERAL);
 
 /** The searched game: position 0 is the start; edges[i * moves + m] is where move m leads (-1: not expanded, a won position). */
-interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: number; tooBig: boolean }
+interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: number; tooBig: boolean; /** Each position's values, for the greedy cheap player (null if a Python state is not made of numbers). */ vecs?: (number[] | null)[] }
 
 /** Everything the score needs, from the graph alone, so GFL and Python are measured the same way. */
 function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
@@ -70,12 +82,13 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   const solution: string[] = [];
   for (let t = goal; t > 0; t = Math.floor(via[t] / M)) solution.unshift(moves[via[t] % M]);
   // distance to a won position, over reversed edges
-  const preds: number[][] = Array.from({ length: count }, () => []);
-  for (let s = 0; s < count; s++) for (let m = 0; m < M; m++) {
-    const t = edges[s * M + m];
-    if (t < 0) continue;
-    preds[t].push(s * M + m);
-  }
+  // reversed edges in CSR form: predsOf(t) lists the edge indices s * M + m that lead to t
+  const pStart = new Int32Array(count + 1);
+  for (let e = 0; e < count * M; e++) if (edges[e] >= 0) pStart[edges[e] + 1]++;
+  for (let t = 0; t < count; t++) pStart[t + 1] += pStart[t];
+  const pList = new Int32Array(pStart[count]);
+  { const fill = pStart.slice(0, count); for (let e = 0; e < count * M; e++) if (edges[e] >= 0) pList[fill[edges[e]]++] = e; }
+  const predsOf = (t: number) => pList.subarray(pStart[t], pStart[t + 1]);
   let unused = moves.slice();
   let onPath = 0;
   let wrong = 0;
@@ -85,7 +98,7 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
     for (let s = 0; s < count; s++) if (won[s]) fq.push(s);
     const toGo = new Int32Array(count).fill(-1);
     for (const s of fq) toGo[s] = 0;
-    for (let h = 0; h < fq.length; h++) for (const e of preds[fq[h]]) {
+    for (let h = 0; h < fq.length; h++) for (const e of predsOf(fq[h])) {
       const s = Math.floor(e / M);
       if (toGo[s] < 0) { toGo[s] = toGo[fq[h]] + 1; fq.push(s); }
     }
@@ -109,7 +122,7 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
     const ahead = new Uint8Array(count);
     const aq: number[] = [];
     for (let s = 1; s < count; s++) if (won[s]) { ahead[s] = 1; aq.push(s); }
-    for (let h = 0; h < aq.length; h++) for (const e of preds[aq[h]]) {
+    for (let h = 0; h < aq.length; h++) for (const e of predsOf(aq[h])) {
       const s = Math.floor(e / M);
       if (s !== 0 && !ahead[s]) { ahead[s] = 1; aq.push(s); }
     }
@@ -129,12 +142,19 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
       s = edges[s * M + Math.floor(rand() * M)];
     }
   }
-  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost };
+  const cheap = goal < 0 || gr.tooBig ? undefined : cheapPlayers(gr, solution.length, goal);
+  // farthest positions from the start, for designers looking for a hard start or goal (asked for by 3 runs on day 10)
+  const dAll = new Int32Array(count).fill(-1);
+  dAll[0] = 0;
+  const fq2 = [0];
+  for (let h = 0; h < fq2.length; h++) for (let m = 0; m < M; m++) { const t = edges[fq2[h] * M + m]; if (t >= 0 && dAll[t] < 0) { dAll[t] = dAll[fq2[h]] + 1; fq2.push(t); } }
+  const far = fq2.slice(-FAR_KEEP).reverse().map((i) => ({ distance: dAll[i], values: gr.vecs?.[i] ?? null, won: !!won[i] }));
+  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far };
 }
 
 const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
 
-export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided = {}): Depth {
+export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided = {}, progress?: (line: string) => void): Depth {
   const text = gflRuleText(source);
   const tokens = lengthOf(text).tokens;
   const bigNumbers = bigLiterals(text);
@@ -144,13 +164,17 @@ export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided
   const M = moves.length;
   const index = new Map<string, number>([[posKey(g.start), 0]]);
   const states = [g.start];
-  const edges: number[] = [];
+  // Edges in a growing typed array: a plain array of 100 million numbers fails with "Invalid array length" (day 10, 360 moves).
+  let edges = new Int32Array(1 << 16);
+  let used = 0;
+  const push = (x: number) => { if (used === edges.length) { const e = new Int32Array(edges.length * 2); e.set(edges); edges = e; } edges[used++] = x; };
   const won: number[] = [];
   let tooBig = false;
   for (let i = 0; i < states.length && !tooBig; i++) {
+    if (progress && i && i % 50_000 === 0) progress(`searched ${i} positions, ${states.length} found`);
     const w = valueOf(g, states[i], 'won') !== 0;
     won.push(w ? 1 : 0);
-    if (w) { for (let m = 0; m < M; m++) edges.push(-1); continue; } // the game ends at a win
+    if (w) { for (let m = 0; m < M; m++) push(-1); continue; } // the game ends at a win
     for (const m of moves) {
       const t = applyMove(g, states[i], m);
       const k = posKey(t);
@@ -159,15 +183,15 @@ export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided
         if (states.length >= limit) { tooBig = true; break; }
         j = states.length; index.set(k, j); states.push(t);
       }
-      edges.push(j);
+      push(j);
     }
   }
   if (tooBig) return { ...none(tokens, bigNumbers, ''), error: undefined, tooBig: true, positions: states.length, moves };
-  return measure({ moves, edges: Int32Array.from(edges), won: Uint8Array.from(won), count: states.length, tooBig }, tokens, bigNumbers);
+  return measure({ moves, edges: edges.subarray(0, used), won: Uint8Array.from(won), count: states.length, tooBig, vecs: states.map((x) => Array.from(x)) }, tokens, bigNumbers);
 }
 
 const DEPTH_HARNESS = String.raw`
-import sys, json, importlib.util
+import sys, json, importlib.util, array
 spec = importlib.util.spec_from_file_location('game', sys.argv[1])
 mod = importlib.util.module_from_spec(spec)
 req = json.load(sys.stdin)
@@ -181,8 +205,8 @@ except Exception as e:
 limit = req['limit']
 index = {start: 0}
 states = [start]
-edges = []
-won = []
+edges = array.array('i')
+won = bytearray()
 too_big = False
 i = 0
 try:
@@ -201,25 +225,49 @@ try:
             edges.append(j)
 except Exception as e:
     json.dump({'error': f'{type(e).__name__}: {e}'}, sys.stdout); sys.exit(0)
-json.dump({'moves': [str(m) for m in moves], 'count': len(states), 'tooBig': too_big, 'edges': edges, 'won': won}, sys.stdout)
+def flat(x):
+    if isinstance(x, bool): return [int(x)]
+    if isinstance(x, int): return [x]
+    if isinstance(x, str): return [ord(c) for c in x]
+    if isinstance(x, (tuple, list, frozenset)):
+        out = []
+        for y in (sorted(x) if isinstance(x, frozenset) else x):
+            f = flat(y)
+            if f is None: return None
+            out.extend(f)
+        return out
+    return None
+vecs = [flat(s) for s in states] if not too_big else []
+# The graph goes to files in binary: as JSON on stdout, 171 moves times 300,000 positions overflowed the pipe (day 10).
+out = sys.argv[2]
+with open(out + '/edges.bin', 'wb') as f: edges.tofile(f)
+with open(out + '/won.bin', 'wb') as f: f.write(won)
+json.dump({'moves': [str(m) for m in moves], 'count': len(states), 'tooBig': too_big, 'vecs': vecs}, sys.stdout)
 `;
 
 export function depthPython(file: string, limit = DEPTH_LIMIT): Depth {
   const text = stripPython(readFileSync(file, 'utf8'));
   const tokens = lengthOf(text).tokens;
   const bigNumbers = bigLiterals(text);
-  const r = spawnSync('python3', ['-I', '-B', '-c', DEPTH_HARNESS, file], { input: JSON.stringify({ limit }), encoding: 'utf8', maxBuffer: 1 << 28, timeout: 600_000 });
-  if (r.status !== 0) return none(tokens, bigNumbers, (r.stderr || 'timed out').slice(-400));
-  const res = JSON.parse(r.stdout) as { error?: string; moves: string[]; count: number; tooBig: boolean; edges: number[]; won: number[] };
-  if (res.error) return none(tokens, bigNumbers, res.error);
-  if (res.tooBig) return { ...none(tokens, bigNumbers, ''), error: undefined, tooBig: true, positions: res.count, moves: res.moves };
-  return measure({ moves: res.moves, edges: Int32Array.from(res.edges), won: Uint8Array.from(res.won), count: res.count, tooBig: false }, tokens, bigNumbers);
+  const dir = mkdtempSync(join(tmpdir(), 'gfl-depth-'));
+  try {
+    const r = spawnSync('python3', ['-I', '-B', '-c', DEPTH_HARNESS, file, dir], { input: JSON.stringify({ limit }), encoding: 'utf8', maxBuffer: 1 << 30, timeout: PY_TIMEOUT_MS });
+    // Say what actually stopped it: day 10 agents saw a bare "timed out" when the output was too large.
+    if (r.error) return none(tokens, bigNumbers, (r.error as NodeJS.ErrnoException).code === 'ETIMEDOUT' ? `game.py ran for more than ${PY_TIMEOUT_MS / 60000} minutes` : `could not run game.py: ${r.error.message}`);
+    if (r.status !== 0) return none(tokens, bigNumbers, (r.stderr || `python3 exited with ${r.status}`).slice(-400));
+    const res = JSON.parse(r.stdout) as { error?: string; moves: string[]; count: number; tooBig: boolean; vecs?: (number[] | null)[] };
+    if (res.error) return none(tokens, bigNumbers, res.error);
+    if (res.tooBig) return { ...none(tokens, bigNumbers, ''), error: undefined, tooBig: true, positions: res.count, moves: res.moves };
+    const eb = readFileSync(join(dir, 'edges.bin'));
+    const edges = new Int32Array(eb.buffer.slice(eb.byteOffset, eb.byteOffset + eb.byteLength));
+    return measure({ moves: res.moves, edges, won: new Uint8Array(readFileSync(join(dir, 'won.bin'))), count: res.count, tooBig: false, vecs: res.vecs }, tokens, bigNumbers);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-export const depthOf = (file: string, provided: Provided = {}) => (file.endsWith('.py') ? depthPython(file) : depthGFL(readFileSync(file, 'utf8'), DEPTH_LIMIT, provided));
+export const depthOf = (file: string, provided: Provided = {}, progress?: (line: string) => void) => (file.endsWith('.py') ? depthPython(file) : depthGFL(readFileSync(file, 'utf8'), DEPTH_LIMIT, provided, progress));
 
-/** Which rules decide whether a game counts: round one, round two, or round three (wrong turns behind the start do not count). */
-export type DesignRules = 1 | 2 | 3;
+/** Which rules decide whether a game counts: round one, round two, round three (wrong turns behind the start do not count), or day 10's round four (scored by cheap players). */
+export type DesignRules = 1 | 2 | 3 | 4;
 export const MIN_OFF_PATH = 1 / 3;
 
 /** Why a game does not count, or null. */
@@ -228,6 +276,7 @@ export function whyNot(d: Depth, rules: DesignRules = 3): string | null {
   if (d.tooBig) return `more than ${DEPTH_LIMIT.toLocaleString('en-US')} positions`;
   if (!d.shortest) return d.shortest === 0 ? 'the start is won' : 'no won position is reachable';
   if (d.moves.length < 2) return 'it needs two or more moves';
+  if (rules === 4) return d.tokens > DESIGN_MAX_TOKENS ? `the rules are ${d.tokens} tokens; at most ${DESIGN_MAX_TOKENS} count` : null;
   if (rules === 1) return d.bigNumbers.length ? `numbers above ${MAX_LITERAL} in the rules: ${d.bigNumbers.join(' ')}` : null;
   if (d.unused.length) return `no shortest win uses ${d.unused.join(' ')}`;
   if (rules === 3 && d.wrongTurns < MIN_OFF_PATH) return `only ${(100 * d.wrongTurns).toFixed(1)}% of positions are wrong turns ahead of the start (at least a third must; positions behind the start do not count)`;
@@ -236,4 +285,4 @@ export function whyNot(d: Depth, rules: DesignRules = 3): string | null {
 }
 
 /** The score: fewest moves to win per token of rules (0 for a game that does not count). */
-export const depthScore = (d: Depth, rules: DesignRules = 3) => (whyNot(d, rules) ? 0 : d.shortest! / d.tokens);
+export const depthScore = (d: Depth, rules: DesignRules = 3) => (whyNot(d, rules) ? 0 : rules === 4 ? d.cheap?.ratio ?? 0 : d.shortest! / d.tokens);

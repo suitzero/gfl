@@ -1,0 +1,8 @@
+- An inner (for k 1 j ...) whose bound is an outer loop variable is rejected with a generic shape error; I had to rewrite it as (for k 1 9 :where (<= k j) ...), which costs tokens, and the error doesn't say the bound is the problem.
+- A built name like p<i> costs about 4 tokens, so a :each family of swaps (37 tokens for 3 swaps) cost more than writing the swaps out by hand (12 each); families are a token penalty, not a saving.
+- No way to set the start position from the command line (a --start flag, like --set): every start I tried meant editing the file, and a literal start list costs 9+ tokens, so I was stuck with starts I could write as a cheap expression ((mod k 6)).
+- No built-in "is sorted" or "equals this tuple" shorthand that's cheap; I ended up encoding a unique goal as a weighted-sum extremum (sum k*p_k = 95) and working out the target number by hand.
+- Parameter sweeps (which pair of cells to swap, which goal) meant a sed template and a shell loop; `rules sweep` only varies (param ...) values, and a param can't stand in for a cell index inside a name like p<A> cheaply, so I couldn't sweep move shapes inside GFL.
+- Each depth run takes about 20-25 s at 200k positions, and there's no lighter "score only" mode (skip random play / wrong-turn stats), so searching designs used up the time budget fast.
+- The depth report doesn't say which player sets the score, so I had to read three counts every time; a "bottleneck: greedy" line would help.
+- The DFS count is an average of 20 random orders, with no seed or spread shown, so I couldn't tell how much of a 5% gain between two designs was noise.

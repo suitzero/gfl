@@ -1,0 +1,7 @@
+- The measuring command has an undocumented time limit: a 171-move version (diameter 5, est. ratio ~23k) died with "ERROR timed out" after ~70 s with no hint of the budget, so I had to fall back to 54 moves.
+- No way to ask the tool for only the score/players (it always prints the full solution list and every unused move name, which for 54 moves is a long line).
+- The depth-first player's random orders are fixed but not exposed, so choosing between equally-far starts (87k vs 118k DFS) was trial and error, ~40 s per run.
+- The token limit counts `def f(): return` vs `f = lambda:` differently (2 tokens), which pushed me to lambdas purely to fit 80 tokens, not for clarity.
+- The task does not say how greedy reads a position that is a plain int vs a tuple, so I stuck to tuples rather than test the faster bitmask encoding.
+- To explore designs I had to rewrite BFS/greedy/DFS myself in Python (bitmasks) because the tool is too slow for sweeping dozens of variants and has no batch or "estimate" mode.
+- Python per-call overhead dominates the tool's run time (~4 µs per move call); there's no way to hand it a precomputed transition table.

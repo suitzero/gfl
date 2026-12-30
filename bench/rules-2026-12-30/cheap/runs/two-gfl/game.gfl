@@ -1,0 +1,8 @@
+; Wheel: eleven numbered tiles on a ring (start: k*k mod 15 at slot k).
+; spin turns the whole ring one step; twist cycles the tiles in slots 1, 3, 2.
+; Win by getting the ring sorted from slot 1 to slot 11.
+(game wheel
+  (state p<k> (mod (* k k) 15) :for k 1 11)
+  (move spin (for k 1 11 p<k%11+1> p<k>))
+  (move twist p1 p3 p3 p2 p2 p1)
+  (won (all (<= p<k> p<k+1>) :for k 1 10)))
