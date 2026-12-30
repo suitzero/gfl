@@ -260,6 +260,13 @@ const EXTRA: Record<string, (a: number[]) => number> = {
   xor: (a) => a.reduce((p, q) => truth((p !== 0) !== (q !== 0)), 0),
 };
 
+/**
+ * Every named operator a rule expression can call, for the design sheets (day 29: two red-team agents
+ * wrote that there was no power operator; pow was there, but the sheet's hand-written list had
+ * drifted from the code).
+ */
+export const RULE_OPERATORS: readonly string[] = [...new Set([...Object.keys(OPS), ...Object.keys(EXTRA)])];
+
 /** Two-argument operators without an array per call (day 16); each must agree with OPS and EXTRA. */
 const BINARY: Record<string, (a: number, b: number) => number> = {
   '+': (a, b) => a + b,
@@ -290,6 +297,9 @@ const REDUCERS: Record<string, { start: number; step: (acc: number, x: number) =
   min: { start: Infinity, step: (a, x) => Math.min(a, x), empty: NaN },
   max: { start: -Infinity, step: (a, x) => Math.max(a, x), empty: NaN },
 };
+
+/** Every reduction over a family, for the design sheets. */
+export const RULE_REDUCTIONS: readonly string[] = Object.keys(REDUCERS);
 
 /** A tuple ([a b ...]) compiles to several readers; a plain expression to one. */
 function compileTuple(f: SExpr, names: Names, where: string): Compiled[] {

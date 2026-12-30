@@ -1,5 +1,6 @@
 /** The task sheet an agent gets for one game, in GFL or in Python. */
 import type { Game } from './games';
+import { RULE_OPERATORS, RULE_REDUCTIONS } from './lang';
 
 export function questions(g: Game): string {
   const lines = [
@@ -93,8 +94,8 @@ Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.
 - (state name value ...) declares the position. (let name expr ...) names a value computed from the current position whenever it is read; lets can use other lets. (won expr) is (let won expr).
 - (move name [:if guard] name expr ...) is a named move. Its assignments are all computed from the position before the move and happen at once, so (move a p1 p2 p2 p1) swaps two values. A name it does not assign keeps its value. If the guard is 0 the move does nothing.
 - Families: :for v low high ... (inclusive, several variables allowed; a bound may be an expression of numbers, like (* 2 9)) repeats a state, let, move or law for every value; :where cond keeps only the members where cond is not 0. A name with <...> is built from loop variables, with + - * allowed inside: c<r><c>, t<k+3>. Inside a move, (for v low high ... [:where cond] name expr ...) repeats assignments. Loop variables read as numbers anywhere in the form.
-- Operators: + - * / mod min max abs floor sqrt sin cos, (if c a b), (cond c1 v1 c2 v2 ... otherwise), (= a b ...) (!= a b) (< a b) (> a b) (<= a b) (>= a b), (and ...) (or ...) (not a) (xor ...). Comparisons give 1 or 0.
-- Reductions over a family inside an expression: (sum e :for k 1 9), and likewise count all any min max; :where c keeps the members where c is not 0 and may read the position; :else v is the value of an empty min or max. Example: (min i :for i 1 3 :where (= d<i> p) :else 4).
+- Operators: ${RULE_OPERATORS.filter((o) => !/^[<>=!]|^(not|xor)$/.test(o)).join(' ')} (as in (pow 2 k)), (if c a b), (cond c1 v1 c2 v2 ... otherwise), (= a b ...) (!= a b) (< a b ...) (> a b ...) (<= a b ...) (>= a b ...), (and ...) (or ...) (not a) (xor ...). Comparisons give 1 or 0.
+- Reductions over a family inside an expression: (sum e :for k 1 9), and likewise ${RULE_REDUCTIONS.filter((r) => r !== 'sum').join(' ')}; :where c keeps the members where c is not 0 and may read the position; :else v is the value of an empty min or max. Example: (min i :for i 1 3 :where (= d<i> p) :else 4).
 - (in x a b c) is 1 if x equals one of them; (at i v0 v1 v2) picks the value at index i, from 0. Tuples in brackets compare whole: (= [t1 t2 t3] [1 2 3]), (in [x y] [1 0] [3 1]).
 - :each [v w] [1 x] [2 y] ... repeats over listed rows; a value may be a number, a name or an expression, and a name can be used where a state name goes: (move take<h> :each [h s] [a x] [b y] s (- s 1)). A family's name needs a <...>: to name moves x and y themselves, write (move <m> :each [m v] [x a] [y b] v (+ v 1)).
 - A name whose <...> reads the position is computed when the move runs: with (let b ...) the cell of the blank, t<b> reads that cell and (move m ... t<b> 5) sets it. Inside <...>, % is a remainder that is never negative: w<i%8+1>.
