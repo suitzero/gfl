@@ -117,6 +117,15 @@ export function residualPoly(c: number[]): number[] {
   return r;
 }
 
+/** Per order k = 1..3: the coefficient of ε^k in x and in 1 + ε·x². */
+export function orderRows(c: number[]): { k: number; left: number; right: number }[] {
+  return [1, 2, 3].map((k) => {
+    let right = 0;
+    for (let i = 0; i < k; i++) right += (c[i] ?? 0) * (c[k - 1 - i] ?? 0);
+    return { k, left: c[k] ?? 0, right };
+  });
+}
+
 /** The lowest nonzero residual term: coefficient a and power k in a·ε^k. */
 export function leading(c: number[]): { a: number; k: number } {
   const r = residualPoly(c);
