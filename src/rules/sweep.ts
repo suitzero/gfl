@@ -14,6 +14,9 @@
 import { askReachable, askSame, askShortest, explore, isWon, sameCounterexample, shortest, structureOf } from './ask';
 import { parseRuleGame, type Provided } from './lang';
 import { parseFormula } from './formula';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface SweepCheck { what: string; want: string; got: string; ok: boolean; /** The answer was not exact (search stopped), so the formula was only evaluated. */ unchecked?: boolean }
 export interface SweepRow {
@@ -52,6 +55,14 @@ export interface SweepOptions {
   limit: number;
   /** Search no further than this to cross-check exact answers. */
   crossLimit: number;
+  /** A folder to keep each size's answers in, so the same game, size and limits are not searched twice. */
+  cache?: string;
+}
+
+/** Cached answers for one size: everything a row holds except the formula checks. */
+function cacheFile(dir: string, source: string, params: Record<string, number>, o: SweepOptions, what: string): string {
+  const key = createHash('sha1').update(JSON.stringify([source, params, [...o.ask].sort(), o.limit, o.crossLimit, what])).digest('hex').slice(0, 20);
+  return join(dir, `${key}.json`);
 }
 
 export function sweep(source: string, ranges: [string, number[]][], o: SweepOptions, progress?: (line: string) => void): SweepRow[] {
@@ -60,8 +71,18 @@ export function sweep(source: string, ranges: [string, number[]][], o: SweepOpti
   const formulas = o.expect.map(([what, text]) => [what, parseFormula(text)] as const);
   for (const params of combinations(ranges)) {
     const row: SweepRow = { params, cross: [], expect: [] };
-    progress?.(`sweep: ${Object.entries(params).map(([k, v]) => `${k}=${v}`).join(' ')}`);
     rows.push(row);
+    const label = Object.entries(params).map(([k, v]) => `${k}=${v}`).join(' ');
+    const file = o.cache ? cacheFile(o.cache, source, params, o, 'v1') : null;
+    if (file && existsSync(file)) {
+      // Day 11: GFL runs spent most of their time searching sizes they had already searched.
+      Object.assign(row, JSON.parse(readFileSync(file, 'utf8')), { params, expect: [] });
+      progress?.(`sweep: ${label} (saved answer)`);
+      for (const [what, formula] of formulas) checkFormula(row, what, formula, params);
+      continue;
+    }
+    progress?.(`sweep: ${label}`);
+    
     try {
       const g = parseRuleGame(source, params as Provided);
       const st = structureOf(g);
@@ -95,19 +116,22 @@ export function sweep(source: string, ranges: [string, number[]][], o: SweepOpti
           });
         }
       }
-      for (const [what, formula] of formulas) {
-        const want = formula(params);
-        const a = what === 'reachable' ? row.reachable : what === 'shortest' ? row.shortest : undefined;
-        if (!a) throw new Error(`--expect ${what}=...: expect reachable or shortest, and ask for it`);
-        const got = what === 'reachable' ? row.reachable!.value : String(row.shortest!.value ?? 'none');
-        if (!a.proof) row.expect.push({ what, want: String(want), got, ok: true, unchecked: true });
-        else row.expect.push({ what, want: String(want), got, ok: got === String(want) });
-      }
+      if (file) { mkdirSync(o.cache!, { recursive: true }); const { expect: _e, ...keep } = row; writeFileSync(file, JSON.stringify(keep)); }
+      for (const [what, formula] of formulas) checkFormula(row, what, formula, params);
     } catch (e) {
       row.error = (e as Error).message;
     }
   }
   return rows;
+}
+
+function checkFormula(row: SweepRow, what: string, formula: (p: Record<string, number>) => bigint, params: Record<string, number>): void {
+  const want = formula(params);
+  const a = what === 'reachable' ? row.reachable : what === 'shortest' ? row.shortest : undefined;
+  if (!a) throw new Error(`--expect ${what}=...: expect reachable or shortest, and ask for it`);
+  const got = what === 'reachable' ? row.reachable!.value : String(row.shortest!.value ?? 'none');
+  if (!a.proof) row.expect.push({ what, want: String(want), got, ok: true, unchecked: true });
+  else row.expect.push({ what, want: String(want), got, ok: got === String(want) });
 }
 
 export function sweepTable(rows: SweepRow[]): string {

@@ -108,3 +108,21 @@ describe('shortest counterexamples', () => {
     expect(r.first).toMatch(/\(1 move, run \d+\)/);
   });
 });
+
+describe('sweep cache (day 12)', () => {
+  it('keeps each size once, and a changed game is searched again', async () => {
+    const { mkdtempSync, readdirSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = join(mkdtempSync(join(tmpdir(), 'gfl-cache-')), 'c');
+    const src = '(game r (param n 3) (state w<i> 0 :for i 1 n :mod 3) (move a<i> :for i 1 n w<i> (+ w<i> 1) w<i%n+1> (+ w<i%n+1> 1)))';
+    const o = { ask: new Set(['reachable'] as const), expect: [] as [string, string][], limit: 100000, crossLimit: 100000, cache: dir };
+    const first = sweep(src, [['n', [3, 4]]], o as never);
+    expect(readdirSync(dir).length).toBe(2);
+    const second = sweep(src, [['n', [3, 4]]], { ...o, expect: [['reachable', 'n**3 if n == 3 else 27']] } as never);
+    expect(second.map((r) => r.reachable?.value)).toEqual(first.map((r) => r.reachable?.value));
+    expect(second.flatMap((r) => r.expect.map((e) => e.ok))).toEqual([true, true]);
+    sweep(src.replace(':mod 3', ':mod 4'), [['n', [3]]], o as never);
+    expect(readdirSync(dir).length).toBe(3);
+  });
+});

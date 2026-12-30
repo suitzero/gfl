@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools; day 12, depth as what experience buys.
 
 ## The question
 
@@ -618,6 +618,39 @@ Days 8 and 9 both ended with every run right, so they could not show whether a t
 ### Next
 
 Depth as what experience buys (day 10's next step), scored on the same kind of numbers: how much a player gains at size n from having solved size n - 1. And cache sweeps, so a second `guess` or `sweep` on the same game costs nothing.
+
+## Day 12: depth as what experience buys
+
+Day 10's cheap players could not tell a puzzle from noise. What separates them is whether solving some positions teaches anything about others, so `src/rules/learn.ts` measures that. It takes up to 4,000 positions that can still win, labels each with its best moves, and lets a decision tree over the position's numbers (at most 8 levels, at least 5 positions a leaf) study half of them. On the other half the tree picks a move, which is right when it is one of the best. The **gain** is how much of the way from the best fixed move to perfect play the tree covers, and the **learnt depth** is log2 of day 10's depth ratio times the gain: high only when blind search is expensive and experience pays. `gfl rules depth game --round 5` scores with it. No new agents this round: it was measured on the 18 designs already scored on days 6 and 10.
+
+| design (day) | depth ratio | tree / fixed move | gain | learnt depth |
+|---|---|---|---|---|
+| scrambled dial, 360 levers (10) | 74,963 | 11% / 10% | 0.02 | 0.25 |
+| calculator with a hidden countdown (10) | 49,407 | 21% / 21% | 0.00 | 0.05 |
+| prime dial, 2x or 3x + 1 (10) | 9,699 | 58% / 58% | 0.00 | 0.05 |
+| 18 lamps, flip all but one or two (10) | 16,939 | 68% / 39% | 0.47 | 6.62 |
+| row of 10, two swaps and a rotation (10) | 7,600 | 65% / 64% | 0.02 | 0.20 |
+| ring of 11 tiles, spin and a 3-cycle (10) | 7,226 | 72% / 72% | 0.00 | 0.00 |
+| one-way Hanoi, a peg per disc (GFL numbers, Python string) (6) | 1.9 | 52 to 75% / 33% | 0.29 to 0.62 | 0.27 to 0.57 |
+| one-way Hanoi as one base-3 integer, or with a step counter (6) | 2.0 to 2.3 | 67% / 67% | 0.00 | 0.00 |
+| dial with a snap (6) | 1.00 | 100% / 68% | 1.00 | 0.00 |
+
+- **Noise falls to zero, as hoped.** The three hash-like designs that topped day 10 score 0.05 to 0.25: what the tree learns on one half of the dial says nothing about the other half. The dial with a snap is perfectly learnable and still scores 0, because blind search was never hard there.
+- **But so do the real puzzles.** The two permutation puzzles score 0.00 and 0.20, the same as noise: a tree that splits on one cell's number at a time cannot see "this tile is two places from home", so to this learner they look like noise. And the same one-way Tower of Hanoi gains 0.29 to 0.62 when each disc's peg is its own number (GFL, or a Python string read as one code per disc), and nothing when the whole position is one base-3 integer or carries a step counter. The lamp game wins because its best move does read off single cells.
+- **So depth is relative to the learner's language.** A game is deep for a learner when blind search is expensive and the learner can express what experience teaches; change how positions are written or what the learner can say, and the same game moves from noise to structure. That puts GFL's purpose in one line: it is the language in which a game's structure becomes short, and so learnable. The next measure should let the learner write its rules in GFL (lets, families, reductions), not split on raw numbers.
+
+### Also this round: searched sizes are kept
+
+Day 11's GFL runs spent most of their minutes searching sizes they had already searched. `sweep` and `guess` now keep each size's answers in `.gfl-cache` next to the game, keyed by the game's text, the size and the limits, so a second `guess` on the one-way Hanoi variant at n = 1 to 11 takes 2.4 seconds instead of 9.4 (the rest is the formula search). `--no-cache` searches again.
+
+### What slowed this round
+
+- Measuring the 6 day-10 designs takes 12 minutes, most of it searching 300,000 positions through the rule interpreter again; the cache covers sweeps, not `depth`.
+- No agents were run, so this round has no friction log; the finding is about the measure, not the language.
+
+### Next
+
+A learner that writes policies in GFL: the gain from rules made of lets, families and reductions over the position, so a permutation puzzle's "distance of each tile from home" can be said and learnt. That makes learnt depth a measure of GFL itself.
 
 ## For a one-page portfolio
 
