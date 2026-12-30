@@ -23,6 +23,8 @@ import type { CheapGraph } from './cheap';
 import { mulberry } from './judge';
 
 export const SAMPLE = 20000;
+/** How many levels of a learnt rule to print (day 22: four design runs asked to read the whole rule). */
+export const learnSettings = { ruleDepth: 2 };
 export const DEPTH = 8;
 export const MIN_LEAF = 5;
 
@@ -310,7 +312,7 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   const splits = (n: Node): number => ('leaf' in n || 'ptr' in n ? 0 : 1 + splits(n.lo) + splits(n.hi));
   const gainOf = (t: Node) => { const r = test.filter((i) => best[i].includes(predict(t, X[i]))).length / test.length; return fixedRight >= 1 ? 0 : Math.max(0, (r - fixedRight) / (1 - fixedRight)); };
   const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t) }; }) : undefined;
-  return { positions: sample.length, features, rule: say(tree, 2), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
+  return { positions: sample.length, features, rule: say(tree, learnSettings.ruleDepth), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
 }
 
 /** Tree depths of the skill ladder. */
@@ -334,9 +336,9 @@ export const MIN_GAIN = 0.05;
  * learn beyond the best fixed move), tricks give 0 or 1, puzzles whose good play takes many
  * distinctions give more.
  */
-export function skillLadder(g: CheapGraph): Skill | null {
+export function skillLadder(g: CheapGraph, seed = 1): Skill | null {
   // One tree, grown to full depth and cut at each depth of the ladder.
-  const l = learnability(g, 1, 'skill');
+  const l = learnability(g, seed, 'skill');
   if (!l) return null;
   const steps = l.ladder!;
   const top = Math.max(...steps.map((x) => x.gain));

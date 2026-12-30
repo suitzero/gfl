@@ -1,0 +1,9 @@
+- Unary minus `(- x)` works but the sheet doesn't mention it; I first wrote `(- 0 x)`, which costs an extra token every time it's used.
+- The score changes with the start position even when every position can be reached (6.69 with start -6..-1, 6.99 with -1..-6). The sheet doesn't say how positions are split into study and test halves, so I couldn't tell real depth from luck of the split.
+- I had no way to see the variance across splits or seeds, so I couldn't judge whether a 0.1-bit difference between two designs was real.
+- The learnt rule is printed only as its first two levels ("..."). I couldn't see the depth-8 tree or which positions it gets wrong, so I designed blind.
+- Two move kinds that share one body (prefix flip and single turn) only fit the token budget by bending one family with `:where (in a 1 k)`. There is no cheap way to join two families or alias moves.
+- The sheet says a `:for` bound may be "an expression of numbers" but doesn't say whether it may use an outer loop variable (`a 1 k`), so I used `:where` instead.
+- `(param n 6)` costs 5 tokens, and a literal start list costs one token per value, so the token limit pushes you to hard-code sizes and use computed starts.
+- The natural deeper version (seven burnt pancakes, 645,120 positions) is over the 300,000 cap. There is no way to measure a capped or sampled version to see whether it would be deeper.
+- The best-move labels come from the tool, but I couldn't ask it for the best moves of a given position (e.g. `ask best "p1=..."`), which would help me understand the game.

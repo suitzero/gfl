@@ -59,6 +59,8 @@ export interface Depth {
   learntOwn?: Learnt | null;
   /** Day 21: the skill ladder: how many questions the shortest good rule needs. */
   skill?: Skill | null;
+  /** Skill depth in bits for each of `depthSettings.seeds` ways of splitting positions into studied and tested (seed 1 first). */
+  skillSeeds?: number[];
   /** The positions farthest from the start (fewest moves to reach them), farthest first, with their values when known. */
   far?: { distance: number; values: number[] | null; won: boolean }[];
   error?: string;
@@ -73,7 +75,7 @@ interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: nu
 
 /** Everything the score needs, from the graph alone, so GFL and Python are measured the same way. */
 /** Whether `depth` runs the learners (day 20: 3 of 4 design runs asked to skip them while scanning variants). */
-export const depthSettings = { learn: true };
+export const depthSettings = { learn: true, seeds: 3 };
 
 function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   const { moves, edges, won, count } = gr;
@@ -164,7 +166,7 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   const fq2 = [0];
   for (let h = 0; h < fq2.length; h++) for (let m = 0; m < M; m++) { const t = edges[fq2[h] * M + m]; if (t >= 0 && dAll[t] < 0) { dAll[t] = dAll[fq2[h]] + 1; fq2.push(t); } }
   const far = fq2.slice(-FAR_KEEP).reverse().map((i) => ({ distance: dAll[i], values: gr.vecs?.[i] ?? null, won: !!won[i] }));
-  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill: learn ? skillLadder(gr) : undefined };
+  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill: learn ? skillLadder(gr) : undefined, skillSeeds: learn && depthSettings.seeds > 1 ? Array.from({ length: depthSettings.seeds }, (_, k) => skillLadder(gr, k + 1)?.bits ?? 0) : undefined };
 }
 
 const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
@@ -284,13 +286,26 @@ export const depthOf = (file: string, provided: Provided = {}, progress?: (line:
 export type DesignRules = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export const MIN_OFF_PATH = 1 / 3;
 
+/**
+ * Day 22: skill depth is the middle value over several splits into studied and tested positions.
+ * With one fixed split, design agents picked starts at the top of a spread of up to 1.5 bits.
+ */
+export function skillScore(d: Depth): number {
+  const ss = d.skillSeeds;
+  if (!ss || !ss.length) return d.skill?.bits ?? 0;
+  const sorted = [...ss].sort((a, b) => a - b);
+  return sorted[sorted.length >> 1];
+}
+
 /** Why a game does not count, or null. */
 export function whyNot(d: Depth, rules: DesignRules = 3): string | null {
   if (d.error) return d.error;
   if (d.tooBig) return `more than ${DEPTH_LIMIT.toLocaleString('en-US')} positions`;
   if (!d.shortest) return d.shortest === 0 ? 'the start is won' : 'no won position is reachable';
   if (d.moves.length < 2) return 'it needs two or more moves';
-  if (rules >= 4) return d.tokens > DESIGN_MAX_TOKENS ? `the rules are ${d.tokens} tokens; at most ${DESIGN_MAX_TOKENS} count` : null;
+  if (rules >= 4 && d.tokens > DESIGN_MAX_TOKENS) return `the rules are ${d.tokens} tokens; at most ${DESIGN_MAX_TOKENS} count`;
+  if (rules === 9 && d.cheap && d.cheap.ratio < 2) return `blind search is trivial: a cheap player looks at only ${d.cheap.ratio.toFixed(2)} times the positions on the best solution (at least 2 count)`;
+  if (rules >= 4) return null;
   if (rules === 1) return d.bigNumbers.length ? `numbers above ${MAX_LITERAL} in the rules: ${d.bigNumbers.join(' ')}` : null;
   if (d.unused.length) return `no shortest win uses ${d.unused.join(' ')}`;
   if (rules === 3 && d.wrongTurns < MIN_OFF_PATH) return `only ${(100 * d.wrongTurns).toFixed(1)}% of positions are wrong turns ahead of the start (at least a third must; positions behind the start do not count)`;
@@ -299,4 +314,4 @@ export function whyNot(d: Depth, rules: DesignRules = 3): string | null {
 }
 
 /** The score: fewest moves to win per token of rules (0 for a game that does not count). */
-export const depthScore = (d: Depth, rules: DesignRules = 3) => (whyNot(d, rules) ? 0 : rules === 4 ? d.cheap?.ratio ?? 0 : rules === 5 ? learntDepth(d.cheap?.ratio ?? 1, d.learnt ?? null) : rules === 6 ? learntDepth(d.cheap?.ratio ?? 1, d.learntGfl ?? null) : rules === 7 ? learntDepth(d.cheap?.ratio ?? 1, d.learntGfl2 ?? null) : rules === 8 ? learntDepth(d.cheap?.ratio ?? 1, d.learntOwn ?? null) : rules === 9 ? (d.cheap && d.cheap.ratio >= 2 ? d.skill?.bits ?? 0 : 0) : d.shortest! / d.tokens);
+export const depthScore = (d: Depth, rules: DesignRules = 3) => (whyNot(d, rules) ? 0 : rules === 4 ? d.cheap?.ratio ?? 0 : rules === 5 ? learntDepth(d.cheap?.ratio ?? 1, d.learnt ?? null) : rules === 6 ? learntDepth(d.cheap?.ratio ?? 1, d.learntGfl ?? null) : rules === 7 ? learntDepth(d.cheap?.ratio ?? 1, d.learntGfl2 ?? null) : rules === 8 ? learntDepth(d.cheap?.ratio ?? 1, d.learntOwn ?? null) : rules === 9 ? (d.cheap && d.cheap.ratio >= 2 ? skillScore(d) : 0) : d.shortest! / d.tokens);

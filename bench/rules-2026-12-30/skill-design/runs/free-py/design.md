@@ -1,0 +1,3 @@
+Game: Bead necklace — 7 numbered beads and one gap on a ring of 8 places; each move pulls the bead 1, 3 or 4 places away (either way round) into the gap; win when the ring reads 0 1 2 … 7 from the gap's home.
+Skill: where the gap is and which beads lie 1/3/4 steps from it, which beads are already home and must not be disturbed, how ±1 steps walk the gap round versus ±3/±4 jumps that leapfrog beads, and how to cycle a misplaced bead home without undoing others (the learnt tree keys on gap position, parity-like tests on cell values, and pairwise bead offsets).
+Score: 7.375 (skill ladder 0.00/0.09/0.15/0.23/0.33/0.47/0.55 at depths 0–8; 165 questions needed; 40320 positions, 15-move optimum, 68 tokens).

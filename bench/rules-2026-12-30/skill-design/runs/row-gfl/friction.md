@@ -1,0 +1,11 @@
+- The 80-token cap made a second dial move (turn down) unaffordable: two plain moves cost 28 tokens and the :each family that merges them costs 29, so :each saves nothing for two members.
+- A list of start values costs one token per number plus brackets; I had to fall back on (* k 5) under :mod to get a mixed start cheaply.
+- Variable names like c1 ... c9 seem to cost more than one token each: (= c1 ... c9) cost 23 tokens, (all (= c<k> c1) :for k 2 9) cost 18; the token rules for names are not stated in the task sheet.
+- Bounded cursor moves need (max 1 ...)/(min 9 ...) or a guard; there is no clamped or bounded state (like :mod but saturating), which would save tokens on every row game.
+- The game name counts against the token budget (renaming t to levelrow added a token), which is surprising when comments and layout are free.
+- The score is very sensitive to the start position even when the rule set and reachable positions are the same: identical rules scored 4.70 to 6.07 for different start values or cursor starts, so the 10000-position sample seems to depend on the start; no --seed or repeat option to see the spread.
+- The scoring rewards a ladder that keeps creeping: my best tree only closes 35% of the gap, yet scores 6.07 because depth 6 sits just under 90% of depth 8; there is no number that says how well the game can be learnt at all.
+- No flag to print the learnt tree in full; "the rule starts (if ...) ... ..." stops at depth 2, so I could not read what the skilled rule actually knows.
+- The learner lines refer to p1 ... p10 rather than my names c1 ... c9 and p, and do not say which p<k> is which state.
+- A wide sweep of starts took over 2 minutes (several full depth runs); a quick "score only" mode or a sweep option for depth over start values would help.
+- Unknown whether <= and < are variadic like =; the task sheet shows only two arguments, so I had to try it (it worked).

@@ -1,0 +1,9 @@
+- The token count is not documented: a digit string costs about the same as a 1-char one, but letters, quotes and "0" cost several tokens; I had to probe line by line with `rules tokens`.
+- `rules tokens` hides ~3 overhead tokens (sum of the per-line counts was 79 while the total said 82), so lines don't add up to the total.
+- Only strings, numbers and tuples are read as "numbers": bytes states were accepted but silently got no learner/ladder ("positions are not lists of numbers"), with no clear error.
+- No way to write a positional swap cheaply in Python under 80 tokens; I fell back to `str.translate`, which only works with all-distinct tiles, so duplicate-colour designs were out of reach.
+- "no won position is reachable" gave no hint why (my `won` used a prefix comparison that excluded the goal); a line showing won(goal-like positions) or the start's component would help.
+- The tool has no batch/sweep mode or machine-readable output; I wrote my own sweep script and grepped the text output.
+- The ladder output doesn't say how stable the score is (seed/sample variance), so I couldn't tell whether 7.38 vs 7.26 is a real difference.
+- The task asks the game to "follow the theme" but nothing checks it, and "Any game you like" leaves that rule empty.
+- The score rewards rule-tree size at depth 8 rather than gain, so a game whose best learner only reaches gain 0.55 scores near the top; it's unclear whether that's intended.

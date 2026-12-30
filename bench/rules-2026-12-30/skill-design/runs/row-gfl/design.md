@@ -1,0 +1,3 @@
+Level Row: nine dials (0-2) in a row and a cursor that steps left/right or turns the dial under it one step forward; win when all nine dials show the same number, whichever number that is.
+A skilled player must pick the target number from the whole row (the cost of each choice is both the turns it needs and how far out the dials that need turning sit), then plan the sweep: which end to clear first given where the cursor stands, and whether a far-off stray dial makes another target cheaper.
+Score 6.066 (skill depth 6.07 bits: the cut that reaches 90% of the best tree asks 66 questions at depth 8; best tree gain only 0.35, 78 tokens, 177,147 positions, 19 moves to win, depth ratio 74.95).

@@ -1,0 +1,11 @@
+; Burnt pancakes: a stack of six pancakes, each burnt on one side.
+; p<k> is the pancake at height k from the top: its size, negative if burnt side up.
+; Moves f<1><k>: slide the spatula under the top k pancakes and flip them (order reverses, each turns over).
+;       f<k><k>: lift pancake k alone with tongs and turn it over in place.
+; Start: the stack is in size order but every pancake is burnt side up.
+; Won: sizes 1..6 from the top, every pancake golden side up.
+(game burnt
+  (state p<k> (- k) :for k 1 6)
+  (move f<a><k> :for k 1 6 a 1 6 :where (in a 1 k)
+     (for i a k p<i> (- p<a+k-i>)))
+  (won (all (= p<k> k) :for k 1 6)))
