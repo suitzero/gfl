@@ -1,0 +1,8 @@
+- `%` works only inside built names; in an ordinary expression it is "Unknown operator '%'", so I had to switch to (mod k 2) — one operator for both places would avoid the error.
+- `:for j 1 (- k 2)` with a guard reading g<k-1> fails at k=1 ("Unknown name 'g0'") even inside (or (= k 1) ...): no short-circuit, so I had to rewrite the guard as one reduction over j < k.
+- No way to give a family's start values by an expression of k besides a literal list (or I did not find it); targets like "1 at k=1, m-1 at k=3" for sweeps needed a cond in won instead.
+- `rules sweep`-style quick scoring of many sizes: `rules depth --set` worked, but each run reprints everything; a `--brief` (positions, ladder, score only) would save grepping.
+- Many sizes silently made the win unreachable because of a conserved sum mod m; a hint like "a conserved quantity separates start and won" would have saved several runs.
+- Token budget pushed me to hard-code sizes instead of (param ...): the param line alone cost ~11 tokens, so params and the 80-token limit pull against each other.
+- The --round 9 runs over 5 splits take 1–2 minutes for ~50k-position games, and the shell's 2-minute default timeout cut one off; a progress-free `--seeds 1` was the practical way to explore.
+- I could not find a cheap way to add a second mechanism (e.g. reverse turns via :each [d s]) without going over 80 tokens; a shorter syntax for "both directions" of a move family would help.

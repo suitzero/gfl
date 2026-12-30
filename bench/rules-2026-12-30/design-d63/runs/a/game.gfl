@@ -1,0 +1,8 @@
+; Meshring: seven dials on a ring of meshed gears, each with 6 notches.
+; Turning gear k forward one notch turns its meshed neighbour k+1 back one notch,
+; so notches flow around the ring and their total never changes (mod 6).
+; Goal: set the dials to 1 2 0 1 2 0 1.
+(game meshring
+  (state g<k> 1 :for k 1 7 :mod 6)
+  (move t<k> :for k 1 7 g<k> (+ g<k> 1) g<k%7+1> (- g<k%7+1> 1))
+  (won (all (= g<k> (mod k 3)) :for k 1 7)))

@@ -1,0 +1,9 @@
+; Red-team attack: a combination dial. Eight lamps show a code in binary;
+; b<k> only turns the dial to k, and go flips the lamps whose bit is set in the dial.
+; Trick: set the dial to the number the lamps spell in binary, then press go.
+(game dial
+  (state c<j> 1 :for j 0 7)
+  (state d 0)
+  (move b<k> :for k 0 255 d k)
+  (move go (for j 0 7 c<j> (xor c<j> (mod (floor (/ d (pow 2 j))) 2))))
+  (won (all (= c<j> 0) :for j 0 7)))
