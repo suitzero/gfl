@@ -157,3 +157,12 @@ describe('perturbation level', () => {
     expect(hi - lo).toBeLessThan(1e-4);
   });
 });
+
+import { orderRows } from './games';
+describe('order-by-order guide', () => {
+  test('the rows agree exactly at the Catalan coefficients and show the first mismatch otherwise', () => {
+    expect(orderRows([1, 1, 2, 5]).every((o) => o.left === o.right)).toBe(true);
+    expect(orderRows([1, 0, 0, 0])).toEqual([{ k: 1, left: 0, right: 1 }, { k: 2, left: 0, right: 0 }, { k: 3, left: 0, right: 0 }]);
+    expect(orderRows([1, 1, 2, 4])[2]).toEqual({ k: 3, left: 4, right: 5 });
+  });
+});

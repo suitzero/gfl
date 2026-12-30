@@ -1,7 +1,7 @@
 /** Levels 11 to 14: Hackenbush boards, building numbers, tiny towers and a perturbation series. All pictures are GFL. */
 import { paint, render, scene, W, H } from './scene';
 import {
-  bestMove, boardValue, bracket, CATALAN, evalSeries, frac, leading, L12_TARGETS, outcome, refine, residual, stalkValue, trueRoot,
+  bestMove, boardValue, bracket, CATALAN, evalSeries, frac, leading, L12_TARGETS, orderRows, outcome, refine, residual, stalkValue, trueRoot,
   type Board, type HackRound,
 } from './games';
 
@@ -60,7 +60,6 @@ export function mountHack(root: HTMLElement, rounds: HackRound[], task: string, 
   let game: { board: Board; turn: 'B' | 'R'; over: boolean } | null = null;
   root.innerHTML = `
     <p class="task">${task}</p>
-    <ul class="plain small dim"><li>너는 파랑, 컴퓨터는 빨강이야. 번갈아 자기 색 줄기를 하나씩 잘라.</li><li>자른 곳 위는 땅에서 떨어져서 같이 사라져.</li><li>자를 게 없으면 그 차례인 쪽이 져.</li></ul>
     <div class="palette" id="opts"></div>
     <div class="result">
       <figure><canvas class="pic hack" id="hb"></canvas><figcaption id="hcap"></figcaption></figure>
@@ -227,6 +226,18 @@ export function mountPerturb(root: HTMLElement, onSolved: () => void): void {
       <figure><canvas class="pic" id="pl"></canvas><figcaption>ε = ${E}일 때: 초록 막대가 진짜 해, 주황 공이 어림</figcaption></figure>
       <div class="side"><div id="pplot"></div><div id="pmsg" class="verdict"></div><div id="pnum" class="small dim"></div></div>
     </div>
+    <h3>차수별로 맞추기</h3>
+    <p class="small dim">왼쪽 x와 오른쪽 1 + ε·x²를 ε의 거듭제곱마다 펼친 계수야. 모든 줄이 같아지면 풀린 거야.</p>
+    <div id="orders"></div>
+    <details class="small"><summary>풀이 길잡이 (정답이 나와)</summary>
+      <p>x = 1 + aε + bε² + cε³를 오른쪽에 넣으면 x² = 1 + 2aε + (a² + 2b)ε² + …이라서</p>
+      <pre class="code">1 + ε·x² = 1 + ε + 2a·ε² + (a² + 2b)·ε³ + …</pre>
+      <p>왼쪽 x의 같은 차수 계수와 하나씩 같게 놓으면, 낮은 차수부터 차례로 풀려.</p>
+      <pre class="code">ε¹:  a = 1
+ε²:  b = 2a = 2
+ε³:  c = a² + 2b = 5</pre>
+      <p>그래서 x ≈ 1 + ε + 2ε² + 5ε³이야. 정확한 해는 x = (1 − √(1 − 4ε)) / (2ε)이고, 이걸 ε로 펼치면 계수가 1, 1, 2, 5, 14, 42, …(카탈랑 수)로 이어져. 한 차수를 맞추려면 그보다 낮은 차수 계수만 있으면 돼서, 매번 한 단계씩만 다듬으면 돼.</p>
+    </details>
     <div id="bracketbox" hidden class="square"><p><b>양쪽에서 조이기.</b> 1에서 시작해 x ← 1 + ε·x² 를 한 번씩 해 보면 아래에서, 2에서 시작하면 위에서 진짜 해에 다가가. 한 번이 한 단계 다듬기야.</p>
       <p><button id="ref">한 번 다듬기</button> <span id="bnum" class="small"></span></p></div>`;
   const draw = () => {
@@ -236,6 +247,7 @@ export function mountPerturb(root: HTMLElement, onSolved: () => void): void {
   };
   const update = () => {
     c.slice(1).forEach((v, i) => (root.querySelector(`#c${i + 1}`)!.textContent = String(v)));
+    root.querySelector('#orders')!.innerHTML = `<table class="orders"><tr><th>차수</th><th>왼쪽 x</th><th>오른쪽 1 + εx²</th><th></th></tr>${orderRows(c).map((o) => `<tr><td>ε${'⁰¹²³'[o.k]}</td><td>${o.left}</td><td>${o.right}</td><td class="${o.left === o.right ? 'ok' : 'bad'}">${o.left === o.right ? '같아' : '달라'}</td></tr>`).join('')}</table>`;
     root.querySelector('#pplot')!.innerHTML = plot(c);
     const { a, k } = leading(c);
     const msg = root.querySelector('#pmsg')!;
