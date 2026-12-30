@@ -19,6 +19,7 @@ const pow = (a: V, b: V) => { if (b < 0n) throw new Error('negative power'); ret
 
 const FUNCS: Record<string, (a: V[]) => V> = {
   factorial: ([a]) => fact(a), fact: ([a]) => fact(a), pow: ([a, b]) => pow(a, b),
+  gcd: ([a, b]) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; },
   abs: ([a]) => (a < 0n ? -a : a), min: (a) => a.reduce((x, y) => (x < y ? x : y)), max: (a) => a.reduce((x, y) => (x > y ? x : y)),
 };
 const BIN: Record<string, (a: V, b: V) => V> = {
@@ -36,7 +37,7 @@ function name(n: string): Node {
 
 /** Python-style infix: + - * / // % **, comparisons, and or not, A if C else B, factorial(x). */
 function parseInfix(text: string): Node {
-  const toks = text.match(/\d+|[A-Za-z_][A-Za-z0-9_]*|\*\*|\/\/|==|!=|<=|>=|[-+*/%()<>,]/g) ?? [];
+  const toks = text.match(/\d+|[A-Za-z_][A-Za-z0-9_]*|:=|\*\*|\/\/|==|!=|<=|>=|[-+*/%()<>,]/g) ?? [];
   if (toks.join('') !== text.replace(/\s/g, '')) throw new Error(`Cannot read the formula '${text}'`);
   let i = 0;
   const peek = () => toks[i];
@@ -61,7 +62,15 @@ function parseInfix(text: string): Node {
   const atom = (): Node => {
     const t = toks[i++];
     if (t === undefined) throw new Error(`The formula '${text}' ends too soon`);
-    if (t === '(') { const a = ternary(); eat(')'); return a; }
+    if (t === '(') {
+      // (B := 4**(n+2)) names a value for the rest of the formula, as in Python.
+      if (/^[A-Za-z_]/.test(peek() ?? '') && toks[i + 1] === ':=') {
+        const v = toks[i]; i += 2;
+        const a = ternary(); eat(')');
+        return (e) => { const x = a(e); e[v] = x; return x; };
+      }
+      const a = ternary(); eat(')'); return a;
+    }
     if (/^\d+$/.test(t)) { const v = BigInt(t); return () => v; }
     if (/^[A-Za-z_]/.test(t)) {
       if (peek() !== '(') return name(t);
@@ -86,8 +95,30 @@ function fromSExpr(f: SExpr): Node {
   if (f.kind === 'symbol') return name(f.value);
   if (f.kind !== 'list' || f.items[0]?.kind !== 'symbol') throw new Error('Cannot read the formula');
   const op = f.items[0].value;
+  const alias: Record<string, string> = { mod: '%', '=': '==', quot: '//' };
+  if (op === 'let') {
+    // (let (B (pow 4 n) C (* 2 B)) body): names, each visible to the ones after it and to the body.
+    const b = f.items[1];
+    if (b?.kind !== 'list' || b.items.length % 2) throw new Error('Write (let (name expr ...) body)');
+    const binds: [string, Node][] = [];
+    for (let k = 0; k < b.items.length; k += 2) {
+      const nm = b.items[k];
+      if (nm.kind !== 'symbol') throw new Error('Write (let (name expr ...) body)');
+      binds.push([nm.value, fromSExpr(b.items[k + 1])]);
+    }
+    const body = fromSExpr(f.items[2]);
+    return (e) => { const env = { ...e }; for (const [nm, x] of binds) env[nm] = x(env); return body(env); };
+  }
+  if (op === 'floor') {
+    // Whole numbers only: (floor (/ a b)) is a // b; floor of a whole number is itself.
+    const inner = f.items[1];
+    if (inner?.kind === 'list' && inner.items[0]?.kind === 'symbol' && inner.items[0].value === '/') {
+      const [a, b] = inner.items.slice(1).map(fromSExpr);
+      return (e) => floorDiv(a(e), b(e));
+    }
+    return fromSExpr(f.items[1]);
+  }
   const args = f.items.slice(1).map(fromSExpr);
-  const alias: Record<string, string> = { mod: '%', '=': '==' };
   if (op === 'if') return (e) => (args[0](e) !== 0n ? args[1](e) : args[2](e));
   if (op === 'and') return (e) => truth(args.every((a) => a(e) !== 0n));
   if (op === 'or') return (e) => truth(args.some((a) => a(e) !== 0n));
@@ -97,20 +128,30 @@ function fromSExpr(f: SExpr): Node {
   if (bin) return (e) => args.map((a) => a(e)).reduce((x, y) => bin(x, y));
   const fn = FUNCS[op];
   if (fn) return (e) => fn(args.map((a) => a(e)));
-  throw new Error(`Unknown operator ${op} in a formula`);
+  throw new Error(`Unknown operator ${op} in a formula. ${OPERATORS}`);
 }
+
+const OPERATORS = 'Prefix: + - * / quot (//) mod pow fact factorial gcd abs min max floor if and or not let, comparisons; ' +
+  'or Python style: + - * / // % ** == != < > <= >= and or not, A if C else B, factorial(x), gcd(a, b), (B := expr) to name a value.';
 
 /** Parses a formula in either spelling; evaluate it with param values. */
 export function parseFormula(text: string): (params: Record<string, number>) => bigint {
   const t = text.trim();
   let node: Node | null = null;
+  let prefixError: Error | null = null;
   if (t.startsWith('(')) {
     try {
       const forms = readForms(t);
       if (forms.length === 1 && forms[0].kind === 'list') node = fromSExpr(forms[0]);
-    } catch { node = null; }
+    } catch (e) { prefixError = e as Error; }
   }
-  node ??= parseInfix(t);
+  if (!node) {
+    try { node = parseInfix(t); } catch (e) {
+      // Say what went wrong in the spelling the formula seems to use, and list both.
+      const msg = (prefixError ?? (e as Error)).message;
+      throw new Error(msg.includes('Prefix:') ? msg : `${msg}. ${OPERATORS}`);
+    }
+  }
   const run = node;
   return (params) => run(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, BigInt(v)])));
 }

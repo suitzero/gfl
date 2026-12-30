@@ -6,7 +6,8 @@ import { answers, type Game } from './games';
 import { ALL_GAMES as GAMES, findGame as gameById } from './catalog';
 import { checkGFL, checkPython, gradeGFL, scoreAnswers, traceCart, type SimResult } from './judge';
 import { applyMove, parseRuleGame, parseSequence, valueOf, type Provided } from './lang';
-import { parseRange, sweep, sweepTable } from './sweep';
+import { parseRange, sweep, sweepTable, type SweepRow } from './sweep';
+import { guess, type Point } from './guess';
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
 import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
 import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, whyNot } from './depth';
@@ -57,12 +58,17 @@ export const RULES_USAGE = `Usage:
   gfl rules design --theme two|three|grid|row|wrap|free --lang game|py   day 6 task sheet
   gfl rules depth <game.gfl|game.py>      positions, fewest moves to win, random play, tokens, score
   gfl rules designreport <dir> [--out f] [--round 1]  score every <name>-gfl and <name>-py design
+  gfl rules guess <game.gfl> n=2..12 [m=2..6] [--what reachable|shortest] [--at n=40,m=7 ...]
+                                          suggest a formula from the counts at every size: the shortest closed form
+                                          (cases by remainder if needed) and a recurrence for one param, each fitted
+                                          on the smaller sizes and checked on the largest; --at predicts other sizes.
+                                          --from sweep.json reads a saved sweep (--out) instead of running one
   gfl rules tokens <game.gfl|game.py>     the rules' length in tokens, form by form (line by line for Python)
   gfl rules report <dir> [--out results.json]   grade every <game>-gfl and <game>-py folder in <dir>`;
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -334,6 +340,52 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     if (values.out) { mkdirSync(dirname(values.out), { recursive: true }); writeFileSync(values.out, JSON.stringify(rows, null, 1)); }
     const bad = rows.some((r) => r.error || r.cross.some((c) => !c.ok) || r.expect.some((e) => !e.ok) || r.laws?.some((l) => !l.holds));
     return bad ? 1 : 0;
+  }
+  if (sub === 'guess') {
+    const [file, ...rs] = positionals;
+    const what = values.what ?? 'reachable';
+    if (what !== 'reachable' && what !== 'shortest') throw new Error(`--what takes reachable or shortest, got '${what}'`);
+    if (!values.from && (!file || !rs.length)) throw new Error('gfl rules guess <game.gfl> n=2..12 [m=2..6] [--what reachable|shortest] [--at n=40,m=7]');
+    const rows: SweepRow[] = values.from ? JSON.parse(readFileSync(values.from, 'utf8'))
+      : sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: new Set([what]) as never, expect: [], limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: 0 });
+    const points: Point[] = [];
+    const skipped: string[] = [];
+    for (const r of rows) {
+      const p = Object.entries(r.params).map(([k, v]) => `${k}=${v}`).join(' ');
+      const a = what === 'reachable' ? r.reachable : r.shortest;
+      if (r.error || !a || !a.proof || a.value === null) { skipped.push(`${p} (${r.error ?? (a && !a.proof ? 'search stopped' : 'no answer')})`); continue; }
+      points.push({ params: r.params, value: BigInt(a.value) });
+    }
+    if (skipped.length) log(`left out ${skipped.length} size(s) without an exact answer: ${skipped.join(', ')}`);
+    if (points.length < 4) throw new Error(`Only ${points.length} exact answers; a guess needs at least 4 sizes`);
+    const g = guess(points);
+    const held = g.heldOut.idx.map((i) => Object.entries(points[i].params).map(([k, v]) => `${k}=${v}`).join(' ')).join(', ');
+    log(`${what} at ${points.length} sizes; held out the largest ${g.heldOut.idx.length} (${held}) to check each guess`);
+    if (g.closed) {
+      log(`closed form: ${g.closed.formula}`);
+      log(`  ${g.closed.cases.length > 1 ? `${g.closed.cases.length} cases by ${g.closed.split}; ` : ''}fitted on the smaller sizes, it predicts ${g.heldOut.closedOk ?? 0} of ${g.heldOut.idx.length} held-out sizes${g.heldOut.closedOk === g.heldOut.idx.length ? '' : ' (a different formula fits all sizes; trust it less)'}`);
+    } else log('closed form: none of size 9 or less fits (in params, 1 to 4, + - * // ** factorial gcd, cases by remainder)');
+    if (g.recurrence) {
+      log(`recurrence: ${g.recurrence.text}, from ${g.recurrence.start.map((s) => `a(${s.n}) = ${s.value}`).join(', ')}`);
+      if (g.heldOut.recurrenceOk !== null) log(`  fitted on the smaller sizes, it predicts ${g.heldOut.recurrenceOk} of ${Math.max(2, Math.floor(points.length / 5))} held-out sizes`);
+      if (g.recurrence.formula) log(`  as one formula in whole numbers (a digit of its generating function in a large base): ${g.recurrence.formula}`);
+    }
+    // --at n=14,18,22 is a list of sizes; --at n=40,m=7 is one size; several --at are allowed.
+    const ats = (values.at ?? []).flatMap((at) => {
+      const parts = at.split(',').map((x) => x.trim());
+      if (parts.every((x) => x.includes('='))) return [parts];
+      const [k] = parts[0].split('=');
+      return parts.map((x) => [x.includes('=') ? x : `${k}=${x}`]);
+    });
+    for (const at of ats) {
+      const params = { ...points[points.length - 1].params };
+      for (const part of at) { const [k, v] = part.split('='); if (!(k.trim() in params) || !Number.isInteger(Number(v))) throw new Error(`--at takes name=value, as in n=40 or n=14,18,22 or n=40,m=7; got '${part}'`); params[k.trim()] = Number(v); }
+      const p = g.predict(params);
+      const label = Object.entries(params).map(([k, v]) => `${k}=${v}`).join(' ');
+      log(`at ${label}: ${[p.closed && `closed form ${p.closed}`, p.recurrence && `recurrence ${p.recurrence}`].filter(Boolean).join(', ') || 'no prediction'}`);
+    }
+    log('A guess fits the sizes it saw; it is not a proof. Check it on more sizes with sweep --expect.');
+    return 0;
   }
   if (sub === 'report') {
     if (!positionals[0]) throw new Error(RULES_USAGE);

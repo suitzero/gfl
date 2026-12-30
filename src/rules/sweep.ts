@@ -15,7 +15,7 @@ import { askReachable, askSame, askShortest, explore, isWon, sameCounterexample,
 import { parseRuleGame, type Provided } from './lang';
 import { parseFormula } from './formula';
 
-export interface SweepCheck { what: string; want: string; got: string; ok: boolean }
+export interface SweepCheck { what: string; want: string; got: string; ok: boolean; /** The answer was not exact (search stopped), so the formula was only evaluated. */ unchecked?: boolean }
 export interface SweepRow {
   params: Record<string, number>;
   reachable?: { value: string; proof: boolean; how: string };
@@ -94,9 +94,11 @@ export function sweep(source: string, ranges: [string, number[]][], o: SweepOpti
       }
       for (const [what, formula] of o.expect) {
         const want = parseFormula(formula)(params);
-        const got = what === 'reachable' ? row.reachable?.value : what === 'shortest' ? String(row.shortest?.value ?? 'none') : undefined;
-        if (got === undefined) throw new Error(`--expect ${what}=...: expect reachable or shortest, and ask for it`);
-        row.expect.push({ what, want: String(want), got, ok: got === String(want) });
+        const a = what === 'reachable' ? row.reachable : what === 'shortest' ? row.shortest : undefined;
+        if (!a) throw new Error(`--expect ${what}=...: expect reachable or shortest, and ask for it`);
+        const got = what === 'reachable' ? row.reachable!.value : String(row.shortest!.value ?? 'none');
+        if (!a.proof) row.expect.push({ what, want: String(want), got, ok: true, unchecked: true });
+        else row.expect.push({ what, want: String(want), got, ok: got === String(want) });
       }
     } catch (e) {
       row.error = (e as Error).message;
@@ -122,11 +124,12 @@ export function sweepTable(rows: SweepRow[]): string {
       const bad = r.cross.filter((c) => !c.ok);
       parts.push(bad.length ? `TOOL DISAGREES WITH SEARCH on ${bad.map((c) => `${c.what} (search ${c.want}, tool ${c.got})`).join(', ')}` : 'exact answers match search');
     }
-    for (const e of r.expect) parts.push(`${e.what} = formula ${e.want}: ${e.ok ? 'yes' : `NO (got ${e.got})`}`);
+    for (const e of r.expect) parts.push(e.unchecked ? `${e.what}: formula gives ${e.want}, not checked (no exact answer at this size)` : `${e.what} = formula ${e.want}: ${e.ok ? 'yes' : `NO (got ${e.got})`}`);
     lines.push(`${p}  ${parts.join(' | ')}`);
     for (const l of r.laws ?? []) if (!l.holds) lines.push(`    law ${l.name} FAILS${l.counterexample ? `: ${l.counterexample}` : ''}`);
   }
   const all = rows.flatMap((r) => r.expect);
-  if (all.length) lines.push(`formulas: ${all.filter((e) => e.ok).length} of ${all.length} sizes match`);
+  const checked = all.filter((e) => !e.unchecked);
+  if (all.length) lines.push(`formulas: ${checked.filter((e) => e.ok).length} of ${checked.length} checked sizes match${checked.length < all.length ? `; ${all.length - checked.length} not checked (no exact answer there)` : ''}`);
   return lines.join('\n');
 }

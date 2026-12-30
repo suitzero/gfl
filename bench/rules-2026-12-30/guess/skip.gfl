@@ -1,0 +1,4 @@
+(game skip
+  (param n 6 m 4)
+  (state w<i> 0 :for i 1 n :mod m)
+  (move a<i> :for i 1 n w<i> (+ w<i> 1) w<(i+1)%n+1> (+ w<(i+1)%n+1> 1)))

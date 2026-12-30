@@ -1,0 +1,10 @@
+(game oneway
+  (param n 3)
+  (state p<k> 1 :for k 1 n)
+  (let top1 (min k :for k 1 n :where (= p<k> 1) :else (+ n 1)))
+  (let top2 (min k :for k 1 n :where (= p<k> 2) :else (+ n 1)))
+  (let top3 (min k :for k 1 n :where (= p<k> 3) :else (+ n 1)))
+  (move m12 :if (< top1 top2) p<top1> 2)
+  (move m23 :if (< top2 top3) p<top2> 3)
+  (move m31 :if (< top3 top1) p<top3> 1)
+  (won (all (= p<k> 2) :for k 1 n)))

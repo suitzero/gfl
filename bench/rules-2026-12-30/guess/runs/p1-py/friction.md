@@ -1,0 +1,4 @@
+- The answer grammar has no sum, loop, round or 3-argument pow, so the one-way Hanoi count (a linear recurrence with sqrt(3) roots) had to be written with a generating-function/big-base integer trick instead of a readable closed form; floats with ** are not exact past n~30.
+- That trick builds an integer of about 2(n+2)^2 bits, so the "oneway" expression gets slow/huge for very large n; a pow(b, e, mod) or matrix power in the grammar would avoid it.
+- No built-in Smith normal form / linear algebra over Z_m in the standard library, so Game 1's formula came from hand reasoning and was then checked by plain BFS, which only reaches m**n of a few million states (n <= 9).
+- Wrote the BFS state-expansion code twice (once per game) with the same deque/seen pattern; no small generic search helper in the stdlib.
