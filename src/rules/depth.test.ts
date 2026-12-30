@@ -98,3 +98,14 @@ describe('the member of a move family whose own condition holds (day 38)', () =>
     expect(depthGFL(src).skill!.bits).toBe(0);
   }, 60_000);
 });
+
+describe('the commonest mistakes (day 41)', () => {
+  it('counts every wrong tested position once', async () => {
+    const { depthGFL } = await import('./depth');
+    const d = depthGFL(`(game r (state p<k> k :for k 1 5) (move s<k> :for k 1 4 p<k> p<k+1> p<k+1> p<k>) (move t p1 p5 p5 p1) (won (< p1 p2 p3 p4 p5)) )`.replace('(state p<k> k', '(state p<k> (mod (* k 3) 5)'));
+    const mix = d.skill!.mix!;
+    expect(mix.top.reduce((a, t) => a + t.n, 0)).toBeLessThanOrEqual(mix.wrong);
+    expect(mix.wrong).toBeLessThanOrEqual(mix.tested);
+    if (mix.wrong) expect(mix.top[0].n).toBeGreaterThanOrEqual(mix.top.at(-1)!.n);
+  }, 60_000);
+});

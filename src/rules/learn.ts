@@ -44,7 +44,7 @@ export interface Learnt {
   /** Questions in the learnt tree (its inner nodes): how long the rule is. */
   splits: number;
   /** For the skill learner: the same tree cut at each depth of LADDER, with its gain and questions. */
-  ladder?: { depth: number; gain: number; splits: number; wrong?: Wrong[] }[];
+  ladder?: { depth: number; gain: number; splits: number; wrong?: Wrong[]; mix?: Mix }[];
 }
 
 /** The tree with every node at `depth` levels below the root replaced by its leaf. */
@@ -404,7 +404,24 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
     }
     return out;
   };
-  const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t), wrong: wrongOf(t) }; }) : undefined;
+  // Day 41: which mistakes it makes most, over all tested positions, so a designer sees where the gain stalls
+  const mixOf = (t: Node): Mix => {
+    const count = new Map<string, { chose: string; best: string[]; n: number }>();
+    let wrong = 0;
+    for (const i of test) {
+      const c = predict(t, X[i]);
+      if (best[i].includes(c)) continue;
+      wrong++;
+      const chose = c >= 0 && c < M ? g.moves[order[c]] : '(no move)';
+      const bs = best[i].map((m) => g.moves[order[m]]);
+      const key = `${chose} ${bs.join(' ')}`;
+      const e = count.get(key) ?? { chose, best: bs, n: 0 };
+      e.n++;
+      count.set(key, e);
+    }
+    return { wrong, tested: test.length, top: [...count.values()].sort((a, b) => b.n - a.n).slice(0, MIX_KEEP) };
+  };
+  const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t), wrong: wrongOf(t), mix: mixOf(t) }; }) : undefined;
   return { positions: sample.length, features, rule: say(tree, learnSettings.ruleDepth), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
 }
 
@@ -417,6 +434,9 @@ export function naturalOrder(names: readonly string[]): number[] {
 /** A tested position a rule plays wrongly: its values, the move the rule chose, and the best moves. */
 export interface Wrong { values: number[]; chose: string; best: string[] }
 const WRONG_KEEP = 20;
+/** The commonest mistakes of a rule: the move it chose and the best moves, with how often (day 41). */
+export interface Mix { wrong: number; tested: number; top: { chose: string; best: string[]; n: number }[] }
+const MIX_KEEP = 5;
 
 /** Tree depths of the skill ladder. */
 const LADDER = [0, 1, 2, 3, 4, 6, 8];
@@ -430,6 +450,8 @@ export interface Skill {
   bits: number;
   /** Up to WRONG_KEEP tested positions that rule plays wrongly (day 33). */
   wrong?: Wrong[];
+  /** That rule's commonest mistakes (day 41). */
+  mix?: Mix;
 }
 const MIN_GAIN = 0.05;
 
@@ -448,9 +470,9 @@ export function skillLadder(g: CheapGraph, seed = 1): Skill | null {
   const full = l.ladder!;
   const steps = full.map(({ depth, gain, splits }) => ({ depth, gain, splits }));
   const top = Math.max(...steps.map((x) => x.gain));
-  if (top < MIN_GAIN) return { steps, questions: 0, bits: 0, wrong: full[0].wrong };
+  if (top < MIN_GAIN) return { steps, questions: 0, bits: 0, wrong: full[0].wrong, mix: full[0].mix };
   const k = steps.findIndex((x) => x.gain >= 0.9 * top);
-  return { steps, questions: steps[k].splits, bits: Math.log2(1 + steps[k].splits), wrong: full[k].wrong };
+  return { steps, questions: steps[k].splits, bits: Math.log2(1 + steps[k].splits), wrong: full[k].wrong, mix: full[k].mix };
 }
 
 /** log2 of the cheap players' ratio, times the gain: depth that experience can climb. */
