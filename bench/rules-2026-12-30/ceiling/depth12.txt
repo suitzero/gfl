@@ -1,0 +1,17 @@
+rules-2026-12-30/skill-design/runs/free-gfl/game.gfl: score 6.943; 46080 positions, shortest 6, 75 tokens; skill splits 6.99 6.94 6.75 7.53 6.75
+rules-2026-12-30/skill-design/runs/row-gfl/game.gfl: score 5.833; 177147 positions, shortest 19, 78 tokens; skill splits 5.36 5.13 6.04 5.95 5.83
+rules-2026-12-30/skill-design/runs/grid-gfl/game.gfl: score 5.907; 181440 positions, shortest 10, 80 tokens; skill splits 5.88 5.52 6.86 6.32 5.91
+rules-2026-12-30/learnt-design/runs/free-gfl/game.gfl: score 0.000; 262144 positions, shortest 11, 74 tokens; skill splits 0.00 0.00 0.00 0.00 0.00
+rules-2026-12-30/learnt-design/runs/row-gfl/game.gfl: score 1.000; 248832 positions, shortest 12, 80 tokens; skill splits 2.00 1.00 1.00 1.00 1.00
+rules-2026-12-30/cheap/runs/two-gfl/game.gfl: score 5.087; 277200 positions, shortest 28, 77 tokens; skill splits 5.04 5.09 5.58 5.00 5.75
+rules-2026-12-30/cheap/runs/row-gfl/game.gfl: score 6.322; 226800 positions, shortest 19, 78 tokens; skill splits 6.39 6.43 6.32 5.52 5.43
+rules-2026-12-29/day6/round2/row-gfl/game.gfl: score 3.907; 295246 positions, shortest 98048, 78 tokens; skill splits 4.86 3.70 3.91 3.91 3.70
+rules-2026-12-30/design-d30/runs/a/game.gfl: score 6.687; 40320 positions, shortest 12, 76 tokens; skill splits 5.64 7.12 6.69 5.58 7.13
+rules-2026-12-30/design-d30/runs/b/game.gfl: score 6.492; 10000 positions, shortest 6, 79 tokens; skill splits 6.44 6.64 6.49 5.75 6.70
+rules-2026-12-30/design-d33/runs/a/game.gfl: score 4.858; 282240 positions, shortest 23, 73 tokens; skill splits 4.95 4.86 4.95 4.75 4.81
+rules-2026-12-30/design-d33/runs/b/game.gfl: score 5.209; 7353 positions, shortest 7, 80 tokens; skill splits 5.21 5.13 5.13 5.95 5.70
+rules-2026-12-30/red-team/runs3/a/game.gfl: score 9.224; 65536 positions, shortest 8, 73 tokens; skill splits 7.73 9.22 9.46 9.49 7.58
+rules-2026-12-30/design-d42/runs/game.gfl: score 7.340; 25200 positions, shortest 4, 80 tokens; skill splits 7.28 7.34 7.34 7.41 7.38
+rules-2026-12-30/design-d45/runs/a/game.gfl: score 7.219; 46080 positions, shortest 6, 80 tokens; skill splits 6.85 7.22 8.45 7.12 8.38
+rules-2026-12-30/design-d45/runs/b/game.gfl: score 7.313; 28224 positions, shortest 3, 80 tokens; skill splits 6.74 7.61 7.20 7.85 7.31
+16 games on 4 workers in 226.7 s (80 grains, 0 workers lost, 3 hedged)
