@@ -54,10 +54,13 @@ export interface SweepOptions {
   crossLimit: number;
 }
 
-export function sweep(source: string, ranges: [string, number[]][], o: SweepOptions): SweepRow[] {
+export function sweep(source: string, ranges: [string, number[]][], o: SweepOptions, progress?: (line: string) => void): SweepRow[] {
   const rows: SweepRow[] = [];
+  // Read every formula before any search, so a typo fails at once and not after minutes of searching (day 11).
+  const formulas = o.expect.map(([what, text]) => [what, parseFormula(text)] as const);
   for (const params of combinations(ranges)) {
     const row: SweepRow = { params, cross: [], expect: [] };
+    progress?.(`sweep: ${Object.entries(params).map(([k, v]) => `${k}=${v}`).join(' ')}`);
     rows.push(row);
     try {
       const g = parseRuleGame(source, params as Provided);
@@ -92,8 +95,8 @@ export function sweep(source: string, ranges: [string, number[]][], o: SweepOpti
           });
         }
       }
-      for (const [what, formula] of o.expect) {
-        const want = parseFormula(formula)(params);
+      for (const [what, formula] of formulas) {
+        const want = formula(params);
         const a = what === 'reachable' ? row.reachable : what === 'shortest' ? row.shortest : undefined;
         if (!a) throw new Error(`--expect ${what}=...: expect reachable or shortest, and ask for it`);
         const got = what === 'reachable' ? row.reachable!.value : String(row.shortest!.value ?? 'none');
@@ -114,7 +117,7 @@ export function sweepTable(rows: SweepRow[]): string {
     if (r.error) { lines.push(`${p}  ERROR ${r.error}`); continue; }
     const parts: string[] = [];
     if (r.reachable) parts.push(`reachable ${r.reachable.value}${r.reachable.proof ? '' : ' (search stopped)'}`);
-    if (r.shortest) parts.push(`shortest ${r.shortest.value ?? 'none'}${r.shortest.proof ? '' : '?'}`);
+    if (r.shortest) parts.push(r.shortest.proof ? `shortest ${r.shortest.value ?? 'none (no win can be reached)'}` : r.shortest.value === null ? 'shortest unknown (search stopped)' : `shortest ${r.shortest.value}?`);
     if (r.laws) {
       const failed = r.laws.filter((l) => !l.holds);
       const unsure = r.laws.filter((l) => l.holds && !l.proof).length;

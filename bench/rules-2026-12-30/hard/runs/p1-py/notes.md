@@ -1,0 +1,5 @@
+# Notes
+
+- Ring: reachable positions = exactly the subsets with every two lit lamps at ring distance >= 3 (each such set is built by lighting lamps one by one; no other set can arise). Counted with a 2-bit transfer DP around the ring (fix first two bits, close the wrap); checked against full BFS for n = 5..14. Satisfies a(n) = a(n-1) + a(n-3).
+- Hanoi: tower recursion: cost_k(a,b) = min over walks a->...->b of the largest disc along the allowed edges (1->2, 2->3, 3->1, 2->1), with the k-1 tower parked on the third peg before each step, cost = sum of cost_{k-1} transfers + number of steps. Matches BFS on the full state graph for n = 1..13. Sequence 2, 7, 20, 53, 138, ... follows a(n) = a(n-1) + 4a(n-2) + 5.
+- Board: reachable positions = independent sets of the 3 x n grid graph (same argument as the ring). Counted with a column transfer DP over the 5 valid column patterns; checked against BFS for n = 1..6. Follows a(n) = 2a(n-1) + 6a(n-2) - a(n-4) (5, 17, 63, 227, 827, ...), checked to n = 39.

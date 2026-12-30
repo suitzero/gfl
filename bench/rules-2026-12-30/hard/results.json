@@ -1,0 +1,42 @@
+[
+ {
+  "run": "g1-gfl",
+  "ring": "3/3",
+  "hanoi": "3/3",
+  "board": "3/3",
+  "files": 3,
+  "tokens": 315
+ },
+ {
+  "run": "g2-gfl",
+  "ring": "3/3",
+  "hanoi": "3/3",
+  "board": "3/3",
+  "files": 3,
+  "tokens": 315
+ },
+ {
+  "run": "n1-gfl",
+  "ring": "3/3",
+  "hanoi": "3/3",
+  "board": "3/3",
+  "files": 3,
+  "tokens": 321
+ },
+ {
+  "run": "p1-py",
+  "ring": "3/3",
+  "hanoi": "3/3",
+  "board": "3/3",
+  "files": 2,
+  "tokens": 1835
+ },
+ {
+  "run": "p2-py",
+  "ring": "3/3",
+  "hanoi": "3/3",
+  "board": "3/3",
+  "files": 1,
+  "tokens": 1196
+ }
+]

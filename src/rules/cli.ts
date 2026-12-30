@@ -8,6 +8,12 @@ import { checkGFL, checkPython, gradeGFL, scoreAnswers, traceCart, type SimResul
 import { applyMove, parseRuleGame, parseSequence, valueOf, type Provided } from './lang';
 import { parseRange, sweep, sweepTable, type SweepRow } from './sweep';
 import { guess, type Point } from './guess';
+import { parseFormula } from './formula';
+
+function* combos(ranges: [string, number[]][], at = 0, acc: Record<string, number> = {}): Generator<Record<string, number>> {
+  if (at === ranges.length) { yield { ...acc }; return; }
+  for (const v of ranges[at][1]) yield* combos(ranges, at + 1, { ...acc, [ranges[at][0]]: v });
+}
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
 import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
 import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, whyNot } from './depth';
@@ -66,6 +72,7 @@ export const RULES_USAGE = `Usage:
                                           (cases by remainder if needed) and a recurrence for one param, each fitted
                                           on the smaller sizes and checked on the largest; --at predicts other sizes.
                                           --from sweep.json reads a saved sweep (--out) instead of running one
+  gfl rules eval "<formula>" n=40,45,60 [m=3]   a formula's exact value at each size (Python style or GFL prefix)
   gfl rules tokens <game.gfl|game.py>     the rules' length in tokens, form by form (line by line for Python)
   gfl rules report <dir> [--out results.json]   grade every <game>-gfl and <game>-py folder in <dir>`;
 
@@ -363,11 +370,20 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
       if (k < 0) throw new Error(`--expect takes what=formula, as in reachable="m**7"; got '${e}'`);
       return [e.slice(0, k).trim(), e.slice(k + 1).trim().replace(/^"|"$/g, '')] as [string, string];
     });
-    const rows = sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: ask as never, expect, limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: SEARCH_LIMIT });
+    const rows = sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: ask as never, expect, limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: SEARCH_LIMIT }, (line) => process.stderr.write(`${line}\n`));
     log(sweepTable(rows));
     if (values.out) { mkdirSync(dirname(values.out), { recursive: true }); writeFileSync(values.out, JSON.stringify(rows, null, 1)); }
     const bad = rows.some((r) => r.error || r.cross.some((c) => !c.ok) || r.expect.some((e) => !e.ok) || r.laws?.some((l) => !l.holds));
     return bad ? 1 : 0;
+  }
+  if (sub === 'eval') {
+    // A formula's value at sizes, with no game and no search (asked for on days 9 and 11).
+    const [formula, ...rs] = positionals;
+    if (!formula || !rs.length) throw new Error('gfl rules eval "<formula>" n=40,45,60 [m=3]');
+    const f = parseFormula(formula);
+    const rows = [...combos(rs.map(parseRange))];
+    for (const p of rows) log(`${Object.entries(p).map(([k, v]) => `${k}=${v}`).join(' ')}  ${f(p)}`);
+    return 0;
   }
   if (sub === 'guess') {
     const [file, ...rs] = positionals;
@@ -375,7 +391,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     if (what !== 'reachable' && what !== 'shortest') throw new Error(`--what takes reachable or shortest, got '${what}'`);
     if (!values.from && (!file || !rs.length)) throw new Error('gfl rules guess <game.gfl> n=2..12 [m=2..6] [--what reachable|shortest] [--at n=40,m=7]');
     const rows: SweepRow[] = values.from ? JSON.parse(readFileSync(values.from, 'utf8'))
-      : sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: new Set([what]) as never, expect: [], limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: 0 });
+      : sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: new Set([what]) as never, expect: [], limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: 0 }, (line) => process.stderr.write(`${line}\n`));
     const points: Point[] = [];
     const skipped: string[] = [];
     for (const r of rows) {
@@ -395,7 +411,9 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     } else log('closed form: none of size 9 or less fits (in params, 1 to 4, + - * // ** factorial gcd, cases by remainder)');
     if (g.recurrence) {
       log(`recurrence: ${g.recurrence.text}, from ${g.recurrence.start.map((s) => `a(${s.n}) = ${s.value}`).join(', ')}`);
-      if (g.heldOut.recurrenceOk !== null) log(`  fitted on the smaller sizes, it predicts ${g.heldOut.recurrenceOk} of ${Math.max(2, Math.floor(points.length / 5))} held-out sizes`);
+      // Always say how far the recurrence was checked; day 11 runs re-derived one by hand when this line was missing.
+      if (g.heldOut.recurrenceOk !== null) log(`  fitted on the smaller sizes, it predicts ${g.heldOut.recurrenceOk} of ${g.heldOut.recurrenceHeld} held-out sizes`);
+      else log(`  NOT checked on held-out sizes: it needs every size to fit at all (an order-${g.recurrence.text.split('a(').length - 2} recurrence from ${points.length} sizes); give more sizes, or check it with sweep --expect on a size you did not use`);
       if (g.recurrence.formula) log(`  as one formula in whole numbers (a digit of its generating function in a large base): ${g.recurrence.formula}`);
     }
     // --at n=14,18,22 is a list of sizes; --at n=40,m=7 is one size; several --at are allowed.

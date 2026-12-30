@@ -1,0 +1,7 @@
+(game board
+  (param n 4)
+  (state p<r><k> 0 :for r 0 4 k 0 (+ n 1))      ; border of lamps that never move, always off
+  (move p<r><k> :for r 1 3 k 1 n
+     :if (or (= p<r><k> 1)
+             (= 0 (+ p<r-1><k> p<r+1><k> p<r><k-1> p<r><k+1>)))
+     p<r><k> (- 1 p<r><k>)))

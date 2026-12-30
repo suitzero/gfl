@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { applyMove, parseRuleGame } from './lang';
+import { explore } from './ask';
 import { closedForm, guess, recurrence, recurrenceFormula, type Point } from './guess';
 import { parseFormula } from './formula';
 
@@ -60,5 +62,26 @@ describe('formulas agents write (day 9 friction)', () => {
     const want = [...seq];
     while (want.length < 60) want.push(2n * want[want.length - 1] + 2n * want[want.length - 2] + 3n);
     want.forEach((v, k) => expect(parseFormula(f)({ n: k + 1 })).toBe(v));
+  });
+});
+
+describe('day 11 friction', () => {
+  it('writes a recurrence whose constant does not divide evenly as one whole-number formula', () => {
+    const seq = [2n, 7n];
+    while (seq.length < 12) seq.push(seq[seq.length - 1] + 4n * seq[seq.length - 2] + 5n);
+    const f = recurrenceFormula(recurrence(seq)!, seq, 1)!;
+    expect(f).toContain('// 4');
+    const want = [...seq];
+    while (want.length < 50) want.push(want[want.length - 1] + 4n * want[want.length - 2] + 5n);
+    want.forEach((v, k) => expect(parseFormula(f)({ n: k + 1 })).toBe(v));
+  });
+  it('a static :where drops a neighbour before its name is built, pow and fact exist, and big whole numbers are refused', () => {
+    const board = `(game b (param n 2) (state c<r><k> 0 :for r 1 3 k 1 n)
+      (move p<r><k> :for r 1 3 k 1 n :if (or (= c<r><k> 1) (= 0 (sum c<i><j> :each [i j] [(- r 1) k] [(+ r 1) k] [r (- k 1)] [r (+ k 1)] :where (and (>= i 1) (<= i 3) (>= j 1) (<= j n))))) c<r><k> (- 1 c<r><k>)))`;
+    expect(explore(parseRuleGame(board), undefined, 1000).states.length).toBe(17);
+    const g = parseRuleGame('(game x (state v 1) (move p v (pow 2 (fact 3))) (move d v (* v 1000)))');
+    expect(applyMove(g, g.start, 'p')).toEqual([64]);
+    let s = applyMove(g, g.start, 'p');
+    expect(() => { for (let k = 0; k < 6; k++) s = applyMove(g, s, 'd'); }).toThrow(/2\^53/);
   });
 });

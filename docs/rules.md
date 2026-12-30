@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools.
 
 ## The question
 
@@ -581,6 +581,43 @@ Not built, one run each or not language: a sweep over move shapes (which cells a
 ### Next
 
 Depth as what experience buys: score a game by how much a player improves from having solved other instances of it, other starts, or the same rules at smaller sizes through params (day 8). Noise gives no transfer, since a password at size n says nothing about size n + 1, and structure does, as the Tower of Hanoi at n - 1 is most of the plan at n. Averaging over starts also removes the trick of placing the goal where breadth-first looks last.
+
+## Day 11: a test meant to need the tools
+
+Days 8 and 9 both ended with every run right, so they could not show whether a tool helps. Day 11's sheet asks only for exact numbers at sizes no search reaches, in three games chosen so the counts follow a pattern but no famous one: lamps on a ring that must stay three apart (n = 30, 45, 60), a Tower of Hanoi whose discs move only 1 to 2, 2 to 3, 3 to 1 and 2 to 1 (shortest, n = 20, 30, 40), and lamps on a 3 by n board with no two lit side by side (n = 12, 20, 30), whose count follows an order-4 recurrence. Two GFL runs with `guess`, one without, two Python (`hard/runs/`, `hard/grade.py`).
+
+| run | right of 9 | tokens written | minutes |
+|---|---|---|---|
+| GFL with guess (g1) | 9 | 315 | 4.6 |
+| GFL with guess (g2) | 9 | 315 | 7.8 |
+| GFL without guess (n1) | 9 | 321 | 7.4 |
+| Python (p1) | 9 | 1,835 | 1.5 |
+| Python (p2) | 9 | 1,196 | 0.9 |
+
+- **Everyone was right a third time.** Each agent saw for itself that the lamp games reach exactly the sets with no two lamps too close (so the counts are independent sets, counted column by column or around the ring) and that the Hanoi count splits on where the largest disc goes. With that, the run without `guess` derived all three recurrences by hand, and both Python runs computed every number exactly in under two minutes. A game simple enough to describe on a sheet is simple enough for these agents to analyse.
+- **What `guess` changed was the route, not the result.** Both runs with it took the recurrences from `guess` and checked them at sizes it had not used; the run without it derived them, then checked the same way. All three GFL runs wrote a quarter to a sixth as much as Python (315 to 321 tokens against 1,196 to 1,835), and took three to nine times as long, most of it in searches: the board at n = 10 and 11 is 500,000 to 1.9 million positions, searched again on every `guess` or `sweep`.
+
+### Friction, and what changed
+
+| friction | runs | change |
+|---|---|---|
+| a `:where` in a reduction over neighbours did not stop names off the board (`p01`) from being built, so all three GFL runs padded the board with a frame of dead lamps | 3 | a `:where` that reads only loop variables drops the member before its name is built |
+| `guess` printed the board's recurrence without its held-out line, and two runs re-derived it by hand to be sure | 2 | the line is always there; when every size was needed to fit, it says the recurrence is not checked and how to check it |
+| no plain way to get a formula's value at a size: runs pasted `guess`'s formula into `sweep --expect --limit 1` | 2 | `gfl rules eval "<formula>" n=40,45,60` |
+| GFL values are floating point and silently lose digits past 2^53 (one run's counting game gave wrong digits) | 2 | a move that makes a whole number past 2^53 stops with an error that says so and points to formulas |
+| long sweeps with no output, and a typo in `--expect` found only after the search | 2 | a line per size on stderr; formulas are read before any search |
+| `guess` gave no whole-number formula for a(n) = a(n-1) + 4a(n-2) + 5, whose constant does not divide evenly | 1 | (part of `guess`'s own output) it scales by the divisor: `((B := 8**(n + 1))**(n) * (13*B + 20) // (B**2 - B - 4) % B - 5) // 4` |
+| `pow` and `fact` are in the guide but the rules language rejected them | 1 (a bug) | added |
+| "shortest none?" when a search stopped reads as "no solution" | 1 | "shortest unknown (search stopped)" |
+
+### What slowed this round
+
+- **Making correctness separate the runs failed for the third time**, and the reason is now clear: a game that fits on a task sheet has a structure these agents find. The measures that do separate the runs are length, time and how sure the answer is (searched, fitted and checked, or derived). The next rounds should report those and stop chasing a wrong answer.
+- **GFL time goes into searching the same sizes again.** `guess` reruns the whole sweep each time; `--from sweep.json` exists but no run found it. Caching sweep results by game and size would have cut the GFL runs' time by more than half.
+
+### Next
+
+Depth as what experience buys (day 10's next step), scored on the same kind of numbers: how much a player gains at size n from having solved size n - 1. And cache sweeps, so a second `guess` or `sweep` on the same game costs nothing.
 
 ## For a one-page portfolio
 

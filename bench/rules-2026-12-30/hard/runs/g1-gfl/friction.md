@@ -1,0 +1,7 @@
+- board: `:where` bounds inside a `(sum ... :each ...)` did not stop out-of-range names (p01) from being built, so I had to pad the board with a never-switched border of extra state (rows 0,4 and columns 0,n+1).
+- board: `rules guess` needs 2 held-out sizes plus 2x the order to fit; an order-4 recurrence needed n up to 10 (515k positions, --limit, ~43 s) — a way to fit on all sizes, or to feed it a transfer matrix, would have saved that.
+- board: n=0 is rejected ("needs at least one move"), so the natural a(0)=1 seed could not be used to get one more data point cheaply.
+- No `pow` operator in the rules language (the task list says pow exists; `(pow 2 60)` gave "Unknown operator"), so I could not test whether game arithmetic is exact past 2^53; I relied on guess/sweep formula output (which is exact) instead.
+- guess for board printed a recurrence but no "predicts k of k held-out sizes" line, so it was unclear whether it was checked; I re-derived it by hand.
+- Repeated myself: had to copy guess's long generating-function formula verbatim into `sweep --expect` to get values at sizes with no exact answer; a `--expect recurrence` or `guess --at` reusing the found recurrence directly in sweep would help.
+- hanoi: no way to state the tower recursion (T13 in terms of T13/T31 at n-1) in GFL itself, so its proof stays outside the tool.

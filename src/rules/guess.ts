@@ -256,15 +256,17 @@ function polyText(cs: V[], b = 'B'): string {
 export function recurrenceFormula(rec: Recurrence, seq: V[], n0: number, name = 'n'): string | null {
   if (rec.coeffs.some((q) => q[1] !== 1n) || rec.c[1] !== 1n) return null;
   const cs = rec.coeffs.map((q) => q[0]), r = cs.length;
-  let d = 0n;
+  // a(n) + c/(S-1) has no constant term; scale by q = S-1 so it stays whole: b = q*a + c (day 11: c/(S-1) = 5/4).
+  let q = 1n, d = 0n;
   if (rec.c[0] !== 0n) {
     const S = cs.reduce((a, b) => a + b, 0n);
-    if (S === 1n || rec.c[0] % (S - 1n) !== 0n) return null;
-    d = rec.c[0] / (S - 1n);
+    if (S === 1n) return null;
+    q = S - 1n; d = rec.c[0];
+    if (q < 0n) { q = -q; d = -d; }
   }
   const long = [...seq];
   while (long.length < 80) { const x = rec.next(long); if (x === null) return null; long.push(x); }
-  const b = long.map((x) => x + d);
+  const b = long.map((x) => q * x + d);
   if (b.some((x) => x < 0n)) return null;
   // P(x) = Q(x) * sum b_k x^k, cut below degree r.
   const p = Array.from({ length: r }, (_, i) => b[i] - cs.slice(0, i).reduce((s, c, j) => s + c * b[i - 1 - j], 0n));
@@ -276,8 +278,8 @@ export function recurrenceFormula(rec: Recurrence, seq: V[], n0: number, name = 
     for (let sft = 1; sft <= 4; sft++) {
       const B = `${base}**(${n0 === 0 ? name : `${name} - ${n0}`} + ${sft})`.replace('- 0 +', '+').replace(/\(n - (\d+) \+ (\d+)\)/, (_, a, c) => { const k = Number(c) - Number(a); return k === 0 ? '(n)' : k > 0 ? `(n + ${k})` : `(n - ${-k})`; });
       const pt = polyText(p), qt = polyText([1n, ...cs.map((c) => -c)]);
-      const shift = d === 0n ? '' : d > 0n ? ` - ${d}` : ` + ${-d}`;
-      const text = `(B := ${B})**(${t} + 1) * (${pt}) // (${qt}) % B${shift}`.replace(/\(n - (\d+) \+ 1\)/, (_, a) => (Number(a) === 1 ? '(n)' : `(n - ${Number(a) - 1})`));
+      const digit = `(B := ${B})**(${t} + 1) * (${pt}) // (${qt}) % B`;
+      const text = (d === 0n && q === 1n ? digit : q === 1n ? `${digit}${d > 0n ? ` - ${d}` : ` + ${-d}`}` : `(${digit}${d > 0n ? ` - ${d}` : ` + ${-d}`}) // ${q}`).replace(/\(n - (\d+) \+ 1\)/, (_, a) => (Number(a) === 1 ? '(n)' : `(n - ${Number(a) - 1})`));
       try {
         const f = parseFormula(text);
         if (long.every((x, k) => f({ [name]: n0 + k }) === x)) return text;
@@ -290,7 +292,7 @@ export function recurrenceFormula(rec: Recurrence, seq: V[], n0: number, name = 
 // ---- the report ----
 export interface Guess {
   closed: ClosedForm | null;
-  heldOut: { idx: number[]; closedOk: number | null; recurrenceOk: number | null };
+  heldOut: { idx: number[]; closedOk: number | null; recurrenceOk: number | null; recurrenceHeld: number };
   recurrence: { varying: string; text: string; start: { n: number; value: string }[]; formula: string | null } | null;
   predict: (params: Record<string, number>) => { closed?: string; recurrence?: string };
 }
@@ -317,7 +319,7 @@ export function guess(points: Point[], maxSize = 9): Guess {
   const closedOk = trial ? held.filter((i) => evalPython(trial.formula, points[i].params) === points[i].value).length : null;
   const closed = points.length ? closedFormOn(bySize, points, points.map((_, i) => i)) : null;
   // A recurrence along the one param that varies (others fixed): use the longest run of consecutive values.
-  let rec: Guess['recurrence'] = null, recurrenceOk: number | null = null, recFull: Recurrence | null = null, base: Point[] = [];
+  let rec: Guess['recurrence'] = null, recurrenceOk: number | null = null, recurrenceHeld = 0, recFull: Recurrence | null = null, base: Point[] = [];
   const varying = names.filter((n) => new Set(points.map((p) => p.params[n])).size > 1);
   if (varying.length === 1) {
     const v = varying[0];
@@ -325,6 +327,7 @@ export function guess(points: Point[], maxSize = 9): Guess {
     const consecutive = base.every((p, i) => i === 0 || p.params[v] === base[i - 1].params[v] + 1);
     if (consecutive) {
       const k = Math.max(2, Math.floor(base.length / 5));
+      recurrenceHeld = k;
       const fit = recurrence(base.slice(0, base.length - k).map((p) => p.value), v);
       if (fit) {
         const s = base.slice(0, base.length - k).map((p) => p.value);
@@ -349,5 +352,5 @@ export function guess(points: Point[], maxSize = 9): Guess {
     }
     return out;
   };
-  return { closed, heldOut: { idx: held, closedOk, recurrenceOk }, recurrence: rec, predict };
+  return { closed, heldOut: { idx: held, closedOk, recurrenceOk, recurrenceHeld }, recurrence: rec, predict };
 }

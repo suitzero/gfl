@@ -1,0 +1,6 @@
+(game ring
+  (param n 8)
+  (state p<k> 0 :for k 1 n)
+  (move p<k> :for k 1 n
+     :if (or (= p<k> 1) (= 0 (+ p<(k-3)%n+1> p<(k-2)%n+1> p<k%n+1> p<(k+1)%n+1>)))
+     p<k> (- 1 p<k>)))
