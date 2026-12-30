@@ -20,3 +20,13 @@ describe('StateIndex', () => {
     vals.forEach((v, i) => expect(set.indexOf([v])).toBe(i));
   });
 });
+
+describe('StateIndex over the columns that vary', () => {
+  it('compares only those columns, and grows correctly', () => {
+    const set = new StateIndex(5, 2, [1, 3]);
+    const rows: number[][] = [];
+    for (let a = 0; a < 30; a++) for (let b = 0; b < 3; b++) rows.push([7, a, 7, b, 7]);
+    rows.forEach((r, i) => expect(set.add(r)).toBe(i));
+    rows.forEach((r, i) => expect(set.indexOf(r)).toBe(i));
+  });
+});

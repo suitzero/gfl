@@ -809,6 +809,23 @@ export function successors(g: RuleGame, s: readonly number[], moves?: readonly s
   return moves.map((m) => applyMove(g, s, m, ctx));
 }
 
+const varyingCache = new WeakMap<RuleGame, number[]>();
+/**
+ * The state columns some move can set. Every other column keeps its start value in every reachable
+ * position, so searches need not store or compare it. All columns when a move sets a name it
+ * computes (d<t<a>>), since that could be any of them.
+ */
+export function varying(g: RuleGame): number[] {
+  let v = varyingCache.get(g);
+  if (v) return v;
+  const set = new Set<number>();
+  let all = false;
+  for (const m of g.moves) for (const [t] of m.assigns) { if (typeof t === 'number') set.add(t); else all = true; }
+  v = all ? g.names.map((_, i) => i) : [...set].sort((a, b) => a - b);
+  varyingCache.set(g, v);
+  return v;
+}
+
 export function applyMove(g: RuleGame, s: readonly number[], move: string, shared?: Ctx): number[] {
   let idx = moveIndex.get(g);
   if (!idx) { idx = new Map(g.moves.map((m) => [m.name, m])); moveIndex.set(g, idx); }

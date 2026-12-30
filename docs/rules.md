@@ -755,9 +755,11 @@ Day 11 left GFL's searches 2.7 to 3.9 times slower than the plain Python breadth
 
 | search | GFL before | GFL now | Python |
 |---|---|---|---|
-| one-way Hanoi, n = 11, shortest win (39,308 moves, 177,147 positions) | 1.55 s | 0.49 s | 0.46 s |
-| 3 by 9 board, positions (143,677) | 5.46 s | 2.12 s | 1.29 s |
+| one-way Hanoi, n = 11, shortest win (39,308 moves, 177,147 positions) | 1.55 s | 0.51 s | 0.48 s |
+| 3 by 9 board, positions (143,677) | 5.46 s | 1.72 s | 1.42 s |
 | ring of 24, positions (9,642) | 0.27 s | 0.17 s | 0.08 s |
+
+(medians of three quiet runs; GFL's times include starting Node and reading the rules, about 0.1 s, Python's are measured inside the script)
 | depth of the day-6 turnstile design (277,200 positions, round 7) | 5.91 s | 3.60 s | |
 | depth of the day-6 row design (226,800 positions, round 7) | 6.57 s | 3.99 s | |
 
@@ -773,6 +775,20 @@ What is left on the board game is the width of its positions (55 values, 22 of t
 ### Next
 
 The board's border: state that no move can change could be left out of positions entirely, which would help every search and the learner's features too. Otherwise back to the language: rules the learner writes itself.
+
+## Day 17: the frame every agent drew
+
+All three GFL agents on day 11's hard sheet wrote the 3 by n board the same way: a frame of lamps around it that no move touches, because a neighbour off the board must read as off (one wrote why in a comment). At n = 9 that is 55 values per position, 22 of them always 0.
+
+A search from one start never changes a state that no move sets, so positions are now stored and compared on the other columns only (`varying` in `lang.ts`, used by every search and the depth graph); games where a move sets a computed name keep all columns. The 3 by 9 board went from 1.72 s to 1.49 s, against 1.42 s in Python (medians of three quiet runs), with the same count.
+
+### Process lesson
+
+Day 16's first table said 2.12 s for the board: that run shared the machine with a depth measurement started in the background. Timings are now taken one at a time, three runs each, and the table above has the quiet medians.
+
+### Next
+
+Back to the language: rules the learner writes itself, to see how far learnt depth rises when the learner may build its own lets.
 
 ## For a one-page portfolio
 

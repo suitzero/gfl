@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseRuleGame, successors, valueOf, type Provided } from './lang';
+import { parseRuleGame, successors, valueOf, varying, type Provided } from './lang';
 import { StateIndex } from './states';
 import { mulberry } from './judge';
 import { gflRuleText } from './report';
@@ -169,7 +169,7 @@ export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided
   if (!g.lets.includes('won')) return none(tokens, bigNumbers, 'the game needs a (won ...)');
   const moves = g.moves.map((m) => m.name);
   const M = moves.length;
-  const index = new StateIndex(g.start.length);
+  const index = new StateIndex(g.start.length, 1024, varying(g));
   index.add(g.start);
   const states = [g.start];
   // Edges in a growing typed array: a plain array of 100 million numbers fails with "Invalid array length" (day 10, 360 moves).

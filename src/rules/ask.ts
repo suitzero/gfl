@@ -5,7 +5,7 @@
  * reached, a winning first move; and the game's own (law ...) forms, each
  * checked from every reachable position.
  */
-import { applyMove, evaluateIn, successors, valueOf, type RuleGame } from './lang';
+import { applyMove, evaluateIn, successors, valueOf, varying, type RuleGame } from './lang';
 import { StateIndex } from './states';
 import { readForms } from '../gfl/reader';
 import { analyze, labelAnswers, positionOf, shiftAnswers, wonPosition, type Structure } from './structure';
@@ -16,7 +16,7 @@ export interface Explored { states: number[][]; truncated: boolean }
 
 /** Every position reachable from `from` with the given moves, breadth first, up to `limit` positions. */
 export function explore(g: RuleGame, moves = g.moves.map((m) => m.name), limit = 2_000_000, from = g.start): Explored {
-  const seen = new StateIndex(from.length);
+  const seen = new StateIndex(from.length, 1024, varying(g));
   seen.add(from);
   const states = [from];
   const some = moves.length === g.moves.length && moves.every((m, i) => m === g.moves[i].name) ? undefined : moves;
@@ -36,7 +36,7 @@ export const runSeq = (g: RuleGame, s: number[], seq: readonly string[]) => seq.
 /** Fewest moves to a position where `goal` holds, and one such sequence; null if none is reachable. */
 export function shortest(g: RuleGame, goal: (s: number[]) => boolean, limit = 2_000_000): { length: number; moves: string[] } | null {
   // Queue position i is state index i: parent[i] and by[i] lead back to the start.
-  const seen = new StateIndex(g.start.length);
+  const seen = new StateIndex(g.start.length, 1024, varying(g));
   seen.add(g.start);
   const queue = [g.start];
   const parent: number[] = [-1];
@@ -109,7 +109,7 @@ export function winningMoves(g: RuleGame, limit = 2_000_000): string[] | null {
   const ex = explore(g, undefined, limit);
   if (ex.truncated) return null;
   const over = isWon(g);
-  const index = new StateIndex(g.start.length, ex.states.length);
+  const index = new StateIndex(g.start.length, ex.states.length, varying(g));
   for (const s of ex.states) index.add(s);
   const n = ex.states.length;
   const succ: number[][] = ex.states.map((s, i) => (over(s) ? [] : [...new Set(successors(g, s).map((t) => index.indexOf(t)))].filter((j) => j !== i)));
