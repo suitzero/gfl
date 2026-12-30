@@ -14,6 +14,7 @@ import { evaluateIn, parseRuleGame, successors, valueOf, varying, type Provided,
 import { printForm } from '../game/cart';
 import type { SExpr } from '../gfl/reader';
 import { StateIndex } from './states';
+import { pulse } from './beat';
 import { mulberry } from './judge';
 import { gflRuleText } from './report';
 import { lengthOf, stripPython } from './measure';
@@ -229,6 +230,7 @@ function exploreGFL(source: string, limit: number, provided: Provided, progress?
   const won: number[] = [];
   let tooBig = false;
   for (let i = 0; i < states.length && !tooBig; i++) {
+    if ((i & 1023) === 0) pulse();
     if (progress && i && i % 50_000 === 0) progress(`searched ${i} positions, ${states.length} found`);
     const w = valueOf(g, states[i], 'won') !== 0;
     won.push(w ? 1 : 0);

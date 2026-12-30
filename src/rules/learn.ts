@@ -21,6 +21,7 @@
  */
 import { bisimulation, type CheapGraph } from './cheap';
 import { mulberry } from './judge';
+import { pulse } from './beat';
 
 const SAMPLE = 20000;
 /** How many levels of a learnt rule to print (day 22: four design runs asked to read the whole rule). */
@@ -145,6 +146,7 @@ function columns(X: number[][]): Columns {
   // learnability adds and removes columns of X in place between rounds: extend, or start over
   if (!c || c.rank.length > F) { c = { rank: [], vals: [], skip: [], seen: new Map() }; columnCache.set(X, c); }
   for (let f = c.rank.length; f < F; f++) {
+    pulse();
     const col = new Float64Array(n);
     for (let i = 0; i < n; i++) col[i] = X[i][f];
     const sorted = Float64Array.from(col).sort();
@@ -171,6 +173,7 @@ function columns(X: number[][]): Columns {
 }
 
 function grow(X: number[][], best: number[][], idx: number[], M: number, depth: number, ptr: readonly number[] = []): Node {
+  pulse();
   // X holds feature values, one row per position.
   // Leaf choice: the move that is best for the most positions here, or a pointer leaf if one does better.
   const votes = new Array(M).fill(0);
@@ -346,7 +349,7 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
     const pointable = rules.filter((f) => raw.slice(0, 200).every((x) => { const v = f.at(x); return Number.isInteger(v) && v >= -M && v <= 2 * M; }));
     for (const f of rules) { if (pointable.includes(f) && ptr.length < 48) ptr.push(feats.length); feats.push(f); }
   }
-  const X = raw.map((x) => feats.map((f) => f.at(x)));
+  const X = raw.map((x, i) => { if ((i & 255) === 0) pulse(); return feats.map((f) => f.at(x)); });
   // Day 26: the skill learner numbers moves in the order of their names (r1 r2 ... r10), not the
   // order they were declared in, so scrambling the declaration does not hide "press button x".
   const order = features === 'skill' ? naturalOrder(g.moves) : g.moves.map((_, m) => m);
@@ -368,7 +371,7 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
       if (!extra.length) break;
       const width = feats.length;
       feats.push(...extra);
-      raw.forEach((x, i) => { for (const f of extra) X[i].push(f.at(x)); });
+      raw.forEach((x, i) => { if ((i & 255) === 0) pulse(); for (const f of extra) X[i].push(f.at(x)); });
       const next = inner();
       if (next <= score) {
         feats.length = width;

@@ -5,11 +5,13 @@
  * big game took minutes on its own. Each game is split into grains: `i.1` explores game i and
  * measures it with the first split of the skill ladder, and `i.k` for k = 2..seeds explores it again
  * and runs only split k. Grains read nothing, so StreetVM's graph option runs them on whichever worker
- * is free, redoes the grains of a worker that dies, and hedges stragglers on idle workers.
+ * is free, redoes the grains of a worker that dies, and hedges stragglers on idle workers. Grains
+ * call StreetVM's `beat` while they run (day 28), so a worker silent for five seconds is dead.
  */
-import { Supervisor, localPort, serveWorker, type GrainKernel, type WorkerPort } from '@suitzero/anytime-vm';
+import { Supervisor, localPort, serveWorker, type GrainKernel, type SupervisorStats, type WorkerPort } from '@suitzero/anytime-vm';
 import { depthGFL, depthSettings, skillBitsGFL, type Depth } from './depth';
 import { learnSettings } from './learn';
+import { heart } from './beat';
 
 export interface BatchSpec {
   games: { name: string; source: string }[];
@@ -24,7 +26,8 @@ export const depthKernel: GrainKernel<BatchSpec, string> = {
     depthSettings.learn = spec.learn;
     depthSettings.seeds = 1;
     learnSettings.ruleDepth = spec.ruleDepth;
-    return (path) => {
+    return (path, _input, beat) => {
+      heart.beat = beat;
       const [i, k] = path.split('.').map(Number);
       const { source } = spec.games[i];
       try {
@@ -48,7 +51,7 @@ export const localDepthPort = (): DepthPort => localPort(depthKernel);
 export interface BatchResult { name: string; depth?: Depth; failed?: string }
 
 /** Measures every game, `workers` at a time. Results come back in the order of `games`. */
-export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: number) => DepthPort): Promise<BatchResult[]> {
+export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: number) => DepthPort, deadAfterMs = 5000): Promise<{ rows: BatchResult[]; stats: SupervisorStats }> {
   const seeds = spec.learn ? Math.max(1, spec.seeds) : 1;
   // the first split of every game first, so the long whole measurements start early
   const paths: string[] = [];
@@ -56,13 +59,13 @@ export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: n
   const sup = new Supervisor<BatchSpec, string>({
     spec, workers, spawn,
     graph: { paths, reads: () => [] },
-    // a grain blocks its worker's thread, so heartbeats stop while it runs: only silence for ten minutes means dead
-    deadAfterMs: 600_000, startupMs: 60_000, heartbeatMs: 1000, tickMs: 20,
+    // grains run for many seconds but beat while they run (exploring, and at every tree node)
+    deadAfterMs, startupMs: 60_000, heartbeatMs: Math.max(50, deadAfterMs / 8), tickMs: 20,
   });
   const stats = await sup.run();
   if (!stats.ok) throw new Error('every depth worker died');
   const got = sup.accepted();
-  return spec.games.map(({ name }, i) => {
+  const rows = spec.games.map(({ name }, i): BatchResult => {
     const first = JSON.parse(got.get(`${i}.1`)!) as Depth & { failed?: string };
     if (first.failed) return { name, failed: first.failed };
     if (seeds > 1 && first.skill) {
@@ -71,4 +74,5 @@ export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: n
     }
     return { name, depth: first };
   });
+  return { rows, stats };
 }

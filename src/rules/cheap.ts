@@ -22,6 +22,7 @@
  * a player that has none.
  */
 import { mulberry } from './judge';
+import { pulse } from './beat';
 
 export interface CheapGraph {
   moves: string[]; edges: Int32Array; won: Uint8Array; count: number; vecs?: (number[] | null)[];
@@ -81,7 +82,9 @@ function bisimulate(g: CheapGraph): Int32Array {
   const inWork: boolean[] = [];
   for (let b = 0; b < start.length; b++) { work.push(b); inWork[b] = true; }
   const touched: number[] = [];
+  let steps = 0;
   while (work.length) {
+    if ((++steps & 4095) === 0) pulse();
     const a = work.pop()!;
     inWork[a] = false;
     const members = Array.from(elems.subarray(start[a], end[a]));
@@ -212,7 +215,7 @@ export function cheapPlayers(g: CheapGraph, shortest: number, goal = -1): Cheap 
   const q = quotient(g);
   const bfs = bfsEffort(q);
   let sum = 0;
-  for (let k = 0; k < DFS_ORDERS; k++) sum += dfsEffort(q, k + 1);
+  for (let k = 0; k < DFS_ORDERS; k++) { pulse(); sum += dfsEffort(q, k + 1); }
   const dfs = sum / DFS_ORDERS;
   const greedy = goal >= 0 ? greedyEffort(g, goal) : null;
   const least = Math.min(bfs, dfs, greedy ?? Infinity);
