@@ -26,7 +26,7 @@ print('\n'.join(l for l in lines if l.strip()))
 
 /** Python source without comments, docstrings and blank lines. */
 export function stripPython(source: string): string {
-  const r = spawnSync('python3', ['-I', '-c', STRIP], { input: source, encoding: 'utf8' });
+  const r = spawnSync('python3', ['-I', '-B', '-c', STRIP], { input: source, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(r.stderr);
   return r.stdout.trimEnd();
 }

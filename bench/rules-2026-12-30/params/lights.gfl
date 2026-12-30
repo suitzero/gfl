@@ -1,0 +1,8 @@
+(game lights
+  (param n 9 c 2)                                   ; n by n lamps with c colors: lights9 is c 2, lights3 is n 6 c 3
+  (state x<r><k> (= [r k] [1 1]) :for r 1 n k 1 n :mod c)
+  (move t<r><k> :for r 1 n k 1 n
+     (for i 1 n j 1 n :where (<= (+ (abs (- i r)) (abs (- j k))) 1) x<i><j> (+ x<i><j> 1)))
+  (won (= (sum x<r><k> :for r 1 n k 1 n) 0))
+  (law repeat (t11^c) ())
+  (law commute (t11 t22) (t22 t11)))

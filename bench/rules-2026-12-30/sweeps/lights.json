@@ -1,0 +1,367 @@
+[
+ {
+  "params": {
+   "n": 2,
+   "c": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "16",
+    "got": "16",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "3",
+    "got": "3",
+    "ok": true
+   },
+   {
+    "what": "law repeat",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [],
+  "reachable": {
+   "value": "16",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "shortest": {
+   "value": 3,
+   "proof": true,
+   "how": "moves commute, so it is the smallest count over every way the moves can add up to the target"
+  },
+  "laws": [
+   {
+    "name": "repeat",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 2,
+   "c": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "27",
+    "got": "27",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "none",
+    "got": "none",
+    "ok": true
+   },
+   {
+    "what": "law repeat",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [],
+  "reachable": {
+   "value": "27",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "shortest": {
+   "value": null,
+   "proof": true,
+   "how": "the won position cannot be reached"
+  },
+  "laws": [
+   {
+    "name": "repeat",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 3,
+   "c": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "512",
+    "got": "512",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "5",
+    "got": "5",
+    "ok": true
+   },
+   {
+    "what": "law repeat",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [],
+  "reachable": {
+   "value": "512",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "shortest": {
+   "value": 5,
+   "proof": true,
+   "how": "moves commute, so it is the smallest count over every way the moves can add up to the target"
+  },
+  "laws": [
+   {
+    "name": "repeat",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 3,
+   "c": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "19683",
+    "got": "19683",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "9",
+    "got": "9",
+    "ok": true
+   },
+   {
+    "what": "law repeat",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [],
+  "reachable": {
+   "value": "19683",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "shortest": {
+   "value": 9,
+   "proof": true,
+   "how": "moves commute, so it is the smallest count over every way the moves can add up to the target"
+  },
+  "laws": [
+   {
+    "name": "repeat",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 4,
+   "c": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "4096",
+    "got": "4096",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "none",
+    "got": "none",
+    "ok": true
+   },
+   {
+    "what": "law repeat",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [],
+  "reachable": {
+   "value": "4096",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "shortest": {
+   "value": null,
+   "proof": true,
+   "how": "the won position cannot be reached"
+  },
+  "laws": [
+   {
+    "name": "repeat",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 4,
+   "c": 3
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "4782969",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "shortest": {
+   "value": null,
+   "proof": true,
+   "how": "the won position cannot be reached"
+  },
+  "laws": [
+   {
+    "name": "repeat",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 5,
+   "c": 2
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "8388608",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "shortest": {
+   "value": null,
+   "proof": true,
+   "how": "the won position cannot be reached"
+  },
+  "laws": [
+   {
+    "name": "repeat",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 5,
+   "c": 3
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "31381059609",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "shortest": {
+   "value": null,
+   "proof": true,
+   "how": "the won position cannot be reached"
+  },
+  "laws": [
+   {
+    "name": "repeat",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ }
+]

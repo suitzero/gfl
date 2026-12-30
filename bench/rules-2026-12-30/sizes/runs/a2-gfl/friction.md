@@ -1,0 +1,5 @@
+- sweep's --expect takes a GFL expression while answers.json wants Python, so I wrote the ring formula twice in two syntaxes (nested (if (= (mod n 2) 0) ...) vs "... if n % 2 == 0 else ...").
+- sweep only checks the formula against search at sizes I list; there is no way to ask the tool for a closed form or for a proof over all n, m (the formula's parity split came from my own algebra, not the tool).
+- sweep searched every size even though the ring moves only add fixed amounts mod m; it did not say whether reachable was proved for all sizes or just counted per size.
+- The Hanoi guard needs top<a> < top<b> with an :else 5 sentinel for an empty peg; a built-in "top of stack"/"empty" notion would have avoided the magic number.
+- No way to print the losing side-by-side positions for a failed law as full states; laws shows only the first differing name (p2=3 vs p2=1), so I hand-checked the rest.

@@ -71,8 +71,13 @@ function scan(input: string): { tokens: Token[]; end: Position } {
       tokens.push({ type: 'STRING', value: str, ...start });
     } else {
       let val = '';
-      while (i < input.length && !/[\s()[\]";]/.test(input[i])) {
-        val += input[i];
+      // Inside a name template like p<(k-2)%n+1>, parentheses belong to the name.
+      let depth = 0;
+      while (i < input.length && !/[\s[\]";]/.test(input[i]) && (depth > 0 || !/[()]/.test(input[i]))) {
+        const c = input[i];
+        if (c === '<' && val.length && !val.startsWith('<')) depth++;
+        else if (c === '>' && depth > 0) depth--;
+        val += c;
         advance();
       }
       if (val.startsWith(':')) {

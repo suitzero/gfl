@@ -1,0 +1,368 @@
+[
+ {
+  "params": {
+   "n": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "6",
+    "got": "6",
+    "ok": true
+   },
+   {
+    "what": "law ss",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rq",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rn",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "6",
+    "got": "6",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "6",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 6 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "ss",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rq",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rn",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 4
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "24",
+    "got": "24",
+    "ok": true
+   },
+   {
+    "what": "law ss",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rq",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rn",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "24",
+    "got": "24",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "24",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 24 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "ss",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rq",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rn",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 5
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "120",
+    "got": "120",
+    "ok": true
+   },
+   {
+    "what": "law ss",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rq",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rn",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "120",
+    "got": "120",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "120",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 120 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "ss",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rq",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rn",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 6
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "720",
+    "got": "720",
+    "ok": true
+   },
+   {
+    "what": "law ss",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rq",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rn",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "720",
+    "got": "720",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "720",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 720 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "ss",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rq",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rn",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 7
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "5040",
+    "got": "5040",
+    "ok": true
+   },
+   {
+    "what": "law ss",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rq",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rn",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "5040",
+    "got": "5040",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "5040",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 5040 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "ss",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rq",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rn",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 8
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "40320",
+    "got": "40320",
+    "ok": true
+   },
+   {
+    "what": "law ss",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rq",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law rn",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "40320",
+    "got": "40320",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "40320",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 40320 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "ss",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rq",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "rn",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ }
+]

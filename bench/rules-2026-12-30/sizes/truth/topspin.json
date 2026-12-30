@@ -1,0 +1,165 @@
+[
+ {
+  "params": {
+   "n": 10,
+   "w": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "28800",
+    "got": "28800",
+    "ok": true
+   }
+  ],
+  "expect": [],
+  "reachable": {
+   "value": "28800",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 28800 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 10,
+   "w": 4
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "3628800",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 3628800 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 11,
+   "w": 3
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "39916800",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 39916800 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 11,
+   "w": 4
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "19958400",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 19958400 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 12,
+   "w": 3
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "1036800",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 1036800 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 12,
+   "w": 4
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "479001600",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 479001600 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 13,
+   "w": 3
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "6227020800",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 6227020800 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 13,
+   "w": 4
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "3113510400",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 3113510400 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 20,
+   "w": 3
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "26336378880000",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 26336378880000 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 20,
+   "w": 4
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "2432902008176640000",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 2432902008176640000 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 25,
+   "w": 3
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "15511210043330985984000000",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 15511210043330985984000000 rearrangements of the other values"
+  }
+ },
+ {
+  "params": {
+   "n": 25,
+   "w": 4
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "7755605021665492992000000",
+   "proof": true,
+   "how": "1 pattern(s) of the special values times 7755605021665492992000000 rearrangements of the other values"
+  }
+ }
+]

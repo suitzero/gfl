@@ -102,6 +102,7 @@ Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.
 - % works in any built name, loop variables included: (for k 1 20 p<k> p<k%20+1>) rotates a ring.
 - Inner loops take :each too, with expressions over outer loop variables: (for :each [i j] [r k] [(+ r 1) k] [(- r 1) k] [r (+ k 1)] [r (- k 1)] :where (and (>= i 1) (<= i 9) (>= j 1) (<= j 9)) c<i><j> (- 1 c<i><j>)) flips a cell and its neighbours.
 - Move sequences may repeat: r^12 repeats a move, (s r)^11 a group, in laws and on the command line.
+- (param n 8 m 12) names constants the rules need; use them anywhere a number goes (values, :mod, :for bounds, inside <...>, r^m). Every command takes --set n=5,m=3 to read the game at another size; (param n) with no default must be given with --set.
 - (law name (moves...) (moves...)) claims that the two sequences end in the same position from every position reachable from the start; () is the empty sequence.
 
 Your game must have a move with each of the move names above, and a state or let named for each observed value (${g.observe.join(' ')}) and won.
@@ -116,8 +117,10 @@ Commands:
   node ${cli} rules ask game.gfl reach "x=1 y=2" [--moves a,b]
   node ${cli} rules ask game.gfl reach "(all (= c<r><k> (if (= [r k] [1 1]) 1 0)) :for r 1 9 k 1 9)"   (a position as an expression)
   node ${cli} rules structure game.gfl                  what the tool sees in your moves
+  node ${cli} rules sweep game.gfl n=2..8 m=2,3 [--ask reachable,shortest,laws] [--expect reachable="m**(n-1)"]
+                                                        the same rules at every size: answers, laws, exact answers checked against search, your formula checked exactly (Python style, factorial(x) allowed, or GFL prefix)
   node ${cli} rules ask game.gfl shortest --guide h      guided search, if (let h ...) never overestimates the moves left
-Every answer says how it was found. When the moves only rearrange values (copying them and comparing them for equality or with constants) or only add fixed amounts modulo fixed numbers, same, laws, reachable and reach are proved for any size, and so is shortest for added amounts; otherwise searches stop after 300000 positions and say so (--limit N changes that).
+Every answer says how it was found. When the moves only rearrange values (copying them and comparing them for equality or with constants) or only add fixed amounts modulo fixed numbers, same, laws, reachable and reach are proved for any size, and so is shortest for added amounts; otherwise searches stop after 300000 positions and say so (--limit N changes that). A false "same" or law names the fewest moves from the start to a position where the two sides end apart.
 
 Work the way a GFL user would: use GFL and the gfl command only. Do not write or run Python, JavaScript or any other language.`;
 }

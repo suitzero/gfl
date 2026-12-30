@@ -1,0 +1,6 @@
+- Ring: sweep only checks the formula on sizes it can search; for "much larger" sizes I had to rely on my own algebra (det of I+P, parity of n and m) — no way to ask the tool for a closed form or a proof that the count is m^(n-1)/m^n/(m^n/2) for all n.
+- Ring: the tool says it proves reachable "for any size" for fixed-amount mod moves, but sweep still prints per-size numbers only; a symbolic answer (group order as a formula in params) would have removed the guesswork.
+- --expect formula must be written in GFL prefix syntax while answers.json wants a Python expression, so I wrote the same formula twice in two syntaxes.
+- Hanoi: needed a let family top<k> with a min-reduction plus :else 5 sentinel to encode "top disc of peg / empty peg"; a built-in stack/peg type would be more direct.
+- Hanoi: moving "the top disc" meant writing p<top<a>> (nested computed name); it worked, but it was unclear from the doc whether nested <...> is allowed until I tried it.
+- laws output reports each counterexample but answers.json needs a separate length field I had to count by hand from the "(2 moves from the start)" text; a machine-readable output (JSON) would help.

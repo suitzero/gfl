@@ -1,0 +1,10 @@
+(game topspin
+  (param n 20 w 4)                                  ; n discs, a turnstile of w
+  (state p<k> k :for k 1 n)
+  (move r (for k 1 (- n 1) p<k> p<k+1>) p<n> p1)
+  (move l (for k 2 n p<k> p<k-1>) p1 p<n>)
+  (move t (for i 1 w p<i> p<w+1-i>))
+  (won (all (= p<k> (- (+ n 1) k)) :for k 1 n))
+  (law tt (t t) ())
+  (law rl (r l) ())
+  (law rn (r^n) ()))

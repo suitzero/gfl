@@ -1,0 +1,5 @@
+- TopSpin: BFS over tuples is the only way to get counts; n=11 (w=4 ~20M states) is too slow/large in plain Python, so the formula rests on n=6..10 plus a parity argument.
+- No built-in group/permutation-closure tool (e.g. Schreier-Sims) in the standard library; had to fall back to brute-force BFS instead of computing the group order directly for large n.
+- Had to hand-write the 8-puzzle move rules and edge checks, and a separate parent-pointer walk to recover shortest paths; BFS + path reconstruction is boilerplate I wrote twice (once per game).
+- Checking a law "from every reachable position" meant re-running both sequences on all 181440 states by hand; no generic "find shortest counterexample to sequence equality" helper.
+- Fitting the closed formula (spotting 2*(n/2)!^2 from 72, 1152, 28800) was done by eye from factorial ratios; no tooling to guess formulas from data.

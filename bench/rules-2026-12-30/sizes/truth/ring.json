@@ -1,0 +1,392 @@
+[
+ {
+  "params": {
+   "n": 9,
+   "m": 7
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "40353607",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 9,
+   "m": 8
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "67108864",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 9,
+   "m": 9
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "387420489",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 9,
+   "m": 10
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "500000000",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 9,
+   "m": 13
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "10604499373",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 10,
+   "m": 7
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "40353607",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 10,
+   "m": 8
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "134217728",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 10,
+   "m": 9
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "387420489",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 10,
+   "m": 10
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "1000000000",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 10,
+   "m": 13
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "10604499373",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 11,
+   "m": 7
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "1977326743",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 11,
+   "m": 8
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "4294967296",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 11,
+   "m": 9
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "31381059609",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 11,
+   "m": 10
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "50000000000",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 11,
+   "m": 13
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "1792160394037",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 12,
+   "m": 7
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "1977326743",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 12,
+   "m": 8
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "8589934592",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 12,
+   "m": 9
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "31381059609",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 12,
+   "m": 10
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "100000000000",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 12,
+   "m": 13
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "1792160394037",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 20,
+   "m": 7
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "11398895185373143",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 20,
+   "m": 8
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "144115188075855872",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 20,
+   "m": 9
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "1350851717672992089",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 20,
+   "m": 10
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "10000000000000000000",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 20,
+   "m": 13
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "1461920290375446110677",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 31,
+   "m": 7
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "157775382034845806615042743",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 31,
+   "m": 8
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "4951760157141521099596496896",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 31,
+   "m": 9
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "381520424476945831628649898809",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 31,
+   "m": 10
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "5000000000000000000000000000000",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ },
+ {
+  "params": {
+   "n": 31,
+   "m": 13
+  },
+  "cross": [],
+  "expect": [],
+  "reachable": {
+   "value": "34059943367449284484947168626829637",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  }
+ }
+]

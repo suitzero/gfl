@@ -1,0 +1,1787 @@
+[
+ {
+  "params": {
+   "n": 2,
+   "m": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "2",
+    "got": "2",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "2",
+    "got": "2",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "2",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 2,
+   "m": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "3",
+    "got": "3",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "3",
+    "got": "3",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "3",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 2,
+   "m": 4
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "4",
+    "got": "4",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "4",
+    "got": "4",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "4",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 2,
+   "m": 5
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "5",
+    "got": "5",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "5",
+    "got": "5",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "5",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 2,
+   "m": 6
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "6",
+    "got": "6",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "6",
+    "got": "6",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "6",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 3,
+   "m": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "4",
+    "got": "4",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "4",
+    "got": "4",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "4",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 3,
+   "m": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "27",
+    "got": "27",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "9",
+    "got": "27",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "27",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 3,
+   "m": 4
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "32",
+    "got": "32",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "16",
+    "got": "32",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "32",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 3,
+   "m": 5
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "125",
+    "got": "125",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "25",
+    "got": "125",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "125",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 3,
+   "m": 6
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "108",
+    "got": "108",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "36",
+    "got": "108",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "108",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 4,
+   "m": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "8",
+    "got": "8",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "8",
+    "got": "8",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "8",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 4,
+   "m": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "27",
+    "got": "27",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "27",
+    "got": "27",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "27",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 4,
+   "m": 4
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "64",
+    "got": "64",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "64",
+    "got": "64",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "64",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 4,
+   "m": 5
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "125",
+    "got": "125",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "125",
+    "got": "125",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "125",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 4,
+   "m": 6
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "216",
+    "got": "216",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "216",
+    "got": "216",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "216",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 5,
+   "m": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "16",
+    "got": "16",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "16",
+    "got": "16",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "16",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 5,
+   "m": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "243",
+    "got": "243",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "81",
+    "got": "243",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "243",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 5,
+   "m": 4
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "512",
+    "got": "512",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "256",
+    "got": "512",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "512",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 5,
+   "m": 5
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "3125",
+    "got": "3125",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "625",
+    "got": "3125",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "3125",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 5,
+   "m": 6
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "3888",
+    "got": "3888",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "1296",
+    "got": "3888",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "3888",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 6,
+   "m": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "32",
+    "got": "32",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "32",
+    "got": "32",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "32",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 6,
+   "m": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "243",
+    "got": "243",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "243",
+    "got": "243",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "243",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 6,
+   "m": 4
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "1024",
+    "got": "1024",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "1024",
+    "got": "1024",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "1024",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 6,
+   "m": 5
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "3125",
+    "got": "3125",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "3125",
+    "got": "3125",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "3125",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 6,
+   "m": 6
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "7776",
+    "got": "7776",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "7776",
+    "got": "7776",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "7776",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 7,
+   "m": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "64",
+    "got": "64",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "64",
+    "got": "64",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "64",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 7,
+   "m": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "2187",
+    "got": "2187",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "729",
+    "got": "2187",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "2187",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 7,
+   "m": 4
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "8192",
+    "got": "8192",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "4096",
+    "got": "8192",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "8192",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 7,
+   "m": 5
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "78125",
+    "got": "78125",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "15625",
+    "got": "78125",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "78125",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 7,
+   "m": 6
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "139968",
+    "got": "139968",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "46656",
+    "got": "139968",
+    "ok": false
+   }
+  ],
+  "reachable": {
+   "value": "139968",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 8,
+   "m": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "128",
+    "got": "128",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "128",
+    "got": "128",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "128",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 8,
+   "m": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "2187",
+    "got": "2187",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "2187",
+    "got": "2187",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "2187",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 8,
+   "m": 4
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "16384",
+    "got": "16384",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "16384",
+    "got": "16384",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "16384",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 8,
+   "m": 5
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "78125",
+    "got": "78125",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "78125",
+    "got": "78125",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "78125",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 8,
+   "m": 6
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "279936",
+    "got": "279936",
+    "ok": true
+   },
+   {
+    "what": "law commute",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law order",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "279936",
+    "got": "279936",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "279936",
+   "proof": true,
+   "how": "the size of the group of amounts the moves can add (Hermite normal form)"
+  },
+  "laws": [
+   {
+    "name": "commute",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "order",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ }
+]

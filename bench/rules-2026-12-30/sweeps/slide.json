@@ -1,0 +1,162 @@
+[
+ {
+  "params": {
+   "w": 2,
+   "h": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "12",
+    "got": "12",
+    "ok": true
+   },
+   {
+    "what": "law back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "12",
+    "got": "12",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "12",
+   "proof": true,
+   "how": "4 pattern(s) of the special values times 3 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "w": 2,
+   "h": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "360",
+    "got": "360",
+    "ok": true
+   },
+   {
+    "what": "law back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "360",
+    "got": "360",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "360",
+   "proof": true,
+   "how": "6 pattern(s) of the special values times 60 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "w": 3,
+   "h": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "360",
+    "got": "360",
+    "ok": true
+   },
+   {
+    "what": "law back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "360",
+    "got": "360",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "360",
+   "proof": true,
+   "how": "6 pattern(s) of the special values times 60 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "w": 3,
+   "h": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "181440",
+    "got": "181440",
+    "ok": true
+   },
+   {
+    "what": "law back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "181440",
+    "got": "181440",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "181440",
+   "proof": true,
+   "how": "9 pattern(s) of the special values times 20160 rearrangements of the other values"
+  },
+  "laws": [
+   {
+    "name": "back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ }
+]
