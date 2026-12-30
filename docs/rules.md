@@ -790,6 +790,38 @@ Day 16's first table said 2.12 s for the board: that run shared the machine with
 
 Back to the language: rules the learner writes itself, to see how far learnt depth rises when the learner may build its own lets.
 
+## Day 18: the learner writes its own lets
+
+Day 14 ended with the question of how much more GFL can say about a game if the learner may build its own lets. Now it may: after a first tree on day 14's features, it takes the features that tree leans on most (its first three levels, up to six) and builds new ones from them, the way a person names a quantity after noticing two that matter together: sums, differences, products, absolute differences of pairs, and remainders by 2, 3 and 4. Two rounds, so a let can be built on a let (`learn.ts`, `depth --round 8`).
+
+The first version simply added the new lets and regrew the tree. On the day-10 designs it lifted one permutation puzzle (0.12 to 0.18) and lowered the other (0.11 to 0.08): more features also means more ways to fit what does not carry over. So a round's lets are now kept only if a tree grown on one half of the studied positions does better on the other half with them than without; the tested half is never looked at. With that check, nothing got worse by more than 0.01 and the noise stayed at zero.
+
+| design | depth ratio | GFL expressions | with board reductions | own lets |
+|---|---|---|---|---|
+| day 10, turnstile (permutation) | 7,226 | 0.11 | 0.12 | **0.18** |
+| day 10, row puzzle (permutation) | 7,600 | 0.11 | 0.11 | 0.11 |
+| day 10, 18 lamps | 16,939 | 0.67 | 0.66 | 0.66 |
+| day 10, scrambled dial / calculator / prime dial (noise) | 9,699 to 74,963 | 0.00 to 0.01 | 0.00 to 0.01 | 0.00 |
+| day 6, ring row (cyclic Tower of Hanoi, 10 discs) | 2.3 | 0.15 | 0.15 | **0.55** |
+| day 6, grid (Python) | 1.9 | 0.72 | 0.73 | **0.79** |
+| day 6, three counters | 1.9 | 0.32 | 0.32 | 0.31 |
+
+(gain over the best fixed move, 10,000 positions studied; full tables in `cheap/learnt-own-*.md`)
+
+The ring row is the clearest case. Its rules say a cell may step when every cell to its left shows the colour one behind it, `(mod (- c<k> c<j>) 3)`. Day 14's learner could only say `(- p1 p2)`, which does not wrap, and gained 0.15. The new learner's first question is `(mod (- p1 p2) 3)`: it wrote the let the game is built on, and the gain rose to 0.55.
+
+### What this says about the claim
+
+Day 14's claim was that learnt depth is what GFL can say about a game. Letting the learner write lets moves that line: the cyclic Hanoi went from mostly unsayable to half sayable once remainders of differences were allowed, while the noise designs stayed at zero however many lets were built. The permutation puzzles moved less (one to 0.18, one not at all): what decides their best move is still not a short combination of pairs.
+
+### Process lesson
+
+A learner that can build features needs its own held-out check before the held-out test, or "more expressive" quietly becomes "fits more noise". The first table looked like a mixed result; it was a missing validation step.
+
+### Next
+
+The permutation puzzles: lets that count over families of the learner's own lets (a sum over k of a pairwise let), which is what "how many pieces are out of place" needs.
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and found its limit and its fix: blind players cannot tell a puzzle from noise, but a small learner can, and it finds structure exactly as far as its language lets it say it. A learner that writes its rules in GFL gains on the permutation puzzles and on a Tower of Hanoi packed into one integer, more with more experience, while every learner stays at zero on scrambled noise; so a game's learnt depth is what GFL can say about it. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.

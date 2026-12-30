@@ -30,7 +30,7 @@ export interface Learnt {
   /** Positions studied and tested (half each). */
   positions: number;
   /** Which learner: raw numbers (day 12) or short GFL expressions (day 13). */
-  features: 'raw' | 'gfl' | 'gfl2';
+  features: 'raw' | 'gfl' | 'gfl2' | 'own';
   /** The learnt tree's first questions, as GFL text, most important first. */
   rule: string;
   /** Share of tested positions where the tree's move is a best move. */
@@ -157,7 +157,40 @@ function grow(X: number[][], best: number[][], idx: number[], M: number, depth: 
 const predict = (n: Node, x: number[]): number => ('leaf' in n ? n.leaf : predict(x[n.f] < n.t ? n.lo : n.hi, x));
 
 /** Null when positions are not lists of numbers or too few can still win. */
-export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 'gfl2' = 'raw'): Learnt | null {
+/** Features a tree splits on in its first `depth` levels, most important (nearest the root) first. */
+function usedFeatures(n: Node, depth: number, out: number[] = []): number[] {
+  if ('leaf' in n || depth === 0) return out;
+  if (!out.includes(n.f)) out.push(n.f);
+  usedFeatures(n.lo, depth - 1, out);
+  usedFeatures(n.hi, depth - 1, out);
+  return out;
+}
+
+/**
+ * Day 18: the learner writes its own lets. From the features its tree leans on most, it builds new
+ * ones out of them, as a person names a quantity after noticing two that matter together: sums,
+ * differences, products and remainders of pairs. Only what the tree chose on the studied half is
+ * combined, so nothing about the tested half leaks in.
+ */
+function composeFeatures(feats: Feature[], used: number[]): Feature[] {
+  const top = used.slice(0, 6).map((i) => feats[i]);
+  const out: Feature[] = [];
+  for (let i = 0; i < top.length; i++) {
+    const a = top[i];
+    out.push({ text: `(abs ${a.text})`, at: (x) => Math.abs(a.at(x)) });
+    for (const m of [2, 3, 4]) out.push({ text: `(mod ${a.text} ${m})`, at: (x) => { const v = a.at(x); return v - m * Math.floor(v / m); } });
+    for (let j = i + 1; j < top.length; j++) {
+      const b = top[j];
+      out.push({ text: `(+ ${a.text} ${b.text})`, at: (x) => a.at(x) + b.at(x) });
+      out.push({ text: `(- ${a.text} ${b.text})`, at: (x) => a.at(x) - b.at(x) });
+      out.push({ text: `(* ${a.text} ${b.text})`, at: (x) => a.at(x) * b.at(x) });
+      out.push({ text: `(abs (- ${a.text} ${b.text}))`, at: (x) => Math.abs(a.at(x) - b.at(x)) });
+    }
+  }
+  return out;
+}
+
+export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 'gfl2' | 'own' = 'raw'): Learnt | null {
   const vecs = g.vecs;
   if (!vecs || vecs.some((v) => !v)) return null;
   const M = g.moves.length, n = g.count;
@@ -178,12 +211,35 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   if (raw.some((x) => x.length !== raw[0].length)) return null;
   let goalVec: number[] | undefined;
   for (let s = 0; s < n && !goalVec; s++) if (g.won[s]) goalVec = vecs[s]!;
-  const feats = features === 'gfl' ? gflFeatures(raw) : features === 'gfl2' ? gflFeatures(raw, goalVec, 2) : rawFeatures(raw[0].length);
+  const feats = features === 'gfl' ? gflFeatures(raw) : features === 'gfl2' || features === 'own' ? gflFeatures(raw, goalVec, 2) : rawFeatures(raw[0].length);
   const X = raw.map((x) => feats.map((f) => f.at(x)));
   const best = sample.map((s) => { const out: number[] = []; for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0 && toGo[t] === toGo[s] - 1) out.push(m); } return out; });
   const half = Math.floor(sample.length / 2);
   const train = Array.from({ length: half }, (_, i) => i), test = Array.from({ length: sample.length - half }, (_, i) => half + i);
-  const tree = grow(X, best, train, M, DEPTH);
+  let tree = grow(X, best, train, M, DEPTH);
+  if (features === 'own') {
+    // Up to two rounds of lets over lets: combine what the last tree leaned on. A round is kept only
+    // if a tree grown on one part of the studied half does better on its other part with the new
+    // lets than without, so extra lets cannot just add ways to fit noise; the tested half is untouched.
+    const partA = train.filter((_, k) => k % 2 === 0), partB = train.filter((_, k) => k % 2 === 1);
+    const inner = () => { const t = grow(X, best, partA, M, DEPTH); return partB.filter((i) => best[i].includes(predict(t, X[i]))).length; };
+    let score = inner();
+    for (let round = 0; round < 2; round++) {
+      const extra = composeFeatures(feats, usedFeatures(tree, 3));
+      if (!extra.length) break;
+      const width = feats.length;
+      feats.push(...extra);
+      raw.forEach((x, i) => { for (const f of extra) X[i].push(f.at(x)); });
+      const next = inner();
+      if (next <= score) {
+        feats.length = width;
+        X.forEach((row) => { row.length = width; });
+        break;
+      }
+      score = next;
+      tree = grow(X, best, train, M, DEPTH);
+    }
+  }
   const votes = new Array(M).fill(0);
   for (const i of train) for (const m of best[i]) votes[m]++;
   const fixedMove = votes.indexOf(Math.max(...votes));
