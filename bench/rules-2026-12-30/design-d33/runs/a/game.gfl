@@ -1,0 +1,12 @@
+; Crane: a gantry crane runs on a circular track over 7 bays. Crates 0..6 sit
+; in the bays in reverse order; the crane's hook holds crate 7 (an empty pallet).
+; Turn the track either way, or swap what hangs on the hook with what is in the
+; bay below. Win: crate k in bay k (so the empty pallet ends on the hook).
+(game crane
+  (state p 0 :mod 7)                      ; bay under the crane, on a ring
+  (state h 7)                             ; what the hook holds (7 = empty pallet)
+  (state c<k> (- 6 k) :for k 0 6)         ; crate in bay k
+  (move L p (+ p 1))
+  (move R p (- p 1))
+  (move G h c<p> c<p> h)                  ; swap hook and bay
+  (won (all (= c<k> k) :for k 0 6)))

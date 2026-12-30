@@ -1,0 +1,3 @@
+Crane: a gantry crane on a circular track over 7 bays swaps the crate on its hook with the crate in the bay below (crate 7 is an empty pallet that starts on the hook); turn the track left or right; win when crate k sits in bay k.
+A skilled player must know: when the hook holds crate v, drive the shorter way round the ring to bay v and drop it there; when the pallet is on the hook, pick the misplaced crate (or cycle) that is cheapest to start from and that shortens the whole tour, never touch a crate already home, and weigh ring distances (mod 7, both directions) against the cycle structure of the arrangement.
+Score: 4.858 (skill depth, middle of 5 splits: 4.95 4.86 4.95 4.75 4.81); 282,240 positions, 23 moves at best, depth ratio 27.08, 73 tokens.
