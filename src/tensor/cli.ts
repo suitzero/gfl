@@ -124,7 +124,7 @@ function gflHeader(task: MLTask): string {
   return `${dims}\n${inputs.join('\n')}\n`;
 }
 
-export function setupTrials(run: string, stack: 'gfl' | 'numpy', tasks: MLTask[], cli: string): string[] {
+function setupTrials(run: string, stack: 'gfl' | 'numpy', tasks: MLTask[], cli: string): string[] {
   const made: string[] = [];
   for (const task of tasks) {
     const dir = join(run, `${stack}-${task.id}`);
@@ -260,7 +260,7 @@ export async function bench(spawn: (id: number) => TensorPort, log: Log): Promis
   return { dims, ops: c.ops, singleMs, cpus: availableParallelism(), runs, numpySplit };
 }
 
-export function benchTable(r: { runs: { config: string; ms: number; sameBits: boolean; wrongElements: number; deaths: number; redone: number }[]; singleMs: number; numpySplit: { n: number; elements: number; rows: number; halves: number; k_split: number }[] }): string {
+function benchTable(r: { runs: { config: string; ms: number; sameBits: boolean; wrongElements: number; deaths: number; redone: number }[]; singleMs: number; numpySplit: { n: number; elements: number; rows: number; halves: number; k_split: number }[] }): string {
   const out = ['| run | median ms | same bits as one thread | wrong elements | deaths | grains redone |', '|---|---|---|---|---|---|'];
   out.push(`| one thread, no VM | ${r.singleMs.toFixed(0)} | | | | |`);
   for (const cfg of [...new Set(r.runs.map((x) => x.config))]) {

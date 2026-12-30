@@ -83,7 +83,7 @@ interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: nu
  * expression the learner could not say (a hash with sin; "is this the tallest tower"), so the
  * learner may now say anything the rules say.
  */
-export function ruleFeatures(g: RuleGame, cap = 300): { text: string; at: (x: number[]) => number }[] {
+function ruleFeatures(g: RuleGame, cap = 300): { text: string; at: (x: number[]) => number }[] {
   const forms: SExpr[] = [];
   const walk = (f: SExpr) => { if (f.kind !== 'list' || f.open !== '(') return; forms.push(f); f.items.forEach(walk); };
   for (const f of g.letSrc.values()) walk(f);
@@ -251,9 +251,6 @@ export const depthOfExplored = (e: Explored): Depth => ('graph' in e ? measure(e
 export const skillBitsOfExplored = (e: Explored, seed: number): number => ('graph' in e ? skillLadder(e.graph, seed)?.bits ?? 0 : 0);
 
 /** Skill depth in bits for one split (seed) alone. */
-export function skillBitsGFL(source: string, seed: number, limit = DEPTH_LIMIT, provided: Provided = {}): number {
-  return skillBitsOfExplored(exploreGFL(source, limit, provided), seed);
-}
 
 /** Every position of a GFL game and its moves, or a Depth that says why there is no graph. */
 export function exploreGFL(source: string, limit: number, provided: Provided, progress?: (line: string) => void): { graph: Graph; tokens: number; bigNumbers: string[] } | Depth {

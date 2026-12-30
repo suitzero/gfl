@@ -15,7 +15,7 @@ import { compile, sizeOf, type Compiled } from './run';
 import type { Expr, TensorProgram } from './lang';
 
 /** Texture width for an array of n elements: rows of at most 4096 texels. */
-export const MAX_WIDTH = 4096;
+const MAX_WIDTH = 4096;
 export const layout = (n: number): { width: number; height: number } => {
   const width = Math.max(1, Math.min(n, MAX_WIDTH));
   return { width, height: Math.max(1, Math.ceil(n / width)) };

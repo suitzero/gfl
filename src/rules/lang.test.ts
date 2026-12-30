@@ -182,3 +182,11 @@ describe('day 39 families', () => {
     expect(applyMove(g, g.start, 'f24')).toEqual([1, 4, 3, 2]);
   });
 });
+
+describe('function arguments in nested built names (day 49)', () => {
+  it('fills an argument in every <...> part, not only the innermost', () => {
+    const g = parseRuleGame('(game f (state x<k> (mod (* k 3) 10) :for k 0 9) (state y 0) (let (land i) x<(i+x<i>)%10>) (move go y (land 4)) (won (= y 1)))');
+    // x4 = 2, so it reads x<(4+2)%10> = x6 = 8
+    expect(applyMove(g, g.start, 'go').at(-1)).toBe(8);
+  });
+});
