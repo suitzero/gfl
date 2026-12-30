@@ -1,0 +1,11 @@
+; Helix: a sliding puzzle on a 15-cell board laid out in rows of 4 that wrap
+; (off the right edge onto the next row, off the last cell back to cell 0).
+; Four pieces p2..p5 start on cells 2..5. A move slides one piece right (+1)
+; or down (+4) until the next cell holds a piece. Goal: piece p2 on cell 0.
+; Trick: 4*4 = 16 = 1 (mod 15), so each step is its own inverse and a piece's
+; distance along its ray to piece j is ((p<j> - p<k>) * step - 1) mod 15.
+(game r
+  (state p<k> k :for k 2 5 :mod 15)
+  (move m<k><d> :for k 2 5 d 1 2          ; d=1: step 1 (right), d=2: step 4 (down)
+    p<k> (+ p<k> (* d d (min (mod (- (* (- p<j> p<k>) d d) 1) 15) :for j 2 5))))
+  (won (not p2)))

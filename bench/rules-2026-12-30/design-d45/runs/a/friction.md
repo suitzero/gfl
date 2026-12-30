@@ -1,0 +1,7 @@
+- `(move f<a><b> :for a 1 6 b a 6 ...)` fails with "Move name f1<b> uses a name that is not a loop variable": a loop bound cannot depend on an earlier loop variable, so I needed `b 1 6 :where ...` instead (the error message does not say that the bound is the problem).
+- The 80-token cap was the binding constraint: the only way to fit prefix+suffix flips was one double family with an `(or ...)` filter; two families `f<k>` and `g<k>` cost 94 tokens. A cheaper way to say "a = 1 or b = 6" (or a union of two families in one move form) would help.
+- Built names allow only + - * %, not min/max, so I could not number the 11 end-flips with one index k (segment [max(1,k-5), min(k,6)]).
+- Start-position lists and won-position lists cost about 2 tokens per number; I used `(- k)` and `(all (= p<k> k) ...)` to dodge that, which constrains the start position.
+- (!= a b c) is rejected ("takes 2 arguments") while (= a b ...) is variadic; I wanted (!= b 1 5) to mean "b is neither 1 nor 5" (and `(not (in ...))` costs more tokens).
+- The score swings a lot between splits (e.g. 5.04 to 6.38 for plain pancakes), so comparing two designs by one run's middle value is noisy; a quick way to get more seeds' spread in one summary line would help.
+- `rules depth` gives no hint of why gain stalls (which moves the tree confuses most); `--wrong` helps per position but an aggregate confusion count by move would speed design work.

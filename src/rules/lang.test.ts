@@ -133,9 +133,52 @@ describe('function arguments inside built names (day 34)', () => {
   (move m b1 (cell p) b2 (cell 3))
   (won (= b1 0)))`);
     expect(applyMove(g, g.start, 'm').slice(0, 3)).toEqual([30, 30, 30]);
-    expect(() => parseRuleGame(`(game h (state b<k> 0 :for k 1 3) (state p 1) (let (cell i) b<i>) (move m b1 (cell (+ p 1))) (won (= b1 1)))`)).toThrow(/number or a name/);
+    expect(() => parseRuleGame(`(game h (state b<k> 0 :for k 1 3) (state p 1) (let (cell i) b<i>) (move m b1 (cell (max p 1))) (won (= b1 1)))`)).toThrow(/number, a name/);
   });
   it('a repeated state name says why', () => {
     expect(() => parseRuleGame(`(game h (state p 0 c<k> 0 :for k 1 3) (move m p 1) (won (= p 1)))`)).toThrow(/form of its own/);
+  });
+});
+
+describe('names built from any expression (day 39)', () => {
+  it('reads a name whose <...> holds another built name', () => {
+    const src = `(game hop
+ (state x<k> (mod k 4) :for k 0 9)
+ (move j<k> :for k 0 9 x<k> x<(k+x<k>+1)%10> x<(k+x<k>+1)%10> x<k>)
+ (won (= x0 x3 x6)))`;
+    const g = parseRuleGame(src);
+    const viaLet = parseRuleGame(`(game hop
+ (state x<k> (mod k 4) :for k 0 9)
+ (let g<k> (mod (+ k x<k> 1) 10) :for k 0 9)
+ (move j<k> :for k 0 9 x<k> x<g<k>> x<g<k>> x<k>)
+ (won (= x0 x3 x6)))`);
+    let a = g.start.slice(), b = viaLet.start.slice();
+    for (const m of [3, 7, 1, 1, 5, 0, 9]) {
+      a = applyMove(g, a, `j${m}`); b = applyMove(viaLet, b, `j${m}`);
+      expect(a).toEqual(b);
+    }
+  });
+  it('nests a name that reads the position inside one that does', () => {
+    const g = parseRuleGame('(game n (state x<k> k :for k 0 3) (state y 0) (move go y x<x<x<1>>>) (won (= y 9)))');
+    expect(applyMove(g, g.start, 'go')).toEqual([0, 1, 2, 3, 1]);
+  });
+  it('lets a function take an arithmetic argument inside a built name', () => {
+    const g = parseRuleGame('(game f (state b<k> (* k 10) :for k 0 8) (state p 2) (let (cell i) b<i>) (move go p (cell (mod (+ p 7) 9))) (won (= p 0)))');
+    expect(applyMove(g, g.start, 'go').at(-1)).toBe(0);
+    expect(applyMove(g, applyMove(g, g.start, 'go'), 'go').at(-1)).toBe(70);
+    expect(() => parseRuleGame('(game f (state b<k> k :for k 0 8) (state p 2) (let (cell i) b<i>) (move go p (cell (max p 1))) (won (= p 0)))')).toThrow(/or \+ - \* mod/);
+  });
+});
+
+describe('day 39 families', () => {
+  it('an :each name may start a built name', () => {
+    const g = parseRuleGame('(game e (state x<k> 0 :for k 1 2) (state y<k> 5 :for k 1 2) (move up<a> :each [a] [x] [y] a<1> (+ a<1> 1)) (won (= x1 3)))');
+    expect(applyMove(g, g.start, 'upx')).toEqual([1, 0, 5, 5]);
+    expect(applyMove(g, g.start, 'upy')).toEqual([0, 0, 6, 5]);
+  });
+  it('a :for bound may use an earlier variable of the same :for', () => {
+    const g = parseRuleGame('(game t (state p<k> k :for k 1 4) (move f<a><b> :for a 1 4 b a 4 (for i a b p<i> p<a+b-i>)) (won (= p1 4)))');
+    expect(g.moves.map((m) => m.name)).toEqual(['f11', 'f12', 'f13', 'f14', 'f22', 'f23', 'f24', 'f33', 'f34', 'f44']);
+    expect(applyMove(g, g.start, 'f24')).toEqual([1, 4, 3, 2]);
   });
 });
