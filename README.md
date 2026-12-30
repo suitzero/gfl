@@ -91,6 +91,7 @@ A tensor field is the shader idea applied to arrays: a pure function from indice
 | Claude agents, GFL | 8 of 8 passed, 1.1 checks, 18.9 lines, 33.7k tokens per task |
 | Claude agents, NumPy | 8 of 8 passed, 1.4 checks, 17.6 lines, 33.3k tokens per task |
 | the eight reference answers on the GPU (compiled to GLSL, one float-texture pass per tensor) | all within 1.4% of the judge's tolerance; matmul and linear-relu to the bit |
+| blocks of tensors (layer norm written once, `(norm a x g1 b1)`), fresh agents on block and tiny-lm | both passed on the first check, 37 and 47 lines (42 and 52 before) |
 
 Setup, every table, what GFL still lacks for ML and what is next: [docs/ml-judge.md](docs/ml-judge.md).
 

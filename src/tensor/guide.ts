@@ -10,6 +10,9 @@ element is computed on its own, like a pixel of a shader, in float32.
     (const eps 1e-5)             a named number
     (input x [T D])              an input array; [] for a scalar
     (define (sq u) (* u u))      an expression macro; arguments may be array names
+    (define (norm out in g b)    a block of tensors written once: (norm y x g1 b1)
+      (tensor mu [t T] ...)      defines y, and names its other tensors y_mu ...;
+      (tensor out [t T] [d D] ...))  arguments may be arrays, dims or numbers
     (tensor y [i T] [j D] EXPR)  y has shape [T D]; i and j are its indices
     (output y)                   the result
 

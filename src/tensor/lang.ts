@@ -22,6 +22,8 @@
  *   (const NAME x)                   a named number
  *   (input NAME [D1 D2 ...])         an input array (shape may be [] for a scalar)
  *   (define (f a b ...) EXPR)        an expression macro; args may be tensor names
+ *   (define (f out a ...) (tensor ...) ...)  a block of tensors, used as a form: (f y x ...)
+ *                                    defines y; its other tensors are named y_<name>
  *   (tensor NAME [i D1] [j D2] ... EXPR)
  *   (output NAME ...)
  *
@@ -95,6 +97,8 @@ function countLines(source: string): number {
 }
 
 interface Macro { params: string[]; body: SExpr; line: number; column: number }
+/** A block: several (tensor ...) forms written once, used as a form (day 48: layer norm was written out twice in the block task, three times in tiny-lm). */
+interface Block { params: string[]; body: SExpr[] }
 
 let gensym = 0;
 
@@ -150,11 +154,12 @@ export function parseTensorProgram(source: string): TensorProgram {
   const forms = readForms(source);
   const prog: TensorProgram = { dims: {}, consts: {}, inputs: [], tensors: [], outputs: [], lines: countLines(source) };
   const macros = new Map<string, Macro>();
+  const blocks = new Map<string, Block>();
   // name -> rank, for inputs and tensors defined so far
   const arrays = new Map<string, number>();
   const taken = (name: string, at: SExpr) => {
     if (RESERVED.has(name)) err(`'${name}' is a reserved word`, at);
-    if (name in prog.dims || name in prog.consts || arrays.has(name) || macros.has(name)) err(`'${name}' is already defined`, at);
+    if (name in prog.dims || name in prog.consts || arrays.has(name) || macros.has(name) || blocks.has(name)) err(`'${name}' is already defined`, at);
   };
 
   function expr(e: SExpr, scope: Set<string>): Expr {
@@ -212,7 +217,9 @@ export function parseTensorProgram(source: string): TensorProgram {
     err(`Unknown operation or array '${op}'`, head);
   }
 
-  for (const raw of forms) {
+  const queue = [...forms];
+  while (queue.length) {
+    const raw = queue.shift()!;
     if (!isList(raw) || !raw.items[0] || !isSym(raw.items[0])) err('Expected a form like (tensor ...)', raw);
     const kind = (raw.items[0] as Sym).value;
     if (kind === 'define') {
@@ -220,8 +227,31 @@ export function parseTensorProgram(source: string): TensorProgram {
       if (!sig || !isList(sig) || sig.items.length === 0) err('(define (name arg ...) expr)', raw);
       const name = symbolName(sig.items[0], 'a macro name', sig);
       taken(name, sig.items[0]);
-      if (raw.items.length !== 3) err('(define (name arg ...) expr) takes one body', raw);
-      macros.set(name, { params: sig.items.slice(1).map((p) => symbolName(p, 'an argument name', sig)), body: raw.items[2], line: raw.line, column: raw.column });
+      const params = sig.items.slice(1).map((p) => symbolName(p, 'an argument name', sig));
+      const body = raw.items.slice(2);
+      const isForm = (f: SExpr) => isList(f) && f.open === '(' && isSym(f.items[0]) && f.items[0].value === 'tensor';
+      if (body.length >= 1 && body.every(isForm)) {
+        if (!params.length) err(`A block (define (${name} out ...) (tensor ...) ...) names its output first`, sig);
+        blocks.set(name, { params, body });
+        continue;
+      }
+      if (raw.items.length !== 3) err('(define (name arg ...) expr) takes one body, or one or more (tensor ...) forms', raw);
+      macros.set(name, { params, body: raw.items[2], line: raw.line, column: raw.column });
+      continue;
+    }
+    if (blocks.has(kind)) {
+      const b = blocks.get(kind)!;
+      const args = raw.items.slice(1);
+      if (args.length !== b.params.length) err(`'${kind}' takes ${b.params.length} arguments, got ${args.length}`, raw);
+      const out = symbolName(args[0], 'the name of the tensor it defines', raw);
+      const env = new Map<string, SExpr>();
+      b.params.forEach((p, i) => env.set(p, args[i]));
+      // tensors the block defines, other than its output, are named after the output: y_mu
+      for (const f of b.body) {
+        const n = ((f as List).items[1] as Sym | undefined)?.value;
+        if (n && !b.params.includes(n)) env.set(n, { ...(args[0] as Sym), value: `${out}_${n}` });
+      }
+      queue.unshift(...b.body.map((f) => substitute(f, env)));
       continue;
     }
     const form = expand(raw, macros) as List;
@@ -279,7 +309,7 @@ export function parseTensorProgram(source: string): TensorProgram {
         break;
       }
       default:
-        err(`Unknown form '${kind}'; expected dim, const, input, define, tensor or output`, raw.items[0]);
+        err(`Unknown form '${kind}'; expected dim, const, input, define, tensor, output or a block defined with (define ...)`, raw.items[0]);
     }
   }
   if (prog.outputs.length === 0) err('The program has no (output ...)', { line: 1, column: 1 });
