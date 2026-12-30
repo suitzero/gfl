@@ -152,6 +152,9 @@ export function analyzeLabels(g: RuleGame, moves = g.moves.map((m) => m.name), l
   const specials = safe.specials;
   const labels = g.start.filter((v) => !specials.has(v));
   if (new Set(labels).size !== labels.length) return { kind: 'none', why: 'two cells start with the same label' };
+  // With fewer than two labels there is nothing to rearrange, and walking the patterns would be a
+  // full search done twice (day 13: a fifth of the Tower of Hanoi's time went here).
+  if (labels.length < 2) return { kind: 'none', why: 'every value is compared with a constant, so there are no labels to rearrange' };
   const labelIndex = new Map(labels.map((v, i) => [v, i]));
   const pattern = (s: readonly number[]) => s.map((v) => (labelIndex.has(v) ? 'L' : String(v))).join(',');
 

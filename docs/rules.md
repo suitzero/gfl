@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools; day 12, depth as what experience buys.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools; day 12, depth as what experience buys; day 13, the learner writes GFL.
 
 ## The question
 
@@ -651,6 +651,41 @@ Day 11's GFL runs spent most of their minutes searching sizes they had already s
 ### Next
 
 A learner that writes policies in GFL: the gain from rules made of lets, families and reductions over the position, so a permutation puzzle's "distance of each tile from home" can be said and learnt. That makes learnt depth a measure of GFL itself.
+
+## Day 13: the learner writes GFL
+
+Day 12 found that depth depends on what the learner can say. So the learner now splits on short GFL expressions over the position, not on raw numbers: differences and equalities of two names (`(- p3 p4)`, `(= p2 p5)`), how many names hold a value (`(count (= p<k> 2) :for k 1 11)`), a digit of a packed number (`(mod (floor (/ p1 81)) 3)`) and a remainder (`(mod p1 7)`), the forms agents used all week to say what matters. A learnt tree then reads as a short `(if ...)` of GFL, and `depth` prints its first questions. `depth --round 6` scores with it. Same 18 designs as day 12 (`cheap/learnt-gfl-*.md`):
+
+| design | gain, raw numbers (day 12) | gain, GFL expressions | learnt depth, GFL |
+|---|---|---|---|
+| scrambled dial, 360 levers | 0.02 | 0.01 | 0.09 |
+| calculator with a hidden countdown | 0.00 | 0.00 | 0.00 |
+| prime dial, 2x or 3x + 1 | 0.00 | 0.00 | 0.00 |
+| row of 10, two swaps and a rotation | 0.02 | 0.04 | 0.58 |
+| ring of 11 tiles, spin and a 3-cycle | 0.00 | 0.07 | 0.93 |
+| 18 lamps, flip all but one or two | 0.47 | 0.56 | 7.91 |
+| one-way Hanoi as one base-3 integer | 0.00 | 0.19 | 0.19 |
+| Chinese rings designs (three) | 0.00 to 0.49 | 0.97 to 0.99 | 0.26 to 0.80 |
+
+- **What the coordinator asked to test held, partly.** The three noise designs stay at 0.00 to 0.09. The packed Hanoi, invisible to raw splits, gains 0.19 once the learner can read digits; the first question it asks is `(mod p1 9)`, the bottom two discs. The Chinese rings become almost perfectly learnable (0.97 to 0.99): their rule is a comparison of neighbours.
+- **But the permutation puzzles move only a little**, from 0.00 and 0.02 to 0.07 and 0.04: above noise, with learnt depths of 0.93 and 0.58 against the dials' 0.09, but far from the lamp game. One operator over two names cannot say "how far is each tile from home"; that needs a sum over a family, two operators deep. So the result is the day 12 claim made sharper: the more GFL the learner can write, the more structure it finds, and the next step is letting it write reductions over families (`(sum (abs (- p<k> k)) :for k 1 n)`), not only pairs.
+
+### Why GFL was three to nine times slower than Python (day 11)
+
+A profile of the shortest win of day 11's Hanoi variant at n = 11 (39,308 moves; 177,147 positions) showed two causes besides repeated searches:
+
+- **Every move read the lets again.** A position's lets (the top disc of each peg) were computed once per move instead of once per position, with a fresh memory for each. Moves now share one reading per position (`successors` in `lang.ts`).
+- **The structure check searched the whole game first.** With every value compared with a constant there are no labels to rearrange, but the label analysis still walked every pattern, which here is every position: the same search done twice. It now stops at once.
+
+The search went from 4.7 seconds to 1.6, against 0.6 for a plain Python breadth-first search of the same game. What is left is the interpreter itself (a reduction over the discs for every peg, and position keys as strings).
+
+### What slowed this round
+
+- The 18-design measurement still takes about 13 minutes, mostly the six day-10 games at 300,000 positions; the speed-up above came after it had started.
+
+### Next
+
+Let the learner write two-level GFL: sums and counts over families of differences. If the permutation puzzles then rise while the dials stay at zero, learnt depth measures exactly what GFL can say about a game.
 
 ## For a one-page portfolio
 
