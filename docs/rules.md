@@ -726,6 +726,29 @@ So the measure the week was after exists, and it says something about the langua
 
 Close the rest of the 2.7x gap between GFL's interpreter and Python on searches, or move GFL's tensor supervisor into StreetVM, which needs StreetVM to start a grain only when the grains it reads are done.
 
+## Day 15: GFL's tensor supervisor moves into StreetVM
+
+StreetVM now runs dataflow graphs: a grain starts only after the grains it reads are done, and its worker receives their results first (StreetVM #16, docs/distributed-runtime.md). Two workloads asked for it before anything was built: a bottom-up sum (a node adds its children's sums) and a layer chain (each block of a layer reads every block of the layer before). Both run with crashes and liars in 60 random runs each, give the same bits as one machine, and both fail if the taking-back of grains computed from a liar's results is switched off.
+
+GFL's `src/tensor/vm.ts` then became a kernel on it: 330 lines of supervisor became 240 lines of kernel, spot check and options, and the old protocol and supervisor are deleted. All 590 tests pass, including the crash and liar tests of the tensor VM.
+
+### What the first real use found
+
+The first measurement on real threads was 3 times slower than GFL's own supervisor (3 workers: 1,050 ms against 330). Two causes, both in StreetVM and both fixed there (StreetVM #17):
+
+- **Inputs waited a timer turn each.** The worker queued input messages behind grains and ran one message per timer tick (about 1 ms), so a grain reading 30 grains waited 30 ms. Inputs now take effect on arrival: 947 ms became 337.
+- **Forwarding an optional setting as `undefined` wiped its default.** GFL passed its own optional settings straight through, so the run had an unlimited window, a heartbeat every millisecond and no silence limit; a killed worker was never declared dead. Undefined now keeps the default.
+
+After both, the tiny language model takes 772, 448, 337 and 297 ms on 1 to 4 workers, against 772, 438, 330 and 286 for the old supervisor, and a killed worker costs 497 ms instead of 762 because StreetVM resends a straggler's grains before the silence limit.
+
+### Process lesson
+
+Tests passed with both bugs in place: the test ports deliver messages at once and the tests pass every setting. Only the real benchmark on threads showed them. A move onto shared infrastructure now ends with the workload's own benchmark run before and after, on the same machine.
+
+### Next
+
+Close the rest of the 2.7x gap between GFL's interpreter and Python on searches.
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and found its limit and its fix: blind players cannot tell a puzzle from noise, but a small learner can, and it finds structure exactly as far as its language lets it say it. A learner that writes its rules in GFL gains on the permutation puzzles and on a Tower of Hanoi packed into one integer, more with more experience, while every learner stays at zero on scrambled noise; so a game's learnt depth is what GFL can say about it. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.

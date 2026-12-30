@@ -21,7 +21,7 @@ export interface GrainSpec {
 }
 
 /** Messages from the supervisor to a worker. */
-export type ToWorker = StreetToWorker<GrainSpec>;
+export type ToWorker = StreetToWorker<GrainSpec, Uint8ClampedArray>;
 /** Messages from a worker to the supervisor. */
 export type FromWorker = StreetFromWorker<Uint8ClampedArray>;
 

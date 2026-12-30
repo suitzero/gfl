@@ -3,7 +3,7 @@ import { parentPort } from 'node:worker_threads';
 import { serveTensorWorker } from './vm';
 
 const stop = serveTensorWorker(
-  (msg) => parentPort!.postMessage(msg),
+  (msg, transfer) => parentPort!.postMessage(msg, transfer ?? []),
   (handler) => parentPort!.on('message', handler),
 );
 parentPort!.on('close', stop);

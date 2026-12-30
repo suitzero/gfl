@@ -181,6 +181,29 @@ computed from its bad values (2,112 and 2,400 wrong elements in two of
 three runs). Answers are now tied to their dispatch, so an answer to a grain
 that was taken back is ignored even when it comes from the same worker.
 
+**Since 2026-12-30 this runs on StreetVM.** The tensor supervisor was GFL's
+own (330 lines); it is now a dataflow graph on StreetVM's runtime (option
+`graph`): each grain lists the grains it reads, StreetVM sends a grain only
+after they are done and sends their results to its worker first, once per
+worker, and a caught liar takes back everything computed from its results.
+GFL keeps only the kernel (fill a run of elements) and the spot check
+(recompute two elements from the trusted inputs). Same machine, same table:
+
+| run | GFL's own supervisor | on StreetVM |
+|---|---|---|
+| one thread, no VM | 173 | 171 |
+| 1 worker | 772 | 772 |
+| 2 workers | 438 | 448 |
+| 3 workers | 330 | 337 |
+| 4 workers | 286 | 297 |
+| 3 workers, one killed after 20 grains | 762 | 497 |
+| 3 workers, one returns 5% wrong, 2 spot checks | 368 | 385 |
+| same, no spot checks | 341 (wrong) | 340 (wrong) |
+
+All runs with spot checks give the same bits as one thread. The kill is
+cheaper because StreetVM hedges: the dead worker's two grains are resent to
+an idle worker before the 400 ms silence limit runs out.
+
 NumPy on the same machine, float32 matrix product (`gfl ml bench` runs it):
 
 | n | elements | one row at a time | two halves of rows | reduction split in two |
