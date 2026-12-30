@@ -598,13 +598,21 @@ function putArgs(f: SExpr, args: Map<string, SExpr>, fn: string): SExpr {
     const a = args.get(f.value);
     if (a) return a;
     if (!f.value.includes('<')) return f;
-    const value = f.value.replace(/<([^<>]*)>/g, (_w, body: string) => `<${body.replace(IDENT, (id) => {
-      const x = args.get(id);
-      if (!x) return id;
+    // Every identifier inside a <...> part, nested parts included (day 49: only the innermost were filled).
+    let value = '', depth = 0;
+    for (let i = 0; i < f.value.length;) {
+      const ch = f.value[i];
+      if (ch === '<') depth++;
+      if (ch === '>') depth--;
+      const m = depth > 0 && /[A-Za-z_]/.test(ch) && !/[A-Za-z0-9_]/.test(f.value[i - 1] ?? '') ? /^[A-Za-z_][A-Za-z0-9_]*/.exec(f.value.slice(i)) : null;
+      if (!m) { value += ch; i++; continue; }
+      const id = m[0], x = args.get(id);
+      i += id.length;
+      if (!x) { value += id; continue; }
       const text = asInfix(x);
-      if (text !== null) return text;
-      throw new RuleError(`In (${fn} ...), ${id} is used inside ${f.value}, so it must be given a number, a name, or + - * mod of those, not ${printForm(x)}`);
-    })}>`);
+      if (text === null) throw new RuleError(`In (${fn} ...), ${id} is used inside ${f.value}, so it must be given a number, a name, or + - * mod of those, not ${printForm(x)}`);
+      value += text;
+    }
     return { ...f, value };
   }
   if (f.kind === 'list') return { ...f, items: f.items.map((x) => putArgs(x, args, fn)) };

@@ -9,7 +9,7 @@ Later days (2026-12-30), in five threads:
 - **Designers:** days 31, 34, 38 and 39 (agents inventing real puzzles against the hardened measure).
 - **The language and tools:** days 29, 32, 33, 39 and 41 (the sheet built from the interpreter, functions, `--wrong`, names built from any expression, a rule's commonest mistakes).
 - **Speed and StreetVM:** days 15, 16, 27, 28 and 37 (the tensor supervisor and depth measurements on StreetVM workers, heartbeats from long grains, placement that buys a cache).
-- **Cleanup:** days 19, 24, 30 and 35.
+- **Cleanup:** days 19, 24, 30, 35 and 42.
 
 ## The question
 
@@ -979,7 +979,7 @@ The fix: **positions that no player can tell apart count once.** The skill learn
 | day 10: turnstile / row puzzle | 5.04 / 6.32 | 5.04 / 6.32 |
 | day 6: ring row | 3.91 | 3.91 |
 
-Real puzzles have little padding, so their numbers barely move. Still open from the agents' lists: the score tops out at 8 bits, the ladder cannot tell "needs depth 8" from "never gets there", and there is no floor on how much the best tree must learn.
+Real puzzles have little padding, so their numbers barely move. Still open from the agents' lists: the score tops out at 8 bits (day 40 checked it: the deep designs are not held down by it), the ladder cannot tell "needs depth 8" from "never gets there", and there is no floor on how much the best tree must learn.
 
 ## Day 26: red team, third try, and where the measure stops
 
@@ -1153,6 +1153,10 @@ The deep designs barely move: a deeper tree finds little more in them, so they w
 ## Day 41: the mistakes a rule makes most
 
 `--wrong N` (day 33) shows single positions the scoring rule plays wrongly. Burnt Stack's author asked for the pattern behind them, and day 31's designers had asked the same thing in other words: why does the gain stop rising? `--wrong` now ends with the rule's five commonest mistakes over all tested positions, counted by the move it chose and the moves that were best. On Helix, for example, the first split's rule is wrong on 4,294 of 10,000 positions, and its top mistakes are all one kind: it slides piece 5 right (m51) when sliding piece 2 down (m22) or piece 5 down (m52) was best, which says the rule has not learnt when the vertical slide is open.
+
+## Day 42: cleanup
+
+A function argument used inside a nested built name was filled in only in the innermost <...> part, so (let (land i) x<(i+x<i>)%10>) failed with "Unknown name"; every part is filled now, with a test. skillBitsGFL, which nothing had called since the batch started caching explored games (day 37), is gone, and four helpers that only their own file uses are no longer exported.
 
 ## For a one-page portfolio
 
