@@ -18,6 +18,7 @@ import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves
 import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
 import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, whyNot } from './depth';
 import { DFS_ORDERS } from './cheap';
+import { learntDepth } from './learn';
 import { playTrace, PROBE_BUDGET, traces, TRAIN, type Trace } from './hidden';
 import { appendFileSync } from 'node:fs';
 
@@ -59,6 +60,7 @@ export const RULES_USAGE = `Usage:
   gfl rules sweep <game.gfl> m=2..6 [n=3,4] [--ask reachable,shortest,laws] [--expect reachable="m**(n-1)"]
                                           the same rules at every size: answers, laws, the tool's exact answers
                                           checked against search, and your formulas checked
+  sweep and guess keep each size's answers in .gfl-cache next to the game, so a size is searched once (--no-cache to search again)
   --set m=3 (any command that reads a game.gfl): a value for the game's (param m ...)
   gfl rules traces <h-game> | probe <h-game> --moves a,b | fit <h-game> <file>   hidden games (day 5)
   gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
@@ -78,7 +80,7 @@ export const RULES_USAGE = `Usage:
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -150,11 +152,11 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'depth') {
     const file = positionals[0];
     if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..4] [--brief] [--far N]');
-    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : 3;
+    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : 3;
     const d = depthOf(file, provided, values.brief ? undefined : (line) => process.stderr.write(`${line}\n`));
     if (d.error) { log(`ERROR ${d.error}`); return 1; }
     const why = whyNot(d, round);
-    const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${round === 4 ? 'depth ratio: the best cheap player\'s count / positions on the best win' : 'fewest moves to win / tokens'})${why ? ` - this game does not count: ${why}` : ''}`;
+    const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${round === 4 ? 'depth ratio: the best cheap player\'s count / positions on the best win' : round === 5 ? 'learnt depth: log2 of the depth ratio x what a learnt rule gains' : 'fewest moves to win / tokens'})${why ? ` - this game does not count: ${why}` : ''}`;
     if (values.brief) {
       // One line, for trying many variants (asked for on day 10).
       const c = d.cheap;
@@ -184,6 +186,10 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
         log(`  greedy, nearest values to the won position first (ties: the one seen first), on unmerged positions: ${c.greedy ?? 'n/a (positions are not lists of numbers)'}`);
         log(`  the best win: ${d.shortest! + 1} positions; ${c.best} looked at the fewest, so the depth ratio is ${c.ratio.toFixed(2)}`);
       }
+      if (d.learnt) {
+        const l = d.learnt;
+        log(`what experience buys: a small decision tree studied ${Math.floor(l.positions / 2)} positions' best moves and picked a best move on ${(100 * l.tree).toFixed(1)}% of ${l.positions - Math.floor(l.positions / 2)} others; the best fixed move did ${(100 * l.fixed).toFixed(1)}%; gain ${l.gain.toFixed(3)}; learnt depth (log2 of the depth ratio x gain) ${learntDepth(d.cheap?.ratio ?? 1, l).toFixed(2)}`);
+      }
       const nFar = values.far ? Number(values.far) : 0;
       if (nFar && d.far) {
         log(`the ${Math.min(nFar, d.far.length)} positions farthest from the start:`);
@@ -212,17 +218,18 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'designreport') {
     const dir = positionals[0];
     if (!dir) throw new Error('gfl rules designreport <dir> [--round 1]');
-    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : 3;
+    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : 3;
     const rows = readdirSync(dir).filter((d) => /-(gfl|py)$/.test(d)).sort().map((d) => {
       const file = join(dir, d, d.endsWith('-py') ? 'game.py' : 'game.gfl');
       const r = existsSync(file) ? depthOf(file) : null;
-      return { run: d, ...(r ? { positions: r.positions, tooBig: r.tooBig, shortest: r.shortest, randomWins: r.randomWins, tokens: r.tokens, offPath: r.offPath, wrongTurns: r.wrongTurns, wrongTurnCost: r.wrongTurnCost, unused: r.unused, cheap: r.cheap, score: depthScore(r, round), counts: !whyNot(r, round), why: whyNot(r, round) ?? undefined } : { missing: true }) };
+      return { run: d, ...(r ? { positions: r.positions, tooBig: r.tooBig, shortest: r.shortest, randomWins: r.randomWins, tokens: r.tokens, offPath: r.offPath, wrongTurns: r.wrongTurns, wrongTurnCost: r.wrongTurnCost, unused: r.unused, cheap: r.cheap, learnt: r.learnt, score: depthScore(r, round), counts: !whyNot(r, round), why: whyNot(r, round) ?? undefined } : { missing: true }) };
     });
-    log('| run | rules (tokens) | positions | fewest moves to win | off every shortest win | wrong turns ahead of the start (average extra moves) | merged positions | BFS / DFS / greedy effort | depth ratio | score | why it does not count |\n|---|---|---|---|---|---|---|---|---|---|---|');
+    log('| run | rules (tokens) | positions | fewest moves to win | off every shortest win | wrong turns ahead of the start (average extra moves) | merged positions | BFS / DFS / greedy effort | depth ratio | learnt rule / fixed move / gain | learnt depth | score | why it does not count |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const r of rows) {
-      if (!('tokens' in r)) { log(`| ${r.run} | - | - | - | - | - | - | - | - | - | missing |`); continue; }
+      if (!('tokens' in r)) { log(`| ${r.run} | - | - | - | - | - | - | - | - | - | - | - | missing |`); continue; }
+      const l = r.learnt as { positions: number; tree: number; fixed: number; gain: number } | null | undefined;
       const c = r.cheap as { merged: number; bfs: number; dfs: number; greedy: number | null; ratio: number } | undefined;
-      log(`| ${r.run} | ${r.tokens} | ${r.tooBig ? 'too many' : r.positions} | ${r.shortest ?? '-'} | ${(100 * (r.offPath as number)).toFixed(1)}% | ${(100 * (r.wrongTurns as number)).toFixed(1)}% (${(r.wrongTurnCost as number).toFixed(1)}) | ${c ? c.merged : '-'} | ${c ? `${c.bfs} / ${c.dfs.toFixed(0)} / ${c.greedy ?? '-'}` : '-'} | ${c ? c.ratio.toFixed(2) : '-'} | ${(r.score as number).toFixed(1)} | ${r.why ?? ''} |`);
+      log(`| ${r.run} | ${r.tokens} | ${r.tooBig ? 'too many' : r.positions} | ${r.shortest ?? '-'} | ${(100 * (r.offPath as number)).toFixed(1)}% | ${(100 * (r.wrongTurns as number)).toFixed(1)}% (${(r.wrongTurnCost as number).toFixed(1)}) | ${c ? c.merged : '-'} | ${c ? `${c.bfs} / ${c.dfs.toFixed(0)} / ${c.greedy ?? '-'}` : '-'} | ${c ? c.ratio.toFixed(2) : '-'} | ${l ? `${(100 * l.tree).toFixed(0)}% / ${(100 * l.fixed).toFixed(0)}% / ${l.gain.toFixed(2)}` : '-'} | ${c && l ? learntDepth(c.ratio, l).toFixed(2) : '-'} | ${(r.score as number).toFixed(1)} | ${r.why ?? ''} |`);
     }
     if (values.out) { mkdirSync(dirname(values.out), { recursive: true }); writeFileSync(values.out, JSON.stringify(rows, null, 1)); }
     return 0;
@@ -370,7 +377,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
       if (k < 0) throw new Error(`--expect takes what=formula, as in reachable="m**7"; got '${e}'`);
       return [e.slice(0, k).trim(), e.slice(k + 1).trim().replace(/^"|"$/g, '')] as [string, string];
     });
-    const rows = sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: ask as never, expect, limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: SEARCH_LIMIT }, (line) => process.stderr.write(`${line}\n`));
+    const rows = sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: ask as never, expect, limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: SEARCH_LIMIT, cache: values['no-cache'] ? undefined : join(dirname(file), '.gfl-cache') }, (line) => process.stderr.write(`${line}\n`));
     log(sweepTable(rows));
     if (values.out) { mkdirSync(dirname(values.out), { recursive: true }); writeFileSync(values.out, JSON.stringify(rows, null, 1)); }
     const bad = rows.some((r) => r.error || r.cross.some((c) => !c.ok) || r.expect.some((e) => !e.ok) || r.laws?.some((l) => !l.holds));
@@ -391,7 +398,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     if (what !== 'reachable' && what !== 'shortest') throw new Error(`--what takes reachable or shortest, got '${what}'`);
     if (!values.from && (!file || !rs.length)) throw new Error('gfl rules guess <game.gfl> n=2..12 [m=2..6] [--what reachable|shortest] [--at n=40,m=7]');
     const rows: SweepRow[] = values.from ? JSON.parse(readFileSync(values.from, 'utf8'))
-      : sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: new Set([what]) as never, expect: [], limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: 0 }, (line) => process.stderr.write(`${line}\n`));
+      : sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: new Set([what]) as never, expect: [], limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: 0, cache: values['no-cache'] ? undefined : join(dirname(file), '.gfl-cache') }, (line) => process.stderr.write(`${line}\n`));
     const points: Point[] = [];
     const skipped: string[] = [];
     for (const r of rows) {
