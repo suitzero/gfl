@@ -60,6 +60,76 @@ export class ShaderRunner {
   }
 }
 
+/**
+ * Day 39: runs a compiled tensor program (src/tensor/glsl.ts) in the same browser: inputs go up as
+ * R32F textures, each pass renders into an RGBA32F texture the later passes read, and the outputs
+ * come back as float32 arrays.
+ */
+export async function runTensorGL(runner: ShaderRunner, prog: import('../tensor/glsl').GLProgram, inputs: Record<string, Float32Array>): Promise<Record<string, Float32Array>> {
+  const page = (runner as unknown as { page: Page }).page;
+  const got = await page.evaluate(({ prog, inputs }) => {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2');
+    if (!gl) throw new Error('This browser has no WebGL 2');
+    if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('This browser cannot render to float textures');
+    const tex = new Map<string, WebGLTexture>();
+    const make = (w: number, h: number, data: Float32Array | null, internal: number, format: number) => {
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, gl.FLOAT, data);
+      return t;
+    };
+    for (const i of prog.inputs) {
+      const padded = new Float32Array(i.width * i.height);
+      padded.set(inputs[i.name]);
+      tex.set(i.name, make(i.width, i.height, padded, gl.R32F, gl.RED));
+    }
+    const vertex = '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }';
+    const out: Record<string, number[]> = {};
+    for (const p of prog.passes) {
+      const program = gl.createProgram()!;
+      for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, p.fragment]] as const) {
+        const shader = gl.createShader(type)!;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`${p.name}: ${gl.getShaderInfoLog(shader)}`);
+        gl.attachShader(program, shader);
+      }
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`${p.name}: ${gl.getProgramInfoLog(program)}`);
+      gl.useProgram(program);
+      p.reads.forEach((name, k) => {
+        gl.activeTexture(gl.TEXTURE0 + k);
+        gl.bindTexture(gl.TEXTURE_2D, tex.get(name)!);
+        gl.uniform1i(gl.getUniformLocation(program, `u${k}`), k);
+      });
+      const target = make(p.width, p.height, null, gl.RGBA32F, gl.RGBA);
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error(`${p.name}: framebuffer incomplete`);
+      gl.viewport(0, 0, p.width, p.height);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (prog.outputs.includes(p.name)) {
+        const px = new Float32Array(p.width * p.height * 4);
+        gl.readPixels(0, 0, p.width, p.height, gl.RGBA, gl.FLOAT, px);
+        const vals: number[] = [];
+        for (let k = 0; k < p.size; k++) vals.push(px[k * 4]);
+        out[p.name] = vals;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      tex.set(p.name, target);
+      const error = gl.getError();
+      if (error) throw new Error(`${p.name}: WebGL error ${error}`);
+    }
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return out;
+  }, { prog, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, Array.from(v)])) as unknown as Record<string, Float32Array> });
+  return Object.fromEntries(Object.entries(got).map(([k, v]) => [k, Float32Array.from(v as unknown as number[])]));
+}
+
 /** Allowed difference between the shader and the interpreter. */
 export const TOLERANCE = {
   /** A pixel is off when a channel differs by more than this many levels out of 255. */
