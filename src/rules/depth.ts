@@ -201,18 +201,21 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
 const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
 
 export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided = {}, progress?: (line: string) => void): Depth {
-  const e = exploreGFL(source, limit, provided, progress);
-  return 'graph' in e ? measure(e.graph, e.tokens, e.bigNumbers) : e;
+  return depthOfExplored(exploreGFL(source, limit, provided, progress));
 }
 
-/** Skill depth in bits for one split (seed) alone: what a batch hands out as its own grain. */
+/** A game explored once, measured whole or one split at a time (day 37: a batch worker reuses it). */
+export type Explored = ReturnType<typeof exploreGFL>;
+export const depthOfExplored = (e: Explored): Depth => ('graph' in e ? measure(e.graph, e.tokens, e.bigNumbers) : e);
+export const skillBitsOfExplored = (e: Explored, seed: number): number => ('graph' in e ? skillLadder(e.graph, seed)?.bits ?? 0 : 0);
+
+/** Skill depth in bits for one split (seed) alone. */
 export function skillBitsGFL(source: string, seed: number, limit = DEPTH_LIMIT, provided: Provided = {}): number {
-  const e = exploreGFL(source, limit, provided);
-  return 'graph' in e ? skillLadder(e.graph, seed)?.bits ?? 0 : 0;
+  return skillBitsOfExplored(exploreGFL(source, limit, provided), seed);
 }
 
 /** Every position of a GFL game and its moves, or a Depth that says why there is no graph. */
-function exploreGFL(source: string, limit: number, provided: Provided, progress?: (line: string) => void): { graph: Graph; tokens: number; bigNumbers: string[] } | Depth {
+export function exploreGFL(source: string, limit: number, provided: Provided, progress?: (line: string) => void): { graph: Graph; tokens: number; bigNumbers: string[] } | Depth {
   const text = gflRuleText(source);
   const tokens = lengthOf(text).tokens;
   const bigNumbers = bigLiterals(text);
