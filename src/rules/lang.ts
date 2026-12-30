@@ -513,12 +513,53 @@ function substituteParams(f: SExpr, values: Map<string, number>): SExpr {
   return f;
 }
 
+/**
+ * Day 32: lets with arguments. `(let (dist a b) (abs (- a b)))` defines a function; `(dist x y)`
+ * anywhere in the game stands for its body with the arguments put in. Three agents asked for it: a
+ * pattern used for both axes, or in every assignment of a move, had to be written out each time.
+ * Functions are expanded before anything else is read, so they cost nothing when the game runs.
+ */
+/** Forms the compiler reads itself, which a function may not be named. */
+const SPECIAL = new Set(['if', 'cond', 'and', 'or', 'in', 'at', '=', '!=', 'for', 'state', 'let', 'won', 'move', 'law', 'param', 'game']);
+
+function expandFunctions(body: SExpr[]): SExpr[] {
+  const fns = new Map<string, { params: string[]; body: SExpr }>();
+  const rest: SExpr[] = [];
+  for (const f of body) {
+    const sig = f.kind === 'list' && head(f) === 'let' ? f.items[1] : undefined;
+    if (!sig || sig.kind !== 'list' || sig.open !== '(') { rest.push(f); continue; }
+    const items = (f as List).items;
+    if (items.length !== 3) throw new RuleError(`(let (name arg ...) expr) defines one function, with no :for: ${printForm(f)}`);
+    const [name, ...args] = sig.items;
+    if (name?.kind !== 'symbol' || args.some((x) => x.kind !== 'symbol')) throw new RuleError(`A function is (let (name arg ...) expr) with plain names: ${printForm(sig)}`);
+    const ps = args.map((x) => (x as { value: string }).value);
+    if (new Set(ps).size !== ps.length) throw new RuleError(`Function ${name.value} names an argument twice`);
+    if (fns.has(name.value) || name.value in OPS || name.value in EXTRA || name.value in REDUCERS || SPECIAL.has(name.value)) throw new RuleError(`Function name ${name.value} is taken`);
+    fns.set(name.value, { params: ps, body: items[2] });
+  }
+  if (!fns.size) return body;
+  const expand = (f: SExpr, depth: number): SExpr => {
+    if (f.kind !== 'list') return f;
+    const items = f.items.map((x) => expand(x, depth));
+    const h = f.open === '(' && items[0]?.kind === 'symbol' ? fns.get(items[0].value) : undefined;
+    if (!h) return { ...f, items };
+    const name = (items[0] as { value: string }).value;
+    if (depth > 32) throw new RuleError(`Function ${name} calls itself too deeply`);
+    if (items.length - 1 !== h.params.length) throw new RuleError(`(${name} ...) takes ${h.params.length} argument${h.params.length === 1 ? '' : 's'}, got ${items.length - 1}`);
+    const env: Env = new Map(h.params.map((p, i) => [p, items[i + 1]] as [string, Val]));
+    return expand(substitute(h.body, env, `(${name} ...)`), depth + 1);
+  };
+  return rest.map((f) => expand(f, 0));
+}
+
 export function parseRuleGame(source: string, provided: Provided = {}): RuleGame {
   const forms = readForms(source);
   const game = forms.find((f) => head(f) === 'game') as List | undefined;
   if (!game) throw new RuleError('A rule game is one (game name ...) form');
   const name = game.items[1]?.kind === 'symbol' ? game.items[1].value : 'game';
-  const { body, params } = bindParams(game.items.slice(game.items[1]?.kind === 'symbol' ? 2 : 1).filter((f) => f.kind !== 'string'), provided);
+  const bound = bindParams(game.items.slice(game.items[1]?.kind === 'symbol' ? 2 : 1).filter((f) => f.kind !== 'string'), provided);
+  const params = bound.params;
+  const body = expandFunctions(bound.body);
   const names: string[] = [];
   const startForms: SExpr[] = [];
   const modForms: (SExpr | null)[] = [];

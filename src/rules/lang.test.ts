@@ -99,3 +99,29 @@ describe('inner for bounds (day 20)', () => {
     expect(() => parseRuleGame('(game g (state c<k> 0 :for k 1 4) (move a<k> :for k 1 4 (for j k (+ q 1) c<j> 1)))')).toThrow(/the bound \(\+ q 1\) is not a number/);
   });
 });
+
+describe('lets with arguments (day 32)', () => {
+  const written = `(game g (state a 3 b 7 :mod 10)
+  (move m a (+ a (abs (- a b))) b (+ b (abs (- b a))))
+  (won (= a b)))`;
+  const withFn = `(game g (state a 3 b 7 :mod 10)
+  (let (gap x y) (abs (- x y)))
+  (move m a (+ a (gap a b)) b (+ b (gap b a)))
+  (won (= a b)))`;
+  it('stand for their body with the arguments put in', () => {
+    const g1 = parseRuleGame(written), g2 = parseRuleGame(withFn);
+    let s1 = g1.start, s2 = g2.start;
+    for (let k = 0; k < 6; k++) { s1 = applyMove(g1, s1, 'm'); s2 = applyMove(g2, s2, 'm'); expect(s2).toEqual(s1); }
+  });
+  it('work in families, call each other and say what is wrong', () => {
+    const g = parseRuleGame(`(game h (state p<k> k :for k 1 3)
+  (let (sq x) (* x x))
+  (let (dsq x y) (sq (- x y)))
+  (move s<k> :for k 1 2 p<k> (dsq p<k> p<k+1>))
+  (won (= p1 0)))`);
+    expect(applyMove(g, g.start, 's1')).toEqual([1, 2, 3].map((v, i) => (i === 0 ? 1 : v)));
+    expect(() => parseRuleGame(`(game h (state x 0) (let (f a) a) (move m x (f 1 2)) (won (= x 1)))`)).toThrow(/takes 1 argument/);
+    expect(() => parseRuleGame(`(game h (state x 0) (let (f a) (f a)) (move m x (f 1)) (won (= x 1)))`)).toThrow(/too deeply/);
+    expect(() => parseRuleGame(`(game h (state x 0) (let (abs a) a) (move m x 1) (won (= x 1)))`)).toThrow(/taken/);
+  });
+});
