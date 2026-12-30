@@ -28,17 +28,12 @@
 
 export type Vec3 = [number, number, number];
 
-const SIGNS = /^[+-]*$/;
 /** A `~` literal: signs, and octal digits that each stand for three signs. */
 const PACKED = /^[+0-7-]*$/;
 const DIGITS = /^[0-7]*$/;
 
 /** Longest expansion the helpers produce, so float noise cannot loop forever. */
 export const MAX_SIGNS = 52;
-
-export function isSigns(text: string): boolean {
-  return SIGNS.test(text);
-}
 
 export function isPackedSigns(text: string): boolean {
   return PACKED.test(text);
@@ -98,7 +93,6 @@ export function surrealValue(signs: string): number {
 }
 
 /** Birthday: the day the number is created, which is its number of signs. */
-export const birthday = (signs: string) => signs.length;
 
 /**
  * The surreal tree as intervals: the node reached by `signs`, and the open

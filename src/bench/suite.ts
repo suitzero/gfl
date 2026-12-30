@@ -102,4 +102,3 @@ export function canonicalJson(value: unknown): string {
 
 export const commitment = (file: BenchFile) => createHash('sha256').update(canonicalJson(file.tasks)).digest('hex');
 
-export const tierName = (id: string) => TIERS.find((t) => t.id === id)?.name ?? id;

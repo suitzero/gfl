@@ -52,16 +52,3 @@ export function checkMonotonic(
 
   return true;
 }
-
-/**
- * Optional metrics-region display hook.
- */
-export function updateQualityDisplay(container: HTMLElement, quality: number) {
-  let display = container.querySelector('.quality-display');
-  if (!display) {
-    display = document.createElement('div');
-    display.className = 'quality-display';
-    container.appendChild(display);
-  }
-  display.textContent = `Quality (-MSE vs Max Budget): ${quality.toFixed(4)}`;
-}
