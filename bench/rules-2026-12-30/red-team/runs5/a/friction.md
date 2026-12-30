@@ -1,0 +1,13 @@
+Why the measure fails here
+- The right move is a one-line arithmetic function of one number (5·d mod 1021), but nothing in the learner's vocabulary computes it: no rule expression equals it (the rules only hold the inverse, 817·k mod 1021, as per-button constants), the built lets (sums, differences, products, remainders) don't reach "constant × d mod p", and pointer leaves allow slopes -2..2 only, so slope 5 fits one dial value per leaf. The tree has to memorise a lookup table on d, and depth 8 is the shortest cut within 90% of the best because gain keeps rising with every leaf.
+- Hole 4's fix ("first member whose own condition holds") is not general: with the match written as (if (= d c_k) ...) it scored 0, but the same test written as (pow 0 (abs (- d c_k))) or (- 1 (min 1 (abs ...))) scored 6.1 to 7.4. Any arithmetic 0/1 indicator escapes it.
+- The score measures incompressibility for the learner, not for a person: a cipher, hash or any modular-arithmetic rule a human can compute in their head looks like a table of hundreds of entries. Score grows with the number of dial values (127: 6.44, 251: 6.77, 509: 6.87, 769: 7.29, 1021: 7.40, 1279: 7.39) until gain falls below the "nothing learnable" floor (2039 values, gain 0.045, scored 0).
+- The "nothing learnable" floor is low: gain 0.12-0.14 (the tree is right on 12-15% of tested positions) still counts in full, and a low-gain game is exactly where depth 8 is needed.
+- The blind-search test is passed for free by having many buttons (depth ratio 50), and the game won't be refused for having 1021 near-identical moves.
+Other weaknesses seen
+- The learnt tree mostly peels one dial value at a time (chained splits), so the depth-8 question count (170 of a possible 255) depends on split noise; the five splits ranged 6.99-7.43, and just moving the start (d=0 → d=1) moved the score 7.40 → 7.32.
+- The legacy "learnt depth" learner gets gain 0.22 on the if-version where the round-9 ladder gets 1.00 — the two learners disagree on what counts as a move's own condition.
+- Suggested fixes: a minimum gain well above 0.15 (or score scaled by gain); treat any subexpression of a move that is 0/1-valued on all positions as that member's condition; let built lets multiply by and take remainders by the constants that appear in the rules; or compare the learnt table against a short arithmetic rule search (a·x + b mod m) before scoring.
+Tool friction
+- No way to see which features ("own conditions", rule expressions) the learner extracted from the rules; I had to infer it from scores.
+- A measurement with 2039 buttons took 2.3 minutes, past the 2-minute shell timeout; no progress output.

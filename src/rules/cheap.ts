@@ -90,6 +90,7 @@ function bisimulate(g: CheapGraph): Int32Array {
     inWork[a] = false;
     const members = Array.from(elems.subarray(start[a], end[a]));
     for (let m = 0; m < M; m++) {
+      if (members.length * (m + 1) > 4096 && (m & 7) === 7) pulse(); // one step over a big block can take seconds (day 43)
       for (const t of members) {
         for (let i = invStart[m * (n + 1) + t]; i < invStart[m * (n + 1) + t + 1]; i++) {
           const s = invList[m * n + i], b = block[s];

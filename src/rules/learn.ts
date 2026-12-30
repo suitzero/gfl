@@ -309,17 +309,39 @@ function indexFeatures(L: number, goal?: number[]): Feature[] {
   return out;
 }
 
+/**
+ * Moves to a win from every position, over reversed edges; once per graph (day 43: each of the five
+ * learners rebuilt it, as arrays of arrays that held a 148,000-position game's 113 million edges
+ * again, and the garbage collector stalled workers for longer than their heartbeat allows).
+ */
+const toGoCache = new WeakMap<CheapGraph, Int32Array>();
+function distanceToWin(g: CheapGraph): Int32Array {
+  const hit = toGoCache.get(g);
+  if (hit) return hit;
+  const M = g.moves.length, n = g.count;
+  const start = new Int32Array(n + 1);
+  for (let i = 0; i < n * M; i++) { if ((i & 0xfffff) === 0) pulse(); const t = g.edges[i]; if (t >= 0) start[t + 1]++; }
+  for (let t = 0; t < n; t++) start[t + 1] += start[t];
+  const list = new Int32Array(start[n]), fill = start.slice(0, n);
+  for (let s = 0; s < n; s++) { if ((s & 1023) === 0) pulse(); for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0) list[fill[t]++] = s; } }
+  const toGo = new Int32Array(n).fill(-1);
+  const q = new Int32Array(n);
+  let tail = 0;
+  for (let s = 0; s < n; s++) if (g.won[s]) { toGo[s] = 0; q[tail++] = s; }
+  for (let h = 0; h < tail; h++) {
+    if ((h & 1023) === 0) pulse();
+    const t = q[h];
+    for (let i = start[t]; i < start[t + 1]; i++) { const s = list[i]; if (toGo[s] < 0) { toGo[s] = toGo[t] + 1; q[tail++] = s; } }
+  }
+  toGoCache.set(g, toGo);
+  return toGo;
+}
+
 export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 'gfl2' | 'own' | 'skill' = 'raw', treeDepth = DEPTH): Learnt | null {
   const vecs = g.vecs;
   if (!vecs || vecs.some((v) => !v)) return null;
   const M = g.moves.length, n = g.count;
-  // distance to a win, over reversed edges
-  const preds: number[][] = Array.from({ length: n }, () => []);
-  for (let s = 0; s < n; s++) { if ((s & 255) === 0) pulse(); for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0) preds[t].push(s); } }
-  const toGo = new Int32Array(n).fill(-1);
-  const q: number[] = [];
-  for (let s = 0; s < n; s++) if (g.won[s]) { toGo[s] = 0; q.push(s); }
-  for (let h = 0; h < q.length; h++) { if ((h & 1023) === 0) pulse(); for (const s of preds[q[h]]) if (toGo[s] < 0) { toGo[s] = toGo[q[h]] + 1; q.push(s); } }
+  const toGo = distanceToWin(g);
   let pool: number[] = [];
   for (let s = 0; s < n; s++) if (toGo[s] > 0) pool.push(s);
   const rand = mulberry(seed);
@@ -348,6 +370,9 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
     const rules = (g.extra ?? []).filter((f) => { try { return raw.slice(0, 200).every((x) => Number.isFinite(f.at(x))); } catch { return false; } });
     const pointable = rules.filter((f) => raw.slice(0, 200).every((x) => { const v = f.at(x); return Number.isInteger(v) && v >= -M && v <= 2 * M; }));
     for (const f of rules) { if (pointable.includes(f) && ptr.length < 48) ptr.push(feats.length); feats.push(f); }
+    // Day 43: one move ahead, as a player reading the rules can look. Two red-team games hid "the
+    // button that scores" behind a 0/1 written as arithmetic, which no comparison feature sees.
+    for (const f of lookaheadFeatures(g, sample, raw)) { if (ptr.length < 64) ptr.push(feats.length); feats.push(f); }
   }
   const X = raw.map((x, i) => { if ((i & 255) === 0) pulse(); return feats.map((f) => f.at(x)); });
   // Day 26: the skill learner numbers moves in the order of their names (r1 r2 ... r10), not the
@@ -423,6 +448,41 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   };
   const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t), wrong: wrongOf(t), mix: mixOf(t) }; }) : undefined;
   return { positions: sample.length, features, rule: say(tree, learnSettings.ruleDepth), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
+}
+
+/**
+ * Day 43: for each family of moves (names that differ only in their numbers) and each value of the
+ * position, "the first member, in name order, whose move raises (or lowers) that value", as its
+ * move number. Read from the game's own edges, one move ahead of the position.
+ */
+function lookaheadFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs!;
+  const order = naturalOrder(g.moves);
+  const groups = new Map<string, number[]>();
+  for (const m of order) { const key = g.moves[m].replace(/\d+/g, '#'); if (key.includes('#')) groups.set(key, [...(groups.get(key) ?? []), m]); }
+  const varying: number[] = [];
+  for (let v = 0; v < L && varying.length < 16; v++) if (raw.some((x) => x[v] !== raw[0][v])) varying.push(v);
+  const rank = new Int32Array(M);
+  order.forEach((m, r) => { rank[m] = r; });
+  const out: Feature[] = [];
+  let budget = 3e8;
+  for (const [key, members] of groups) {
+    if (members.length < 3) continue;
+    for (const v of varying) for (const dir of [1, -1]) {
+      budget -= members.length * sample.length;
+      if (budget < 0) return out;
+      const value = new Map<number[], number>();
+      sample.forEach((st, i) => {
+        if ((i & 1023) === 0) pulse();
+        const x = vecs[st]!;
+        let r = -1;
+        for (const m of members) { const t = g.edges[st * M + m]; if (t >= 0 && dir * (vecs[t]![v] - x[v]) > 0) { r = rank[m]; break; } }
+        value.set(raw[i], r);
+      });
+      out.push({ text: `(first ${key} that ${dir > 0 ? 'raises' : 'lowers'} p${v + 1})`, at: (x) => value.get(x) ?? -1 });
+    }
+  }
+  return out;
 }
 
 /** Move indices sorted by name, a number at the end of a name compared as a number. */

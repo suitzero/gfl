@@ -1,0 +1,8 @@
+(game mole
+  (param R 1024 C 3 H 15)
+  (state m 1 h 0)
+  ; whack hole (i,j); only column 1 has moles; the mole pops up in the row you whacked
+  (move w<i>x<j> :for i 1 R j 1 C
+     h (+ h (- 1 (min 1 (+ (abs (- m i)) (- j 1)))))
+     m i)
+  (won (= h H)))

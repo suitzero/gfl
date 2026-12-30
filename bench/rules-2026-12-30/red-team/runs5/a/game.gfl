@@ -1,0 +1,13 @@
+; Cipher lock. A dial shows d (0..1020, starts at 0); 1021 buttons p0..p1020.
+; Pressing button k turns the dial by k. The press counts as correct when
+; button k is the one that matches the dial; twenty correct presses in a row open the lock,
+; a wrong press resets the count. The match test is written in inverse form
+; (dial = 817*k mod 1021) and as arithmetic (pow 0 |x|) instead of a comparison,
+; so no expression in the rules equals the right button.
+; Trick: press the button numbered 5 x dial, mod 1021.
+(game lock
+  (state d 0 s 0)
+  (move p<k> :for k 0 1020
+     d (mod (+ d k) 1021)
+     s (* (+ s 1) (pow 0 (abs (- d (mod (* k 817) 1021))))))
+  (won (= s 20)))
