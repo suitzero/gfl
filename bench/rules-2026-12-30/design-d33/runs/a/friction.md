@@ -1,0 +1,8 @@
+- :mod applies to every name in a (state ...) form, so a wrapped cursor and unwrapped cells need separate state forms; I first got "State 'p' is named twice" with no hint why.
+- % works only inside built names, so wrapping a plain value like p needs (+ (mod (+ p 5) 7) 1) on 1-based indices; I switched to 0-based cells and :mod to save ~12 tokens.
+- Start lists ([2 1 0 2 ...]) are token-expensive; a cheap closed form like (- 6 k) shapes the design more than the puzzle should.
+- The 80-token cap blocks adding a fourth move or a let like "crate under the crane" (c<p>) that would let the learner read the key quantity; every idea had to fit in about 7 tokens.
+- The 300,000-position cap pins the size: 7 bays (282,240) fits, 8 does not, and size turned out to be the biggest lever on the score.
+- Score is noisy between variants (splits range 3.0-4.0 on some), so comparing near-equal designs needs more seeds and more time per try.
+- The bisimulation merge can collapse a game drastically (my painting-roller draft went from 45,913 to 373 classes); there is no command to see the merged size without running a full depth measurement (--no-learn helps but still runs the cheap players).
+- No way to ask why the learner fails on a position other than --wrong; a "what features did the tree use" summary would help design.

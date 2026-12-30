@@ -1,0 +1,10 @@
+- The 80-token limit is the main constraint: one name built from a position, like c<(a+d)%9>, costs about 8 tokens, so any grid game with pushing (Sokoban style: player, box, cell behind the box) came out at 100-150 tokens and had to be dropped.
+- A function cannot build a name from its argument: (let (c i) b<i>) gives "Unknown name 'b<i>'". So a "cell at index" helper is impossible and every dynamic cell read has to be written out in full.
+- A reduction is not allowed inside <...> (b<(... (min j ...) ...)>), so "slide until blocked" needs a separate let family for each direction and cell, which is too expensive.
+- An :each column can't stand for part of a name: a<i>, with a bound by :each to x or y, gives "Unknown name 'a1'". So the x/y symmetry of a move can't be shared, and every direction is written again.
+- One (state ...) form can't mix a plain name and a :for family; the :for spreads to all of them and gives "State 'p' is named twice".
+- Negative numbers and offsets like -1 and -6 cost several tokens each, which pushes designs toward tori and the % operator, but % inside names costs a lot too.
+- When a move writes the same name twice (r0 with a slide distance of 0) it's a hard error, not a guard-style no-op, so I had to add guards just for edge cases.
+- Missing: a cheap built-in for "cell at offset o from p in a WxH grid, or wall if outside". It would let small push and slide games fit in the limit.
+- The reason "no won position is reachable" gives no hint why (e.g. too few tiles of a colour). I wasted a run on a won condition that needed three tiles of a colour that only had two.
+- The score moves between splits from 4.00 to 5.43 on the same game, so comparing two designs a few tenths apart is noise unless you use --seeds.

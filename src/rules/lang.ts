@@ -519,6 +519,28 @@ function substituteParams(f: SExpr, values: Map<string, number>): SExpr {
  * pattern used for both axes, or in every assignment of a move, had to be written out each time.
  * Functions are expanded before anything else is read, so they cost nothing when the game runs.
  */
+/**
+ * A function's body with its arguments put in. Inside a built name an argument stays an index, as
+ * in (let (cell i) b<i>): (cell p) is b<p>, the cell p points at, and (cell 3) is b3 (day 34: the
+ * first version left b<i> unknown).
+ */
+function putArgs(f: SExpr, args: Map<string, SExpr>, fn: string): SExpr {
+  if (f.kind === 'symbol') {
+    const a = args.get(f.value);
+    if (a) return a;
+    if (!f.value.includes('<')) return f;
+    const value = f.value.replace(/<([^<>]*)>/g, (_w, body: string) => `<${body.replace(IDENT, (id) => {
+      const x = args.get(id);
+      if (!x) return id;
+      if (x.kind === 'number' || x.kind === 'symbol') return String(x.value);
+      throw new RuleError(`In (${fn} ...), ${id} is used inside ${f.value}, so it must be given a number or a name, not ${printForm(x)}`);
+    })}>`);
+    return { ...f, value };
+  }
+  if (f.kind === 'list') return { ...f, items: f.items.map((x) => putArgs(x, args, fn)) };
+  return f;
+}
+
 /** Forms the compiler reads itself, which a function may not be named. */
 const SPECIAL = new Set(['if', 'cond', 'and', 'or', 'in', 'at', '=', '!=', 'for', 'state', 'let', 'won', 'move', 'law', 'param', 'game']);
 
@@ -546,8 +568,8 @@ function expandFunctions(body: SExpr[]): SExpr[] {
     const name = (items[0] as { value: string }).value;
     if (depth > 32) throw new RuleError(`Function ${name} calls itself too deeply`);
     if (items.length - 1 !== h.params.length) throw new RuleError(`(${name} ...) takes ${h.params.length} argument${h.params.length === 1 ? '' : 's'}, got ${items.length - 1}`);
-    const env: Env = new Map(h.params.map((p, i) => [p, items[i + 1]] as [string, Val]));
-    return expand(substitute(h.body, env, `(${name} ...)`), depth + 1);
+    const args = new Map(h.params.map((p, i) => [p, items[i + 1]]));
+    return expand(putArgs(h.body, args, name), depth + 1);
   };
   return rest.map((f) => expand(f, 0));
 }
@@ -583,7 +605,7 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
           if (n.kind !== 'symbol') throw new RuleError(`In (state ...), expected a name, got ${printForm(n)}`);
           const nm = expandName(n.value, env, '(state ...)');
           if (nm.includes('<')) throw new RuleError(`State name ${nm} uses a name that is not a loop variable`);
-          if (names.includes(nm)) throw new RuleError(`State '${nm}' is named twice`);
+          if (names.includes(nm)) throw new RuleError(`State '${nm}' is named twice${members.length > 1 ? ': the :for of a (state ...) form repeats every name in it (and its :mod covers them all), so give a plain name a (state ...) form of its own' : ''}`);
           names.push(nm);
           // A list of values gives one to each member of the family, in order: (state c<r><k> [1 0 ...] :for r 1 2 k 1 2).
           const v = o.rest[i + 1];

@@ -125,3 +125,17 @@ describe('lets with arguments (day 32)', () => {
     expect(() => parseRuleGame(`(game h (state x 0) (let (abs a) a) (move m x 1) (won (= x 1)))`)).toThrow(/taken/);
   });
 });
+
+describe('function arguments inside built names (day 34)', () => {
+  it('stay indexes: (cell p) reads the cell p points at, (cell 2) is b2', () => {
+    const g = parseRuleGame(`(game h (state b<k> (* 10 k) :for k 1 3) (state p 3)
+  (let (cell i) b<i>)
+  (move m b1 (cell p) b2 (cell 3))
+  (won (= b1 0)))`);
+    expect(applyMove(g, g.start, 'm').slice(0, 3)).toEqual([30, 30, 30]);
+    expect(() => parseRuleGame(`(game h (state b<k> 0 :for k 1 3) (state p 1) (let (cell i) b<i>) (move m b1 (cell (+ p 1))) (won (= b1 1)))`)).toThrow(/number or a name/);
+  });
+  it('a repeated state name says why', () => {
+    expect(() => parseRuleGame(`(game h (state p 0 c<k> 0 :for k 1 3) (move m p 1) (won (= p 1)))`)).toThrow(/form of its own/);
+  });
+});

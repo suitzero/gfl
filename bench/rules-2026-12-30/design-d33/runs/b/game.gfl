@@ -1,0 +1,9 @@
+; Gap Lines: a 3x3 tray  a b c / d e f / g h i  of coloured tiles (1, 2, 3) and two gaps (0).
+; A line can turn only if it holds a gap: every tile in it slides one step on and the last wraps to the front.
+; The three rows turn, but only the left column (a d g) does, so every crossing between rows goes through it.
+; Win: colour 3 in the top-left corner and colour 1 in the bottom-right corner.
+(game z
+ (state a 1 b 1 c 1 d 2 e 0 f 2 g 3 h 0 i 3)
+ (move <m> :each [m x y z] [p a b c] [q d e f] [r g h i] [s a d g]
+   :if (not (* x y z)) x z y x z y)
+ (won (= [a i] [3 1])))
