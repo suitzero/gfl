@@ -148,13 +148,13 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'design') {
     const theme = values.theme ?? 'free';
     if (!DESIGN_THEMES[theme]) throw new Error(`themes: ${Object.keys(DESIGN_THEMES).join(' ')}`);
-    log(designSheet(theme, values.lang === 'py' ? 'py' : 'game', cli, DEPTH_LIMIT, PLAYOUTS, values.round === '4' ? 4 : values.round === '8' ? 8 : values.round === '9' ? 9 : 3));
+    log(designSheet(theme, values.lang === 'py' ? 'py' : 'game', cli, DEPTH_LIMIT, PLAYOUTS, sheetRound(values.round)));
     return 0;
   }
   if (sub === 'depth') {
     const file = positionals[0];
     if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..9] [--brief] [--far N] [--no-learn] [--seeds N] [--rule-depth N]');
-    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : values.round === '6' ? 6 : values.round === '7' ? 7 : values.round === '8' ? 8 : values.round === '9' ? 9 : 3;
+    const round = parseRound(values.round);
     depthSettings.learn = !values['no-learn'];
     depthSettings.seeds = Math.max(1, Math.min(20, Number(values.seeds ?? 3) || 3));
     learnSettings.ruleDepth = Math.max(1, Math.min(8, Number(values['rule-depth'] ?? 2) || 2));
@@ -162,7 +162,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     const d = depthOf(file, provided, values.brief ? undefined : (line) => process.stderr.write(`${line}\n`));
     if (d.error) { log(`ERROR ${d.error}`); return 1; }
     const why = whyNot(d, round);
-    const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${round === 4 ? 'depth ratio: the best cheap player\'s count / positions on the best win' : round === 5 ? 'learnt depth: log2 of the depth ratio x what a learnt rule gains' : round === 6 ? 'learnt depth with rules in GFL expressions' : round === 7 ? 'learnt depth with whole-board GFL reductions' : round === 8 ? 'learnt depth with lets the learner builds itself' : round === 9 ? 'skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits' : 'fewest moves to win / tokens'})${why ? ` - this game does not count: ${why}` : ''}`;
+    const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${SCORE_MEANING[round]})${why ? ` - this game does not count: ${why}` : ''}`;
     if (values.brief) {
       // One line, for trying many variants (asked for on day 10).
       const c = d.cheap;
@@ -234,7 +234,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'designreport') {
     const dir = positionals[0];
     if (!dir) throw new Error('gfl rules designreport <dir> [--round 1]');
-    const round = values.round === '1' ? 1 : values.round === '2' ? 2 : values.round === '4' ? 4 : values.round === '5' ? 5 : values.round === '6' ? 6 : values.round === '7' ? 7 : values.round === '8' ? 8 : values.round === '9' ? 9 : 3;
+    const round = parseRound(values.round);
     const rows = readdirSync(dir).filter((d) => /-(gfl|py)$/.test(d)).sort().map((d) => {
       const file = join(dir, d, d.endsWith('-py') ? 'game.py' : 'game.gfl');
       const r = existsSync(file) ? depthOf(file) : null;
@@ -497,3 +497,19 @@ async function depthMany(files: string[], round: DesignRules, workers: number, c
   log(`${files.length} games on ${workers} workers in ${((Date.now() - t0) / 1000).toFixed(1)} s (${stats.grains} grains, ${stats.deaths.length} workers lost${stats.deaths.length ? ` (${stats.deaths.map((d) => d.reason).join(", ")})` : ""}, ${stats.hedges} hedged)`);
   return bad ? 1 : 0;
 }
+
+/** `--round N` for depth and designreport: rounds 1 to 9 of the design series, 3 if not given. */
+const parseRound = (v: string | undefined): DesignRules => (v && /^[1-9]$/.test(v) ? Number(v) : 3) as DesignRules;
+/** The design sheet has its own text for rounds 4, 8 and 9 only. */
+const sheetRound = (v: string | undefined): 3 | 4 | 8 | 9 => { const r = parseRound(v); return r === 4 || r === 8 || r === 9 ? r : 3; };
+
+/** What each round's score means, for the score line. */
+const SCORE_MEANING: Record<DesignRules, string> = {
+  1: 'fewest moves to win / tokens', 2: 'fewest moves to win / tokens', 3: 'fewest moves to win / tokens',
+  4: "depth ratio: the best cheap player's count / positions on the best win",
+  5: 'learnt depth: log2 of the depth ratio x what a learnt rule gains',
+  6: 'learnt depth with rules in GFL expressions',
+  7: 'learnt depth with whole-board GFL reductions',
+  8: 'learnt depth with lets the learner builds itself',
+  9: 'skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits',
+};
