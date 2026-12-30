@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseRuleGame, RuleError, evalWithParams } from './lang';
+import { parseRuleGame, RuleError } from './lang';
+import { parseFormula } from './formula';
 import { askSame, checkLaws, sameCounterexample } from './ask';
 import { checkRuleGame, distinguish, gradeGFL } from './judge';
 import { gameById } from './games';
@@ -32,9 +33,18 @@ describe('params: a game says what it needs, a run provides it', () => {
     expect(() => parseRuleGame('(game g (param i 3) (state a<i> 0 :for i 1 3) (move x a1 1))')).toThrow(RuleError);
   });
 
-  it('evaluates formulas over params', () => {
-    expect(evalWithParams('(pow m (- n 1))', { m: 3, n: 4 })).toBe(27);
-    expect(evalWithParams('(fact n)', { n: 5 })).toBe(120);
+  it('evaluates formulas exactly, in Python style or GFL prefix', () => {
+    expect(parseFormula('(pow m (- n 1))')({ m: 3, n: 4 })).toBe(27n);
+    expect(parseFormula('m**(n-1) if n % 2 == 0 else (m**n // 2 if m % 2 == 0 else m**n)')({ m: 4, n: 5 })).toBe(512n);
+    expect(parseFormula('(factorial(n) if n % 2 == 1 else 2 * factorial(n // 2) ** 2) if w == 3 else factorial(n) // 2')({ n: 30, w: 3 })).toBe(2n * 1307674368000n ** 2n);
+    expect(parseFormula('(if (= (mod n 2) 0) (fact n) (/ (fact n) 2))')({ n: 25 })).toBe(15511210043330985984000000n / 2n);
+    expect(() => parseFormula('k + 1')({ n: 1 })).toThrow(/not a param/);
+  });
+
+  it('allows parentheses inside a built name', () => {
+    const g = parseRuleGame('(game r (param n 5) (state p<k> k :for k 1 n) (move l (for k 1 n p<k> p<(k-2)%n+1>)))');
+    expect(g.moves[0].src.assigns[0]).toEqual(['p1', expect.anything()]);
+    expect(parseRuleGame('(game r (state a 1 b 2) (move x a b b a) (won (< a b)))').lets).toEqual(['won']);
   });
 });
 
@@ -42,10 +52,11 @@ describe('sweeps', () => {
   it('reads ranges', () => {
     expect(parseRange('m=2..4')).toEqual(['m', [2, 3, 4]]);
     expect(parseRange('n=3,5')).toEqual(['n', [3, 5]]);
+    expect(parseRange('n=2..3,9')).toEqual(['n', [2, 3, 9]]);
   });
 
   it('checks exact answers against search, and a formula at every size', () => {
-    const rows = sweep(RING, [parseRange('n=2..5'), parseRange('m=3,4')], { ask: new Set(['reachable', 'shortest', 'laws']), expect: [['reachable', '(pow m (- n 1))']], limit: 300_000, crossLimit: 300_000 });
+    const rows = sweep(RING, [parseRange('n=2..5'), parseRange('m=3,4')], { ask: new Set(['reachable', 'shortest', 'laws']), expect: [['reachable', 'm**(n-1)']], limit: 300_000, crossLimit: 300_000 });
     expect(rows.length).toBe(8);
     for (const r of rows) expect(r.cross.every((c) => c.ok)).toBe(true);
     // m^(n-1) is right for an even number of wheels, wrong for an odd number.

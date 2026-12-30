@@ -1,0 +1,11 @@
+(game hanoi
+  (state p<d> 1 :for d 1 4)
+  (let top<k> (min d :for d 1 4 :where (= p<d> k) :else 5) :for k 1 3)
+  (move m<a><b> :for a 1 3 b 1 3 :where (!= a b)
+     :if (< top<a> top<b>)
+     p<top<a>> b)
+  (law H1 (m23 m23) (m23))
+  (law H2 (m21 m31) (m31 m21))
+  (law H3 (m23 m32) ())
+  (law H4 (m13 m31 m13) (m13))
+  (law H5 (m32 m31) (m31 m32)))

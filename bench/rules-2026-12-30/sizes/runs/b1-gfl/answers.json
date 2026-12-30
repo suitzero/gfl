@@ -1,0 +1,6 @@
+{"topspin": "(factorial(n) if n % 2 == 1 else 2 * factorial(n // 2) ** 2) if w == 3 else (factorial(n) if n % 2 == 0 else factorial(n) // 2)",
+ "laws": [{"claim": "S1", "holds": true},
+          {"claim": "S2", "holds": false, "length": 2, "moves": "u u"},
+          {"claim": "S3", "holds": false, "length": 2, "moves": "u l"},
+          {"claim": "S4", "holds": true},
+          {"claim": "S5", "holds": false, "length": 2, "moves": "u u"}]}

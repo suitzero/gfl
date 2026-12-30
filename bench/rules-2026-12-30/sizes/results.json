@@ -1,0 +1,58 @@
+[
+ {
+  "run": "a1-gfl",
+  "formula": "30/30",
+  "laws": "5/5",
+  "files": 2,
+  "tokens": 218
+ },
+ {
+  "run": "a1-py",
+  "formula": "30/30",
+  "laws": "5/5",
+  "files": 2,
+  "tokens": 818
+ },
+ {
+  "run": "a2-gfl",
+  "formula": "30/30",
+  "laws": "5/5",
+  "files": 2,
+  "tokens": 218
+ },
+ {
+  "run": "a2-py",
+  "formula": "30/30",
+  "laws": "5/5",
+  "files": 2,
+  "tokens": 804
+ },
+ {
+  "run": "b1-gfl",
+  "formula": "12/12",
+  "laws": "5/5",
+  "files": 2,
+  "tokens": 289
+ },
+ {
+  "run": "b1-py",
+  "formula": "12/12",
+  "laws": "5/5",
+  "files": 4,
+  "tokens": 1571
+ },
+ {
+  "run": "b2-gfl",
+  "formula": "12/12",
+  "laws": "5/5",
+  "files": 2,
+  "tokens": 303
+ },
+ {
+  "run": "b2-py",
+  "formula": "12/12",
+  "laws": "5/5",
+  "files": 2,
+  "tokens": 711
+ }
+]

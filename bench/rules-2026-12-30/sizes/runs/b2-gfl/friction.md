@@ -1,0 +1,6 @@
+- `p<(k-2)%n+1>` is rejected with a vague "takes name expression pairs" error; parentheses inside `<...>` seem unsupported, so the left rotation had to be written as `(for k 2 n p<k> p<k-1>) p1 p<n>`.
+- The error message did not point at the offending name, so I had to guess which part of the move was wrong.
+- `rules sweep --expect` takes GFL syntax (`fact`, `pow`, `mod`) while answers.json wants a Python expression (`factorial`, `**`, `%`), so the formula had to be written twice and translated by hand.
+- No way to ask sweep to fit/suggest a formula or show factorizations of the counts; I had to recognise n!, n!/2 and 2*((n/2)!)^2 myself.
+- Laws give a counterexample move sequence but not a list of all shortest ones; fine here, but I had to reason by hand that 2 is minimal (the tool says it is, which I trusted after checking).
+- Inverse of a move (l for r) has to be written out by hand; a way to declare `l` as the inverse of `r` would save repetition.

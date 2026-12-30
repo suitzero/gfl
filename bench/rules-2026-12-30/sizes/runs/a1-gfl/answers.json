@@ -1,0 +1,6 @@
+{"ring": "m**(n-1) if n % 2 == 0 else (m**n if m % 2 == 1 else m**n // 2)",
+ "laws": [{"claim": "H1", "holds": true},
+          {"claim": "H2", "holds": false, "length": 2, "moves": "m12 m13"},
+          {"claim": "H3", "holds": false, "length": 1, "moves": "m13"},
+          {"claim": "H4", "holds": true},
+          {"claim": "H5", "holds": false, "length": 1, "moves": "m13"}]}

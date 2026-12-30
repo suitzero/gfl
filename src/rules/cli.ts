@@ -48,7 +48,7 @@ export const RULES_USAGE = `Usage:
   gfl rules check <game> <dir>            grade game.gfl + moves.json, game.py and answers.json in <dir>
   A mismatch is shown as the shortest failing prefix of any run; for (game ...) rules, also the
   fewest moves from the start after which they and the game can be told apart.
-  gfl rules sweep <game.gfl> m=2..6 [n=3,4] [--ask reachable,shortest,laws] [--expect reachable="(pow m (- n 1))"]
+  gfl rules sweep <game.gfl> m=2..6 [n=3,4] [--ask reachable,shortest,laws] [--expect reachable="m**(n-1)"]
                                           the same rules at every size: answers, laws, the tool's exact answers
                                           checked against search, and your formulas checked
   --set m=3 (any command that reads a game.gfl): a value for the game's (param m ...)
@@ -326,7 +326,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     for (const a of ask) if (!['reachable', 'shortest', 'laws'].includes(a)) throw new Error(`--ask takes reachable, shortest, laws; got '${a}'`);
     const expect = (values.expect ?? []).map((e) => {
       const k = e.indexOf('=');
-      if (k < 0) throw new Error(`--expect takes what=formula, as in reachable="(pow m 7)"; got '${e}'`);
+      if (k < 0) throw new Error(`--expect takes what=formula, as in reachable="m**7"; got '${e}'`);
       return [e.slice(0, k).trim(), e.slice(k + 1).trim().replace(/^"|"$/g, '')] as [string, string];
     });
     const rows = sweep(readFileSync(file, 'utf8'), rs.map(parseRange), { ask: ask as never, expect, limit: values.limit ? Number(values.limit) : SEARCH_LIMIT, crossLimit: SEARCH_LIMIT });

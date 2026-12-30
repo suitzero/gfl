@@ -1,0 +1,5 @@
+(game ring
+  (param n 5 m 3)
+  (state w<k> 0 :for k 1 n :mod m)
+  (move a<i> :for i 1 n
+     w<i> (+ w<i> 1) w<i%n+1> (+ w<i%n+1> 1)))

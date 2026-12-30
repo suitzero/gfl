@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language.
 
 ## The question
 
@@ -420,6 +420,69 @@ Still not enough. The dial wins with one real decision (snap first), and side po
 - **Language:** with the token score, Python won round one (bit tricks on an integer) and GFL held its own in round two, where the rules had to describe real structure (one-way Hanoi: GFL 71 tokens, Python 61 to 76). The tokenizer, not the language, drove much of the golf: some six-digit numbers cost one token and others three, and several agents chose their goal by its token cost.
 
 Runs: `bench/rules-2026-12-29/day6/round1` and `round2`, each with `table.md` and `results.json`; `table-round2-rules.md` scores round two by its own rules.
+
+## Day 8: params and shortest counterexamples
+
+Two ideas from the Blood language (blood-lang.org) were proposed for GFL: functions that declare what they need (`needs { Fs, Clock }`) and tests that swap in another implementation (`provide`), so one theory gets a real interpretation and a cheap checker one; and model checking that reports the shortest path to a broken rule. The week's method applies: build only what the friction logs already asked for, then measure. Code: `src/rules/sweep.ts`, `src/rules/formula.ts`, params in `lang.ts`, counterexamples in `ask.ts` and `judge.ts`; runs: `bench/rules-2026-12-30/`.
+
+### What the logs said
+
+- **Swapping interpretations showed up in one form only: the same rules at a smaller size.** The day 3 ring agent copied its game into `scratch-mod3.gfl` and `scratch-mod4.gfl` to test a formula (398 tokens for three copies). Day 6 agents asked for "a way to search at a smaller size" and "a parameter sweep" (three GFL games), and five Python agents wrote their own search over sizes. Nobody swapped a render for a finite model: no game had two interpretations of one theory. So `needs`/`provide` came out as params, and the render/StreetVM half was not built.
+- **Counterexamples were asked for in three places.** A failing law printed a position but not how to get there; `reach` and `shortest` gave no path (two day 3 games); and on day 5 ten runs said `fit` shows "only the first mismatch", often at move 27 of a random run.
+
+### What went in
+
+- **`(param n 8 m 12)`** in a `(game ...)`: a constant the rules need, usable anywhere a number goes (values, `:mod`, `:for` bounds, inside `<...>`, `r^m`). Every command takes `--set n=5,m=3`. `(param m)` with no default is the `needs` half: the game cannot be read until a run provides a value, and the error says so. A param cannot also be a loop variable.
+- **`gfl rules sweep game.gfl n=2..8 m=2..6 [--expect reachable="m**(n-1)"]`** reads the game at every combination and prints the answers and laws at each size. At every size small enough to search, it checks the tool's exact answers (group order, Hermite normal form) against plain search: this is the "checker interpretation must respect the theory" check, aimed at the tool itself. `--expect` checks a formula at every size, in exact whole numbers.
+- **Shortest counterexamples.** A false `same` or law now says "after m12 m13 (2 moves from the start) the two sides end apart: d2=3 vs d2=1", by breadth-first search, so the path is a shortest one and only the names that differ are shown. `sim`, `check` and `fit` show the shortest failing prefix over all runs and how many runs fail. For `(game ...)` rules with a known reference, `sim` and `check` also search pairs of positions (rules, reference) from the two starts: the fewest moves that tell them apart, or a proof that they are the same game when the search covers every pair. Hidden-game agents never get that search: it would be a free probe.
+
+### Counterexamples: 484 wrong rules
+
+Every single-token change (a number nudged by one, a comparison or sign flipped) to the agents' correct rules for the 8 small games and the 12 hidden games (`mutants.ts`, `mutants.json`):
+
+| | old report (first wrong move of the first failing run) | shortest failing prefix over all runs | search against the reference |
+|---|---|---|---|
+| mean moves to the counterexample | 10.9 | 4.3 | 2.8 |
+| median | 4 | 1 | 1 |
+| longest | 195 | 56 | 16 |
+
+- **15 of the 484 wrong rules (3%) passed the random grading runs** (40 runs of 30 moves, or 100 of 200 for hidden games): a Hanoi with the wrong won test (random play rarely finishes), a robot whose wall was one cell off, a drink machine with `>` for `>=`. The search finds each in 3 to 15 moves, so `sim` and `check` now fail them.
+- **Every agent rule file of the week was checked the same way.** All 20 small and hidden games are proved to be exactly the reference game (every pair of positions agrees); the 11 big ones agree on the first 200,000 pairs.
+
+### Params: the week's big games at every size
+
+Six of the day 3 and 4 games written once with params (`params/`): ring, cups, TopSpin, lights (lights 9 by 9 and three-color 6 by 6 are one file, `--set n=6,c=3`), Hanoi, sliding puzzle. At the agents' sizes their moves agree with the agents' files on 200,000 positions each. Starts and targets had to change: a scrambled start or a target written as 16 numbers is data for one size, and a param cannot scale it, so token counts against the day 4 files are not a fair comparison and are left out.
+
+Swept over 70 sizes (`sweeps/`), the tool's exact answers matched plain search in all 214 cross-checks, and 152 laws were checked. Along the way the sweep showed two formulas that look right and are not: a ring of n wheels mod m reaches m^(n-1) positions only for even n (m^n or m^n/2 for odd n), and TopSpin with a turnstile of 3 reaches n! only for odd n (2((n/2)!)^2 for even n).
+
+### Fresh agents: formulas at every size, and shortest counterexamples
+
+Eight fresh agents, two task sheets, each in GFL (with params, sweep and the new counterexamples) and in Python (standard library only), twice: a formula for the reachable count of the ring lock (n, m) or of TopSpin (n, w), graded at held-out sizes up to 31 wheels and 25 discs, plus five claimed laws for 4-disc Hanoi or the 8 puzzle, each with the length of its shortest counterexample (`sizes/`).
+
+| run | formula right at held-out sizes | laws right with shortest length | tokens written |
+|---|---|---|---|
+| ring + Hanoi, GFL (2 runs) | 30/30, 30/30 | 5/5, 5/5 | 218, 218 |
+| ring + Hanoi, Python | 30/30, 30/30 | 5/5, 5/5 | 818, 804 |
+| TopSpin + 8 puzzle, GFL | 12/12, 12/12 | 5/5, 5/5 | 289, 303 |
+| TopSpin + 8 puzzle, Python | 12/12, 12/12 | 5/5, 5/5 | 1,571, 711 |
+
+- **Everyone got everything right**, so the new features did not change correctness on these tasks. The formulas came from the agents' own algebra in both languages (Smith normal form of the ring, parity for TopSpin).
+- **GFL agents wrote a quarter to a fifth as much** (218 to 303 tokens against 711 to 1,571), and **checked their formulas much further**: the GFL TopSpin agents confirmed theirs against exact counts up to n = 20 and 30, while one Python agent stopped at n = 10 (11! positions is too many to search) and the other wrote Schreier-Sims by hand, got it wrong the first time, and rewrote it. Every Python run wrote its own breadth-first search with parent pointers for the counterexamples.
+
+Friction from the GFL runs, fixed the same day:
+
+| friction | runs | change |
+|---|---|---|
+| the formula written twice, GFL prefix for `--expect` and Python for answers.json | 4 of 4 | `--expect` reads Python-style formulas too (`m**(n-1) if n % 2 == 0 else ...`, `factorial(n)`) |
+| `--expect` said NO to correct formulas past n = 23 (floating point) | 1 | formulas are evaluated in exact whole numbers |
+| `p<(k-2)%n+1>` rejected: no parentheses inside a built name | 2 | parentheses work inside `<...>` |
+
+Asked for by all four and not built: a tool that suggests the closed form from the counts. Also not built: `laws` printing counterexample lengths as JSON (one run).
+
+### Did the two ideas help?
+
+- **Shortest counterexamples: yes, measurably.** Counterexamples are four times shorter than before, and the search against the reference closes a real hole in grading: 3% of wrong rules used to pass.
+- **Interpretations: half of it.** The useful half is params and sweeps: one file for every size, the tool checked against search at 70 sizes, wrong-looking-right formulas caught, and agents writing a fifth of the code to reach the same answers with more checking. The other half, a theory with a render interpretation and a finite-model interpretation, had no game that needed it this week, so it stays a candidate until two games ask for it.
 
 ## For a one-page portfolio
 

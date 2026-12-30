@@ -1,0 +1,12 @@
+(game puzzle8
+  (state c<k> [1 2 3 4 5 6 7 8 0] :for k 1 9)
+  (let b (min k :for k 1 9 :where (= c<k> 0) :else 0))
+  (move u :if (> b 3) c<b> c<b-3> c<b-3> 0)
+  (move d :if (< b 7) c<b> c<b+3> c<b+3> 0)
+  (move l :if (!= (mod b 3) 1) c<b> c<b-1> c<b-1> 0)
+  (move r :if (!= (mod b 3) 0) c<b> c<b+1> c<b+1> 0)
+  (law S1 (l r l) (l))
+  (law S2 (d d) (d))
+  (law S3 (d r) (r d))
+  (law S4 (u u u) (u u))
+  (law S5 (u d) ()))

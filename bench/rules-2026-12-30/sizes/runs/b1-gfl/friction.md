@@ -1,0 +1,8 @@
+- `p<(k-2)%n+1>` is rejected ("takes name expression pairs after its options"): no parentheses inside `<...>`, so the left rotation had to be written as a special case `p1 p<n>` plus `(for k 2 n p<k> p<k-1>)` instead of one wrap-around loop like `r`.
+- The parse error for the bad `<...>` blamed the move's argument shape, not the name; it took a guess to find the cause.
+- `sweep --expect` evaluates the formula in floating point: from n=24 on, a correct factorial formula prints "NO (got ...)" against the exact integer count (15 of 50 false mismatches), so large sizes can't confirm a formula.
+- The sweep at n up to 30 ran past two minutes; no progress output or per-size timing to tell which size was slow.
+- The answer formula had to be written twice in two syntaxes: GFL prefix for `--expect` and Python infix for answers.json; no way to print one from the other.
+- No way to ask sweep to fit or suggest a formula; I had to read off n!, n!/2 and 2((n/2)!)^2 by hand from the counts.
+- The 8-puzzle blank cell needed a hand-written `(let b (sum k ... :where (= c<k> 0)))`; an "index of" / argmin-where reduction would be more direct.
+- Each of the four 8-puzzle moves repeats the same swap pattern (`c<b> c<b+o> c<b+o> 0`); an :each over [name offset guard] rows would fold them, but guards per member weren't obviously supported so I wrote four moves.

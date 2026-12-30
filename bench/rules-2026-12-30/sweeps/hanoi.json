@@ -1,0 +1,429 @@
+[
+ {
+  "params": {
+   "n": 2
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "9",
+    "got": "9",
+    "ok": true
+   },
+   {
+    "what": "law twice",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law there-back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "9",
+    "got": "9",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "3",
+    "got": "3",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "9",
+   "proof": true,
+   "how": "9 pattern(s) of the special values times 1 rearrangements of the other values"
+  },
+  "shortest": {
+   "value": 3,
+   "proof": true,
+   "how": "breadth-first search: the shortest"
+  },
+  "laws": [
+   {
+    "name": "twice",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "there-back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 3
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "27",
+    "got": "27",
+    "ok": true
+   },
+   {
+    "what": "law twice",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law there-back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "27",
+    "got": "27",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "7",
+    "got": "7",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "27",
+   "proof": true,
+   "how": "27 pattern(s) of the special values times 1 rearrangements of the other values"
+  },
+  "shortest": {
+   "value": 7,
+   "proof": true,
+   "how": "breadth-first search: the shortest"
+  },
+  "laws": [
+   {
+    "name": "twice",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "there-back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 4
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "81",
+    "got": "81",
+    "ok": true
+   },
+   {
+    "what": "law twice",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law there-back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "81",
+    "got": "81",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "15",
+    "got": "15",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "81",
+   "proof": true,
+   "how": "81 pattern(s) of the special values times 1 rearrangements of the other values"
+  },
+  "shortest": {
+   "value": 15,
+   "proof": true,
+   "how": "breadth-first search: the shortest"
+  },
+  "laws": [
+   {
+    "name": "twice",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "there-back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 5
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "243",
+    "got": "243",
+    "ok": true
+   },
+   {
+    "what": "law twice",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law there-back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "243",
+    "got": "243",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "31",
+    "got": "31",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "243",
+   "proof": true,
+   "how": "243 pattern(s) of the special values times 1 rearrangements of the other values"
+  },
+  "shortest": {
+   "value": 31,
+   "proof": true,
+   "how": "breadth-first search: the shortest"
+  },
+  "laws": [
+   {
+    "name": "twice",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "there-back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 6
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "729",
+    "got": "729",
+    "ok": true
+   },
+   {
+    "what": "law twice",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law there-back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "729",
+    "got": "729",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "63",
+    "got": "63",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "729",
+   "proof": true,
+   "how": "729 pattern(s) of the special values times 1 rearrangements of the other values"
+  },
+  "shortest": {
+   "value": 63,
+   "proof": true,
+   "how": "breadth-first search: the shortest"
+  },
+  "laws": [
+   {
+    "name": "twice",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "there-back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 7
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "2187",
+    "got": "2187",
+    "ok": true
+   },
+   {
+    "what": "law twice",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law there-back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "2187",
+    "got": "2187",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "127",
+    "got": "127",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "2187",
+   "proof": true,
+   "how": "2187 pattern(s) of the special values times 1 rearrangements of the other values"
+  },
+  "shortest": {
+   "value": 127,
+   "proof": true,
+   "how": "breadth-first search: the shortest"
+  },
+  "laws": [
+   {
+    "name": "twice",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "there-back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ },
+ {
+  "params": {
+   "n": 8
+  },
+  "cross": [
+   {
+    "what": "reachable",
+    "want": "6561",
+    "got": "6561",
+    "ok": true
+   },
+   {
+    "what": "law twice",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   },
+   {
+    "what": "law there-back",
+    "want": "true",
+    "got": "true",
+    "ok": true
+   }
+  ],
+  "expect": [
+   {
+    "what": "reachable",
+    "want": "6561",
+    "got": "6561",
+    "ok": true
+   },
+   {
+    "what": "shortest",
+    "want": "255",
+    "got": "255",
+    "ok": true
+   }
+  ],
+  "reachable": {
+   "value": "6561",
+   "proof": true,
+   "how": "6561 pattern(s) of the special values times 1 rearrangements of the other values"
+  },
+  "shortest": {
+   "value": 255,
+   "proof": true,
+   "how": "breadth-first search: the shortest"
+  },
+  "laws": [
+   {
+    "name": "twice",
+    "holds": true,
+    "proof": true
+   },
+   {
+    "name": "there-back",
+    "holds": true,
+    "proof": true
+   }
+  ]
+ }
+]

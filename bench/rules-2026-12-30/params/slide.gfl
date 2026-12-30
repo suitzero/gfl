@@ -1,0 +1,11 @@
+(game slide
+  (param w 4 h 4)
+  (state t<k> (mod k (* w h)) :for k 1 (* w h))
+  (let b (min k :for k 1 (* w h) :where (= t<k> 0) :else 0))
+  (let col (mod (- b 1) w))
+  (move u :if (> b w) t<b> t<b-w> t<b-w> 0)
+  (move d :if (<= b (* w (- h 1))) t<b> t<b+w> t<b+w> 0)
+  (move l :if (> col 0) t<b> t<b-1> t<b-1> 0)
+  (move r :if (< col (- w 1)) t<b> t<b+1> t<b+1> 0)
+  (won (all (= t<k> (mod k (* w h))) :for k 1 (* w h)))
+  (law back (u d u) (u)))

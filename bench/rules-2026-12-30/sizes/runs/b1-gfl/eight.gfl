@@ -1,0 +1,13 @@
+(game eight
+  (state c<k> k :for k 1 8)
+  (state c9 0)
+  (let b (sum k :for k 1 9 :where (= c<k> 0)))
+  (move u :if (> b 3) c<b> c<b-3> c<b-3> 0)
+  (move d :if (< b 7) c<b> c<b+3> c<b+3> 0)
+  (move l :if (!= (mod b 3) 1) c<b> c<b-1> c<b-1> 0)
+  (move r :if (!= (mod b 3) 0) c<b> c<b+1> c<b+1> 0)
+  (law S1 (l r l) (l))
+  (law S2 (d d) (d))
+  (law S3 (d r) (r d))
+  (law S4 (u u u) (u u))
+  (law S5 (u d) ()))

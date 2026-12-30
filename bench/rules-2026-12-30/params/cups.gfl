@@ -1,0 +1,10 @@
+(game cups
+  (param n 12)
+  (state p<k> k :for k 1 n)
+  (move s p1 p2 p2 p1)
+  (move r (for k 1 (- n 1) p<k> p<k+1>) p<n> p1)
+  (move q (for k 1 (- n 1) p<k+1> p<k>) p1 p<n>)
+  (won (all (= p<k> (- (+ n 1) k)) :for k 1 n))
+  (law ss (s s) ())
+  (law rq (r q) ())
+  (law rn (r^n) ()))

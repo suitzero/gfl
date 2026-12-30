@@ -1,0 +1,7 @@
+(game ring
+  (param n 8 m 12)                                  ; n wheels, each counts mod m
+  (state w<i> 0 :for i 1 n :mod m)
+  (move a<i> :for i 1 n w<i> (+ w<i> 1) w<i%n+1> (+ w<i%n+1> 1))
+  (won (all (= w<i> 0) :for i 1 n))
+  (law commute (a1 a2) (a2 a1))
+  (law order (a1^m) ()))

@@ -5,13 +5,15 @@
  *
  *  - the tool's own exact answers (from the moves' structure, structure.ts) against plain search,
  *    at every size small enough to search, so "exact for any size" is tested where it can be;
- *  - the agent's formulas (--expect reachable="(pow m (- n 1))") against the answers at each size.
+ *  - the agent's formulas (--expect reachable="m**(n-1)", or in GFL prefix) against the answers at
+ *    each size, in exact whole numbers (formula.ts).
  *
  * Agents asked for this in day 3 and day 6 (copying a game to scratch-mod3.gfl to try a smaller
  * modulus; writing a second BFS in Python to sweep sizes). docs/rules.md, "Params and sweeps".
  */
 import { askReachable, askSame, askShortest, explore, isWon, sameCounterexample, shortest, structureOf } from './ask';
-import { evalWithParams, parseRuleGame, type Provided } from './lang';
+import { parseRuleGame, type Provided } from './lang';
+import { parseFormula } from './formula';
 
 export interface SweepCheck { what: string; want: string; got: string; ok: boolean }
 export interface SweepRow {
@@ -25,13 +27,14 @@ export interface SweepRow {
   error?: string;
 }
 
-/** "m=2..6" or "m=2,3,5" into a name and its values. */
+/** "m=2..6", "m=2,3,5" or "m=2..4,9" into a name and its values. */
 export function parseRange(text: string): [string, number[]] {
   const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.+)$/.exec(text.trim());
   if (!m) throw new Error(`Write a range as name=lo..hi or name=a,b,c, got '${text}'`);
-  const body = m[2];
-  const r = /^(-?\d+)\.\.(-?\d+)$/.exec(body);
-  const values = r ? Array.from({ length: Math.max(0, Number(r[2]) - Number(r[1]) + 1) }, (_, k) => Number(r[1]) + k) : body.split(',').map(Number);
+  const values = m[2].split(',').flatMap((part) => {
+    const r = /^(-?\d+)\.\.(-?\d+)$/.exec(part.trim());
+    return r ? Array.from({ length: Math.max(0, Number(r[2]) - Number(r[1]) + 1) }, (_, k) => Number(r[1]) + k) : [Number(part)];
+  });
   if (!values.length || values.some((v) => !Number.isFinite(v))) throw new Error(`Cannot read the values in '${text}'`);
   return [m[1], values];
 }
@@ -90,7 +93,7 @@ export function sweep(source: string, ranges: [string, number[]][], o: SweepOpti
         }
       }
       for (const [what, formula] of o.expect) {
-        const want = evalWithParams(formula, params);
+        const want = parseFormula(formula)(params);
         const got = what === 'reachable' ? row.reachable?.value : what === 'shortest' ? String(row.shortest?.value ?? 'none') : undefined;
         if (got === undefined) throw new Error(`--expect ${what}=...: expect reachable or shortest, and ask for it`);
         row.expect.push({ what, want: String(want), got, ok: got === String(want) });

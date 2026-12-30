@@ -79,13 +79,18 @@ const IDENT = /[A-Za-z_][A-Za-z0-9_]*/g;
 
 /** Evaluates the tiny infix language inside <...>: names, integers, + - * and % (a remainder that is never negative). */
 function infixWith(text: string, get: (name: string) => number, where: string): number {
-  const toks = text.match(/[A-Za-z_][A-Za-z0-9_]*|\d+|[-+*%]/g);
+  const toks = text.match(/[A-Za-z_][A-Za-z0-9_]*|\d+|[-+*%()]/g);
   if (!toks || toks.join('') !== text.replace(/\s/g, '')) throw new RuleError(`Cannot read <${text}> in ${where}`);
   let i = 0;
   const atom = (): number => {
     const t = toks[i++];
     if (t === undefined) throw new RuleError(`Cannot read <${text}> in ${where}`);
     if (t === '-') return -atom();
+    if (t === '(') {
+      const v = sum();
+      if (toks[i++] !== ')') throw new RuleError(`Cannot read <${text}> in ${where}: a ( without its )`);
+      return v;
+    }
     if (/^\d+$/.test(t)) return Number(t);
     return get(t);
   };
@@ -98,8 +103,12 @@ function infixWith(text: string, get: (name: string) => number, where: string): 
     }
     return v;
   };
-  let v = term();
-  while (toks[i] === '+' || toks[i] === '-') { const op = toks[i++]; const w = term(); v = op === '+' ? v + w : v - w; }
+  const sum = (): number => {
+    let v = term();
+    while (toks[i] === '+' || toks[i] === '-') { const op = toks[i++]; const w = term(); v = op === '+' ? v + w : v - w; }
+    return v;
+  };
+  const v = sum();
   if (i !== toks.length) throw new RuleError(`Cannot read <${text}> in ${where}`);
   return v;
 }
@@ -231,8 +240,6 @@ const EXTRA: Record<string, (a: number[]) => number> = {
   '>=': ([a, b]) => truth(a >= b),
   not: ([a]) => truth(a === 0),
   xor: (a) => a.reduce((p, q) => truth((p !== 0) !== (q !== 0)), 0),
-  pow: ([a, b]) => a ** b,
-  fact: ([a]) => { let r = 1; for (let k = 2; k <= a; k++) r *= k; return r; },
 };
 
 interface Names {
@@ -436,13 +443,6 @@ function substituteParams(f: SExpr, values: Map<string, number>): SExpr {
   }
   if (f.kind === 'list') return { ...f, items: f.items.map((x) => substituteParams(x, values)) };
   return f;
-}
-
-/** A constant expression over param values, as in a sweep's --expect: "(pow m (- n 1))". */
-export function evalWithParams(text: string, values: Provided): number {
-  const forms = readForms(text);
-  if (forms.length !== 1) throw new RuleError(`Expected one expression, got '${text}'`);
-  return staticValue(substituteParams(forms[0], new Map(Object.entries(values))), `'${text}'`);
 }
 
 export function parseRuleGame(source: string, provided: Provided = {}): RuleGame {
