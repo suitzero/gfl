@@ -22,7 +22,7 @@
 import type { CheapGraph } from './cheap';
 import { mulberry } from './judge';
 
-export const SAMPLE = 4000;
+export const SAMPLE = 20000;
 export const DEPTH = 8;
 export const MIN_LEAF = 5;
 
@@ -30,7 +30,7 @@ export interface Learnt {
   /** Positions studied and tested (half each). */
   positions: number;
   /** Which learner: raw numbers (day 12) or short GFL expressions (day 13). */
-  features: 'raw' | 'gfl';
+  features: 'raw' | 'gfl' | 'gfl2';
   /** The learnt tree's first questions, as GFL text, most important first. */
   rule: string;
   /** Share of tested positions where the tree's move is a best move. */
@@ -41,6 +41,35 @@ export interface Learnt {
 }
 
 type Node = { leaf: number } | { f: number; t: number; lo: Node; hi: Node };
+
+/**
+ * Day 14: whole-board features, one reduction over a family of one-operator expressions: how far the
+ * position is from the won one, how many cells are home, the order of neighbours, the number of
+ * pairs out of order, and where each value sits. These are what a person says about a permutation
+ * puzzle ("three tiles are home", "it is nearly sorted"), and none reads one cell alone.
+ */
+export function boardFeatures(vecs: number[][], goal?: number[]): Feature[] {
+  const L = vecs[0].length;
+  const out: Feature[] = [];
+  const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
+  if (goal && goal.length === L) {
+    const gs = `[${goal.join(' ')}]`;
+    out.push({ text: `(count (= p<k> (at (- k 1) ${gs})) :for k 1 ${L})`, at: (x) => x.filter((v, k) => v === goal[k]).length });
+    out.push({ text: `(sum (abs (- p<k> (at (- k 1) ${gs}))) :for k 1 ${L})`, at: (x) => x.reduce((a, v, k) => a + Math.abs(v - goal[k]), 0) });
+    for (let k = 0; k < L; k++) out.push({ text: `(= p${k + 1} ${goal[k]})`, at: (x) => (x[k] === goal[k] ? 1 : 0) });
+    // where each value sits, against where the won position has it (values that occur once)
+    const once = [...new Set(goal)].filter((v) => goal.filter((w) => w === v).length === 1).slice(0, 12);
+    for (const v of once) {
+      const home = goal.indexOf(v);
+      out.push({ text: `(- (min k :for k 1 ${L} :where (= p<k> ${v}) :else 0) ${home + 1})`, at: (x) => x.indexOf(v) - home });
+    }
+  }
+  out.push({ text: `(count (< p<k> p<k+1>) :for k 1 ${L - 1})`, at: (x) => seq(L - 1).filter((k) => x[k] < x[k + 1]).length });
+  out.push({ text: `(count (<= p<k> p<k%${L}+1>) :for k 1 ${L})`, at: (x) => seq(L).filter((k) => x[k] <= x[(k + 1) % L]).length });
+  out.push({ text: `(sum (> p<i> p<j>) :for i 1 ${L} j 1 ${L} :where (< i j))`, at: (x) => { let c = 0; for (let i = 0; i < L; i++) for (let j = i + 1; j < L; j++) if (x[i] > x[j]) c++; return c; } });
+  out.push({ text: `(sum (abs (- p<k> p<k+1>)) :for k 1 ${L - 1})`, at: (x) => seq(L - 1).reduce((a, k) => a + Math.abs(x[k] - x[k + 1]), 0) });
+  return out;
+}
 
 /** A feature: a small GFL expression over the position's names p1 ... pL, and its value. */
 export interface Feature { text: string; at: (x: number[]) => number }
@@ -56,9 +85,10 @@ export function rawFeatures(L: number): Feature[] {
  * a digit of a packed number, a remainder). Each is at most one operator over names and small numbers,
  * so a learnt tree reads as a short (cond ...) of GFL.
  */
-export function gflFeatures(vecs: number[][]): Feature[] {
+export function gflFeatures(vecs: number[][], goal?: number[], level: 1 | 2 = 1): Feature[] {
   const L = vecs[0].length;
   const out = rawFeatures(L);
+  if (level === 2 && L >= 2 && L <= 24) out.push(...boardFeatures(vecs, goal));
   if (L >= 2 && L <= 24) {
     for (let i = 0; i < L; i++) for (let j = i + 1; j < L; j++) {
       out.push({ text: `(- p${i + 1} p${j + 1})`, at: (x) => x[i] - x[j] });
@@ -110,7 +140,7 @@ function grow(X: number[][], best: number[][], idx: number[], M: number, depth: 
 const predict = (n: Node, x: number[]): number => ('leaf' in n ? n.leaf : predict(x[n.f] < n.t ? n.lo : n.hi, x));
 
 /** Null when positions are not lists of numbers or too few can still win. */
-export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' = 'raw'): Learnt | null {
+export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 'gfl2' = 'raw'): Learnt | null {
   const vecs = g.vecs;
   if (!vecs || vecs.some((v) => !v)) return null;
   const M = g.moves.length, n = g.count;
@@ -129,7 +159,9 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' = 
   const sample = pool.slice(0, SAMPLE);
   const raw = sample.map((s) => vecs[s]!);
   if (raw.some((x) => x.length !== raw[0].length)) return null;
-  const feats = features === 'gfl' ? gflFeatures(raw) : rawFeatures(raw[0].length);
+  let goalVec: number[] | undefined;
+  for (let s = 0; s < n && !goalVec; s++) if (g.won[s]) goalVec = vecs[s]!;
+  const feats = features === 'gfl' ? gflFeatures(raw) : features === 'gfl2' ? gflFeatures(raw, goalVec, 2) : rawFeatures(raw[0].length);
   const X = raw.map((x) => feats.map((f) => f.at(x)));
   const best = sample.map((s) => { const out: number[] = []; for (let m = 0; m < M; m++) { const t = g.edges[s * M + m]; if (t >= 0 && toGo[t] === toGo[s] - 1) out.push(m); } return out; });
   const half = Math.floor(sample.length / 2);

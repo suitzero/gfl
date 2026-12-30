@@ -42,3 +42,14 @@ describe('learning in GFL expressions (day 13)', () => {
     expect(learnability(g, 1, 'gfl')!.gain).toBeLessThan(0.1);
   });
 });
+
+describe('whole-board features (day 14)', () => {
+  it('say how many cells are home, how far from the won position, and how many pairs are out of order', async () => {
+    const { boardFeatures } = await import('./learn');
+    const f = boardFeatures([[3, 1, 2, 0]], [0, 1, 2, 3]);
+    const by = (start: string) => f.find((x) => x.text.startsWith(start))!.at([3, 1, 2, 0]);
+    expect(by('(count (= p<k> (at')).toBe(2);
+    expect(by('(sum (abs (- p<k> (at')).toBe(6);
+    expect(by('(sum (> p<i> p<j>)')).toBe(5);
+  });
+});

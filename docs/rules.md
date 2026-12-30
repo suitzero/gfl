@@ -2,7 +2,7 @@
 
 Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 
-Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools; day 12, depth as what experience buys; day 13, the learner writes GFL.
+Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools; day 12, depth as what experience buys; day 13, the learner writes GFL; day 14, learnt depth is what GFL can say about a game.
 
 ## The question
 
@@ -687,6 +687,45 @@ The search went from 4.7 seconds to 1.6, against 0.6 for a plain Python breadth-
 
 Let the learner write two-level GFL: sums and counts over families of differences. If the permutation puzzles then rise while the dials stay at zero, learnt depth measures exactly what GFL can say about a game.
 
+## Day 14: learnt depth is what GFL can say about a game
+
+Day 13 left the permutation puzzles barely above noise and named the missing words: reductions over the whole board. Day 14 adds them, one reduction over a family of one-operator expressions (`boardFeatures` in `learn.ts`): how many cells are home and how far the position is from the won one (the won position read as data, `(at (- k 1) [...])`), where each value sits against its home, how many neighbours are in order, and how many pairs are out of order (`(sum (> p<i> p<j>) :for i 1 10 j 1 10 :where (< i j))`). It also gives every learner five times the experience: 10,000 positions studied instead of 2,000, the same 10,000 others to test on. `depth --round 7` scores with it.
+
+| design | raw numbers | GFL, one operator | GFL with board reductions | learnt depth (board) |
+|---|---|---|---|---|
+| scrambled dial, 360 levers | 0.00 | 0.00 | 0.00 | 0.00 |
+| calculator with a hidden countdown | 0.00 | 0.01 | 0.01 | 0.13 |
+| prime dial, 2x or 3x + 1 | 0.00 | 0.00 | 0.00 | 0.00 |
+| row of 10, two swaps and a rotation | 0.00 | 0.11 | 0.11 | 1.41 |
+| ring of 11 tiles, spin and a 3-cycle | 0.00 | 0.11 | 0.12 | 1.52 |
+| one-way Hanoi as one base-3 integer | 0.00 | 0.22 | 0.22 | 0.22 |
+| Chinese rings with a dead-end switch | 0.50 | 1.00 | 1.00 | 0.81 |
+| 18 lamps, flip all but one or two | 0.60 | 0.68 | 0.66 | 9.26 |
+
+(gain over the best fixed move with 10,000 positions studied; `cheap/learnt-gfl2-*.md`)
+
+- **The board reductions added little**: 0.11 to 0.12 for the two permutation puzzles, against 0.11 without them. The tree's first questions stay pairwise (`(- p4 p6)`), with the inversion count one level down.
+- **Experience did the rest, and only in GFL.** With five times as many positions studied, the GFL learners' gain on the permutation puzzles doubled (0.04 and 0.07 to 0.11 and 0.12) and on the packed Hanoi rose from 0.19 to 0.22, while the raw-number learner stayed at 0.00 on all three and every noise design stayed at 0.00 to 0.01. A learning curve that rises with experience in one language and stays flat in another is the clearest form of the claim.
+
+### The claim
+
+**A game's learnt depth is what its blind search costs, scaled by how much of the best play can be said in the learner's language.** For a learner that writes GFL, it is what GFL can say about the game. Three facts from days 10 to 14 hold it up:
+
+1. **Noise is shallow in every language.** The scrambled dials, the calculator and the prime dial make every blind search look at nearly every position (depth ratios of 9,699 to 74,963), and no learner gains anything from them at any amount of experience: what is learnt on one half never carries to the other.
+2. **The same game is noise or structure depending on how its position is written and what the learner can say.** The one-way Tower of Hanoi packed into one base-3 integer gains 0.00 for a learner of raw numbers and 0.22 for one that can say `(mod (floor (/ p1 9)) 3)`. The permutation puzzles gain 0.00 in raw numbers and 0.11 to 0.12 in GFL.
+3. **Experience accumulates only where the language fits.** More positions studied raise the GFL learner on structured games and leave every learner flat on noise.
+
+So the measure the week was after exists, and it says something about the language as much as about the game. The open part is how far the curve keeps rising: the permutation puzzles are still far from perfect play at 10,000 positions, and the board reductions did not move them. Richer rules (lets over lets, or features the learner writes itself) are the next test of how much more GFL can say.
+
+### What slowed this round
+
+- More experience costs time: the scrambled dial with 360 moves took 6.6 minutes to measure, and the six day-10 designs about 10 minutes together, now dominated by the learner on 20,000 positions times every feature.
+- The profile fix of day 13 cut each design's search from about 20 seconds to 4 for the row puzzle, which is what made a round with five times the data affordable.
+
+### Next
+
+Close the rest of the 2.7x gap between GFL's interpreter and Python on searches, or move GFL's tensor supervisor into StreetVM, which needs StreetVM to start a grain only when the grains it reads are done.
+
 ## For a one-page portfolio
 
-**GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.
+**GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and found its limit and its fix: blind players cannot tell a puzzle from noise, but a small learner can, and it finds structure exactly as far as its language lets it say it. A learner that writes its rules in GFL gains on the permutation puzzles and on a Tower of Hanoi packed into one integer, more with more experience, while every learner stays at zero on scrambled noise; so a game's learnt depth is what GFL can say about it. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.
