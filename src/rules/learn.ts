@@ -370,6 +370,13 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
     const rules = (g.extra ?? []).filter((f) => { try { return raw.slice(0, 200).every((x) => Number.isFinite(f.at(x))); } catch { return false; } });
     const pointable = rules.filter((f) => raw.slice(0, 200).every((x) => { const v = f.at(x); return Number.isInteger(v) && v >= -M && v <= 2 * M; }));
     for (const f of rules) { if (pointable.includes(f) && ptr.length < 48) ptr.push(feats.length); feats.push(f); }
+    // Day 46: one cell read through another, as GFL itself can say since day 39 (p<p1>), and where a value
+    // belongs in the won position. A red-team game was played by "take the number that sits where the
+    // hand's number belongs", which the learner could only write as a table.
+    const ind = indirectFeatures(raw, goalVec);
+    for (const f of ind) { if (ptr.length < 64) ptr.push(feats.length); feats.push(f); }
+    // and the value in the cell an index question points at, like "the number in the first wrong cell"
+    if (ind.length) for (const f of idxF) { const L = raw[0].length; if (ptr.length < 64) ptr.push(feats.length); feats.push({ text: `p<${f.text}>`, at: (x) => { const k = f.at(x); return k >= 1 && k <= L ? x[k - 1] : -1; } }); }
     // Day 43: one move ahead, as a player reading the rules can look. Two red-team games hid "the
     // button that scores" behind a 0/1 written as arithmetic, which no comparison feature sees.
     for (const f of lookaheadFeatures(g, sample, raw)) { if (ptr.length < 64) ptr.push(feats.length); feats.push(f); }
@@ -448,6 +455,35 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   };
   const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t), wrong: wrongOf(t), mix: mixOf(t) }; }) : undefined;
   return { positions: sample.length, features, rule: say(tree, learnSettings.ruleDepth), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
+}
+
+/** For cells whose values are cell numbers (1..L or 0..L-1): p<p_k>, and with a won position, home(p_k) and p<home(p_k)>. */
+function indirectFeatures(raw: number[][], goal?: number[]): Feature[] {
+  const L = raw[0]?.length ?? 0;
+  if (L < 2 || L > 64) return [];
+  const probe = raw.slice(0, 500);
+  // Only where the position is an arrangement of the cell numbers themselves (every value once): there a
+  // value names a cell. On other games (a mod-5 ring of valves) these questions crowded out the lets the
+  // learner builds and one split's gain fell from 0.51 to 0.01.
+  const arrangement = (base: number) => probe.every((x) => { const seen = new Uint8Array(L); for (const v of x) { if (!Number.isInteger(v) || v < base || v >= base + L || seen[v - base]) return false; seen[v - base] = 1; } return true; });
+  if (!arrangement(1) && !arrangement(0)) return [];
+  const out: Feature[] = [];
+  for (const base of [1, 0]) {
+    const isIndex = (v: number) => Number.isInteger(v) && v >= base && v < base + L;
+    const cell = (x: number[], v: number) => (isIndex(v) ? x[v - base] : -1);
+    const home = goal ? (v: number) => { const k = goal.indexOf(v); return k < 0 ? -1 : k + base; } : null;
+    const name = (t: string) => (base === 1 ? `p<${t}>` : `p<${t}+1>`);
+    for (let k = 0; k < L; k++) {
+      if (!probe.every((x) => isIndex(x[k]))) continue;
+      out.push({ text: name(`p${k + 1}`), at: (x) => cell(x, x[k]) });
+      if (home && goal!.every(isIndex)) {
+        out.push({ text: `(home of p${k + 1} in the won position)`, at: (x) => home(x[k]) });
+        out.push({ text: name(`(home of p${k + 1})`), at: (x) => cell(x, home(x[k])) });
+      }
+    }
+    if (out.length) break;
+  }
+  return out;
 }
 
 /**

@@ -120,3 +120,15 @@ describe('one move ahead (day 43)', () => {
     expect(depthGFL(src).skill!.bits).toBe(0);
   }, 120_000);
 });
+
+describe('one cell read through another (day 46)', () => {
+  it('plays the hand-sorting game with a pointer, not a table', async () => {
+    const { depthGFL } = await import('./depth');
+    // day 45's red-team game on six cells: take j swaps the hand (cell 1) with the cell holding j
+    const src = `(game hand (state p<k> (- 7 k) :for k 1 6)
+  (move take<j> :for j 1 6 p1 j (for i 2 6 p<i> (if (= p<i> j) p1 p<i>)))
+  (won (= [p<k> :for k 1 6] [4 6 1 5 3 2])))`;
+    const s = depthGFL(src).skill!;
+    expect(s.steps[0].gain).toBeGreaterThan(0.6);
+  }, 120_000);
+});
