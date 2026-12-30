@@ -174,3 +174,28 @@ describe('the gpu clause (day 41)', () => {
     expect(off.clauses[0]).toEqual(expect.objectContaining({ kind: 'gpu', pass: false }));
   });
 });
+
+describe('blocks: tensors written once, used as a form (day 48)', () => {
+  const ln = `(define (layernorm out in g b)
+  (tensor mu [t T] (/ (sum [d D] (in t d)) D))
+  (tensor var [t T] (/ (sum [d D] (* (- (in t d) (mu t)) (- (in t d) (mu t)))) D))
+  (tensor out [t T] [d D] (+ (/ (* (- (in t d) (mu t)) (g d)) (sqrt (+ (var t) 1e-5))) (b d))))`;
+  it('gives the same bits as the tensors written out', () => {
+    const head = '(dim T 3) (dim D 4) (input x [T D]) (input g [D]) (input b [D]) (input g2 [D]) (input b2 [D])\n';
+    const written = head + `(tensor mu [t T] (/ (sum [d D] (x t d)) D))
+(tensor var [t T] (/ (sum [d D] (* (- (x t d) (mu t)) (- (x t d) (mu t)))) D))
+(tensor a [t T] [d D] (+ (/ (* (- (x t d) (mu t)) (g d)) (sqrt (+ (var t) 1e-5))) (b d)))
+(tensor mu2 [t T] (/ (sum [d D] (a t d)) D))
+(tensor var2 [t T] (/ (sum [d D] (* (- (a t d) (mu2 t)) (- (a t d) (mu2 t)))) D))
+(tensor y [t T] [d D] (+ (/ (* (- (a t d) (mu2 t)) (g2 d)) (sqrt (+ (var2 t) 1e-5))) (b2 d)))
+(output y)`;
+    const blocks = head + ln + '\n(layernorm a x g b)\n(layernorm y a g2 b2)\n(output y)';
+    const v = (shape: number[], data: number[]) => ({ shape, data: Float32Array.from(data) });
+    const inputs = { x: v([3, 4], Array.from({ length: 12 }, (_, i) => Math.sin(i))), g: v([4], [1, 2, 3, 4]), b: v([4], [0, 1, 0, 1]), g2: v([4], [1, 1, 2, 2]), b2: v([4], [0.5, 0, 0, 0]) };
+    expect(Array.from(runTensorProgram(blocks, inputs).y.data)).toEqual(Array.from(runTensorProgram(written, inputs).y.data));
+    expect(parseTensorProgram(blocks).tensors.map((t) => t.name)).toEqual(['a_mu', 'a_var', 'a', 'y_mu', 'y_var', 'y']);
+  });
+  it('says what is wrong with a call', () => {
+    expect(() => parseTensorProgram('(dim T 3) (dim D 4) (input x [T D]) (input g [D]) (input b [D])\n' + ln + '\n(layernorm a x g)\n(output a)')).toThrow(/takes 4 arguments/);
+  });
+});

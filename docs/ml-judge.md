@@ -305,6 +305,28 @@ Programs made of sums, products and comparisons agree to the bit, because the lo
 
 Every task's spec now ends with a `gpu` clause: with `--gpu` (`gfl ml judge`, `check` and `adversary`), a GFL answer is compiled to GLSL, run in a headless Chrome on the example's inputs, and must give the interpreter's outputs within the tolerance. Without `--gpu`, or for a NumPy answer, the clause shows as not checked (`--`) and does not count against the answer. CI runs `gfl ml adversary --check --stacks gfl --gpu`.
 
+## 8. Blocks of tensors
+
+A pre-norm transformer block normalizes twice and tiny-lm three times, and the agents of section 5 wrote layer norm out each time, four tensors apiece, because a `define` could only stand for one expression. Since 2026-12-30 a `define` whose body is one or more `(tensor ...)` forms is a block, used as a form of its own:
+
+    (define (norm out in g b)
+      (tensor mu [t T] (/ (sum [d D] (in t d)) D))
+      (tensor var [t T] (/ (sum [d D] (* (- (in t d) (mu t)) (- (in t d) (mu t)))) D))
+      (tensor out [t T] [d D] (+ (/ (* (- (in t d) (mu t)) (g d)) (sqrt (+ (var t) 1e-5))) (b d))))
+    (norm a x g1 b1)
+    (norm a2 h1 g2 b2)
+
+A call defines its first argument and names the block's other tensors after it (`a_mu`, `a_var`), so two calls never clash; arguments may be arrays, dims or numbers. It expands before anything else reads the program, so the interpreter, StreetVM's workers and the GPU see ordinary tensors and give the same bits as the written-out program (a test checks that).
+
+The guide gained three lines about it, and two fresh agents redid the two tasks that repeat layer norm. Both wrote layer norm once, as a block, and passed on their first check:
+
+| task | 2026-12-27 (no blocks) | 2026-12-30 (blocks) |
+|---|---|---|
+| block | 42 lines, passed on check 1 | 37 lines, passed on check 1 |
+| tiny-lm | 52 lines, passed on check 2 | 47 lines, passed on check 1 |
+
+One run per task, so this shows that agents pick blocks up from three lines of guide and that they work, not a measured saving; a block written with a `linear` block too comes to 25 lines (bench/ml-2026-12-30/blocks/).
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
@@ -316,10 +338,10 @@ Every task's spec now ends with a `gpu` clause: with `--gpu` (`gfl ml judge`, `c
   the smallest unit of work. That is what makes the bits exact and what limits
   parallelism on big reductions. Splitting them deterministically means a
   fixed tree order.
-- What GFL tensors lack for ML: functions over tensors (layer norm is written
-  out twice in the block; macros work only inside an expression), reshape and
-  transpose views (heads are index arithmetic with `floor`), integer types, a
-  backward pass, mixed precision, and a compiled backend.
+- What GFL tensors lack for ML: reshape and transpose views (heads are index
+  arithmetic with `floor`), integer types, a backward pass, mixed precision,
+  and a compiled backend. Functions over tensors came on 2026-12-30 as blocks
+  (section 8).
 - The NumPy `deterministic` clause only varies BLAS threads; varying how the
   answer batches its work would fail most answers (section 4) but needs a
   task that asks for batching.
@@ -333,7 +355,7 @@ Every task's spec now ends with a `gpu` clause: with `--gpu` (`gfl ml judge`, `c
    fault-tolerant and batched versions of the same kernels, graded on the
    same clauses, to measure what "simpler" saves.
 3. Tensor-level functions and views in the language, so a block is a few
-   lines.
+   lines. Functions done: blocks, section 8. Views (heads without `floor`, transposes) are next.
 4. ~~Run `gfl ml adversary` in CI next to the picture judge's.~~ Done (2026-12-30): CI runs `gfl ml adversary --check --stacks gfl`, which fails if the full spec accepts a wrong answer or rejects a right one (the NumPy stack needs NumPy, which CI does not install).
 
 ## Reproduce
