@@ -509,7 +509,7 @@ async function depthMany(files: string[], round: DesignRules, workers: number, c
     const splits = ss ? `; skill splits ${ss.map((x) => x.toFixed(2)).join(' ')}` : '';
     log(`${r.name}: score ${depthScore(d, round).toFixed(3)}${why ? ` (does not count: ${why})` : ''}; ${d.tooBig ? 'too big' : `${d.positions} positions, shortest ${d.shortest ?? '-'}`}, ${d.tokens} tokens${splits}`);
   }
-  log(`${files.length} games on ${workers} workers in ${((Date.now() - t0) / 1000).toFixed(1)} s (${stats.grains} grains, ${stats.deaths.length} workers lost${stats.deaths.length ? ` (${stats.deaths.map((d) => d.reason).join(", ")})` : ""}, ${stats.hedges} hedged)`);
+  log(`${files.length} games on ${workers} workers in ${((Date.now() - t0) / 1000).toFixed(1)} s (${stats.grains} grains, ${stats.deaths.length} workers lost${stats.deaths.length ? ` (${stats.deaths.map((d) => d.reason).join(", ")})` : ""}, ${stats.suspected} quiet for a while (${stats.recovered} came back), ${stats.hedges} hedged)`);
   return bad ? 1 : 0;
 }
 

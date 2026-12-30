@@ -8,7 +8,7 @@ Later days (2026-12-30), in five threads:
 - **Skill depth:** days 17, 18 and 20 to 22 (the learner writes its own lets; agents against learnt depth; depth as the length of what a skilled player knows), then red teams on days 23, 25, 26, 38 and 43, the noise study on day 36 and the ceiling check on day 40.
 - **Designers:** days 31, 34, 38 and 39 (agents inventing real puzzles against the hardened measure).
 - **The language and tools:** days 29, 32, 33, 39 and 41 (the sheet built from the interpreter, functions, `--wrong`, names built from any expression, a rule's commonest mistakes).
-- **Speed and StreetVM:** days 15, 16, 27, 28 and 37 (the tensor supervisor and depth measurements on StreetVM workers, heartbeats from long grains, placement that buys a cache).
+- **Speed and StreetVM:** days 15, 16, 27, 28, 37 and 44 (the tensor supervisor and depth measurements on StreetVM workers, heartbeats from long grains, placement that buys a cache).
 - **Cleanup:** days 19, 24, 30, 35 and 42.
 
 ## The question
@@ -1171,6 +1171,18 @@ The fix follows the principle of day 23 one step further. A player who reads the
 The full remeasure, now 24 games, first lost three to six workers per run. A heartbeat trace showed every loss on one game, the day-38 lock with 148,000 positions and 768 moves: each of the five learners rebuilt the reversed edges as arrays of arrays, about a gigabyte each time, and the garbage collector stalled the worker past its five-second heartbeat. Distances to a win are now computed once per graph, in flat integer arrays: the remeasure went from 575 to 445 s with one lost worker, and every score is identical.
 
 The gain floor stays at 0.05 for now. Raising it would not have stopped either attack, whose variants with smaller tables kept gains of 0.4, and the one-move-ahead questions take away what both of them relied on.
+
+## Day 44: a quiet worker is not a dead one
+
+After day 43 the 24-game remeasure still lost a worker now and then, on the same big game: a long garbage collection kept a busy worker quiet for more than five seconds, the supervisor killed it, and its replacement explored the game again. StreetVM's supervisor now first only suspects a quiet worker: it gets no new grains and its running grains go to other workers as well, but it keeps running, and if it speaks again it is back with the game it holds. It is replaced only after `fenceAfterMs` of silence, which the depth batch sets to a minute (StreetVM's default keeps the old behaviour). The summary line says how many workers were quiet for a while and how many came back.
+
+| 24 games on 4 workers | time | workers lost |
+|---|---|---|
+| day 43 before the distance fix | 575 s | 3 to 6 |
+| day 43 after it | 445 s | 1 |
+| day 44 | 384 s | 0 (1 quiet, came back) |
+
+Every score is identical (bench/rules-2026-12-30/batch/fence-24.txt).
 
 ## For a one-page portfolio
 

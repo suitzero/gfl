@@ -234,6 +234,6 @@ export async function runTensorVM(o: TensorVMOptions): Promise<{ outputs: Values
 function emptyStats(): SupervisorStats {
   return {
     ok: true, grains: 0, levels: 0, levelAt: [], doneAt: 0, steps: 0, attempts: 0, wasted: 0, local: 0, rejected: 0,
-    deaths: [], restarts: 0, hedges: 0, checks: 0, inputsSent: 0, downstream: 0, perWorker: {},
+    deaths: [], restarts: 0, hedges: 0, suspected: 0, recovered: 0, checks: 0, inputsSent: 0, downstream: 0, perWorker: {},
   };
 }
