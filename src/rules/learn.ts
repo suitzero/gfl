@@ -172,6 +172,15 @@ function columns(X: number[][]): Columns {
   return c;
 }
 
+/** Drop columns from X in place, and from its cached columns, so new ones at the same places are read afresh. */
+function dropColumns(X: number[][], width: number): void {
+  X.forEach((row) => { row.length = width; });
+  const c = columnCache.get(X);
+  if (!c || c.rank.length <= width) return;
+  c.rank.length = width; c.vals.length = width; c.skip.length = width;
+  for (const [h, fs] of c.seen) { const keep = fs.filter((f) => f < width); if (keep.length) c.seen.set(h, keep); else c.seen.delete(h); }
+}
+
 function grow(X: number[][], best: number[][], idx: number[], M: number, depth: number, ptr: readonly number[] = []): Node {
   pulse();
   // X holds feature values, one row per position.
@@ -374,6 +383,7 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   for (let s = 0; s < n && !goalVec; s++) if (g.won[s]) goalVec = vecs[s]!;
   const feats = features === 'gfl' ? gflFeatures(raw) : features === 'gfl2' || features === 'own' || features === 'skill' ? gflFeatures(raw, goalVec, 2) : rawFeatures(raw[0].length);
   const ptr: number[] = [];
+  const nBase = feats.length;
   if (features === 'skill') skillQuestions(g, sample, raw, goalVec, feats, ptr);
   const X = raw.map((x, i) => { if ((i & 255) === 0) pulse(); return feats.map((f) => f.at(x)); });
   // Day 26: the skill learner numbers moves in the order of their names (r1 r2 ... r10), not the
@@ -392,20 +402,31 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
     const partA = train.filter((_, k) => k % 2 === 0), partB = train.filter((_, k) => k % 2 === 1);
     const inner = () => { const t = grow(X, best, partA, M, treeDepth, ptr); return partB.filter((i) => best[i].includes(predict(t, X[i]))).length; };
     let score = inner();
-    for (let round = 0; round < 2; round++) {
-      const extra = composeFeatures(feats, usedFeatures(tree, 3));
-      if (!extra.length) break;
+    const tryLets = (seeds: number[]): boolean => {
+      const extra = composeFeatures(feats, seeds);
+      if (!extra.length) return false;
       const width = feats.length;
       feats.push(...extra);
       raw.forEach((x, i) => { if ((i & 255) === 0) pulse(); for (const f of extra) X[i].push(f.at(x)); });
       const next = inner();
       if (next <= score) {
         feats.length = width;
-        X.forEach((row) => { row.length = width; });
-        break;
+        dropColumns(X, width);
+        return false;
       }
       score = next;
       tree = grow(X, best, train, M, treeDepth, ptr);
+      return true;
+    };
+    for (let round = 0; round < 2; round++) if (!tryLets(usedFeatures(tree, 3))) break;
+    // Day 49: one more try with lets built also from what a tree on the plain values leans on. With many skill
+    // questions the first tree can start on ones that lead nowhere (a mod-5 ring of valves: one split's gain
+    // fell from 0.51 to 0.02), and the lets it needed were never formed. Kept only if it does better.
+    if (features === 'skill' && nBase < feats.length) {
+      const plain = usedFeatures(grow(X.map((r) => r.slice(0, nBase)), best, train, M, treeDepth, []), 3);
+      const first = usedFeatures(tree, 3);
+      const head = first.slice(0, 3);
+      tryLets([...new Set([...head, ...plain.filter((f) => !head.includes(f)).slice(0, 3), ...first.slice(3)])]);
     }
   }
   const votes = new Array(M).fill(0);
@@ -498,7 +519,10 @@ function skillQuestions(g: CheapGraph, sample: number[], raw: number[][], goal: 
     }
   }
   // Day 43: one move ahead: the first member of a move family whose move raises or lowers a value.
-  for (const f of lookaheadFeatures(g, sample, raw)) add(f, true);
+  // (progress questions get a cap of their own, so a game with many rule expressions still has them)
+  const progress = lookaheadFeatures(g, sample, raw, goal);
+  const own = ptr.length;
+  for (const f of progress) add(f, !f.text.startsWith('(how many'), Math.max(64, own + 24));
 }
 
 /** For cells whose values are cell numbers (1..L or 0..L-1): p<p_k>, and with a won position, home(p_k) and p<home(p_k)>. */
@@ -535,7 +559,7 @@ function indirectFeatures(raw: number[][], goal?: number[]): Feature[] {
  * position, "the first member, in name order, whose move raises (or lowers) that value", as its
  * move number. Read from the game's own edges, one move ahead of the position.
  */
-function lookaheadFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature[] {
+function lookaheadFeatures(g: CheapGraph, sample: number[], raw: number[][], goal?: number[]): Feature[] {
   const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs!;
   const order = naturalOrder(g.moves);
   const groups = new Map<string, number[]>();
@@ -560,6 +584,39 @@ function lookaheadFeatures(g: CheapGraph, sample: number[], raw: number[][]): Fe
         value.set(raw[i], r);
       });
       out.push({ text: `(first ${key} that ${dir > 0 ? 'raises' : 'lowers'} p${v + 1})`, at: (x) => value.get(x) ?? -1 });
+    }
+  }
+  // Day 49: progress toward the won position, the number of cells as they are there. For each family: the
+  // member whose move adds the most of it, and how many it adds; and the same for that member followed by
+  // each single move (a dial set, then "go"). Two red-team games hid a one-sentence rule in a count over
+  // the cells a move flips, and in a value set by one move and used by the next.
+  if (!goal) return out;
+  const right = new Int32Array(g.count).fill(-1);
+  const rightOf = (st: number) => { let r = right[st]; if (r < 0) { const y = vecs[st]!; r = 0; for (let k = 0; k < L; k++) if (y[k] === goal[k]) r++; right[st] = r; } return r; };
+  const singles = order.filter((m) => !/\d/.test(g.moves[m])).slice(0, 4);
+  for (const [key, members] of groups) {
+    if (members.length < 3) continue;
+    for (const then of [-1, ...singles]) {
+      budget -= members.length * sample.length * (then < 0 ? 1 : 2);
+      if (budget < 0) return out;
+      const arg = new Map<number[], number>(), gain = new Map<number[], number>();
+      sample.forEach((st, i) => {
+        if ((i & 1023) === 0) pulse();
+        const base = rightOf(st);
+        let bestR = -1, bestD = -Infinity;
+        for (const m of members) {
+          let t = g.edges[st * M + m];
+          if (t >= 0 && then >= 0 && !g.won[t]) t = g.edges[t * M + then];
+          if (t < 0) continue;
+          const d = rightOf(t) - base;
+          if (d > bestD) { bestD = d; bestR = rank[m]; }
+        }
+        arg.set(raw[i], bestR);
+        gain.set(raw[i], bestD === -Infinity ? 0 : bestD);
+      });
+      const how = then < 0 ? `${key}` : `${key} then ${g.moves[then]}`;
+      out.push({ text: `(the ${how} that puts the most cells as they are when won)`, at: (x) => arg.get(x) ?? -1 });
+      out.push({ text: `(how many cells the best ${how} puts as they are when won)`, at: (x) => gain.get(x) ?? 0 });
     }
   }
   return out;

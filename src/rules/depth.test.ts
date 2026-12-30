@@ -142,3 +142,15 @@ describe('rows, values and families (day 48)', () => {
     expect(depthGFL(src).skill!.bits).toBe(0);
   }, 120_000);
 });
+
+describe('progress toward the won position, and two moves ahead (day 49)', () => {
+  it('reads a dial set by one move and used by the next', async () => {
+    const { depthGFL } = await import('./depth');
+    // a smaller copy of the day-49 red-team dial: set d, then go flips the lamps whose bit is set in d
+    const src = `(game dial (state c<j> 1 :for j 0 3) (state d 0)
+  (move b<k> :for k 0 15 d k)
+  (move go (for j 0 3 c<j> (xor c<j> (mod (floor (/ d (pow 2 j))) 2))))
+  (won (all (= c<j> 0) :for j 0 3)))`;
+    expect(depthGFL(src).skill!.bits).toBe(0);
+  }, 120_000);
+});
