@@ -1,0 +1,8 @@
+(game push
+  (state px 1 py 1 bx 2 by 2 :mod 5)
+  (let (hit dx dy) (= [(+ px dx) (+ py dy)] [bx by]))
+  (move m<dx><dy> :each [dx dy] [1 0] [-1 0] [0 1] [0 -1]
+    px (+ px dx) py (+ py dy)
+    bx (+ bx (* dx (hit dx dy)))
+    by (+ by (* dy (hit dx dy))))
+  (won (= [bx by] [4 4])))

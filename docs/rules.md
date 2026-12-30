@@ -1038,6 +1038,19 @@ A run of fifteen designs showed that games with a thousand moves still went over
 
 Other friction the designers named, for later rounds: no way to see which positions the tree gets wrong (both), lets that take no arguments (both, and a red-team agent), and a `(state ...)` form whose `:for` and `:mod` cover every name in it (both, and a red-team agent).
 
+## Day 32: lets with arguments
+
+Three agents in three rounds asked for the same thing: a test or a formula used in several places (both axes of a ship, every assignment of a push move, every button of a lock) had to be written out each time, and the 80-token limit made that the difference between a design that fits and one that does not. So a let can now take arguments:
+
+```
+(let (hit dx dy) (= [(+ px dx) (+ py dy)] [bx by]))   ; is the box where the player steps?
+(move m<dx><dy> :each [dx dy] [1 0] [-1 0] [0 1] [0 -1]
+  px (+ px dx) py (+ py dy)
+  bx (+ bx (* dx (hit dx dy))) by (+ by (* dy (hit dx dy))))
+```
+
+A call stands for the body with the arguments put in; functions are expanded before the game is read, so a game with them is the same game, at the same speed, as the one written out (the box-pushing example in bench/rules-2026-12-30/functions has 595 positions either way, and 102 tokens instead of 106; a third use would save another nine). Functions may call functions, not themselves, and may not take an operator's name. The design sheet describes them.
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and kept handing it to fresh agents to break. Blind players cannot tell a puzzle from noise, but a small learner that writes its rules in GFL can, and it finds structure exactly as far as its language lets it say it. Agents then beat that score with one-sentence tricks ("press the button of the first wrong lamp"), so the final measure is the length of the shortest rule that plays well: tricks score 0 to 2 bits, noise 0, and the next agents could only score high by building real permutation puzzles (burnt pancakes, a necklace with jumps), 5.5 to 7.2 bits. Along the way GFL's searches got about three times faster and now match Python, and its tensor programs moved onto my distributed runtime, StreetVM, at the same speed. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.

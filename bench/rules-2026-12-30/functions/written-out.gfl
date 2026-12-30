@@ -1,0 +1,7 @@
+(game push
+  (state px 1 py 1 bx 2 by 2 :mod 5)
+  (move m<dx><dy> :each [dx dy] [1 0] [-1 0] [0 1] [0 -1]
+    px (+ px dx) py (+ py dy)
+    bx (if (= [(+ px dx) (+ py dy)] [bx by]) (+ bx dx) bx)
+    by (if (= [(+ px dx) (+ py dy)] [bx by]) (+ by dy) by))
+  (won (= [bx by] [4 4])))
