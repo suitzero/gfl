@@ -6,6 +6,7 @@
  * checked from every reachable position.
  */
 import { applyMove, evaluateIn, successors, valueOf, type RuleGame } from './lang';
+import { StateIndex } from './states';
 import { readForms } from '../gfl/reader';
 import { analyze, labelAnswers, positionOf, shiftAnswers, wonPosition, type Structure } from './structure';
 
@@ -15,16 +16,16 @@ export interface Explored { states: number[][]; truncated: boolean }
 
 /** Every position reachable from `from` with the given moves, breadth first, up to `limit` positions. */
 export function explore(g: RuleGame, moves = g.moves.map((m) => m.name), limit = 2_000_000, from = g.start): Explored {
-  const seen = new Set([posKey(from)]);
+  const seen = new StateIndex(from.length);
+  seen.add(from);
   const states = [from];
+  const some = moves.length === g.moves.length && moves.every((m, i) => m === g.moves[i].name) ? undefined : moves;
   for (let i = 0; i < states.length; i++) {
-    for (const t of successors(g, states[i], moves)) {
-      const k = posKey(t);
-      if (!seen.has(k)) {
-        if (states.length >= limit) return { states, truncated: true };
-        seen.add(k);
-        states.push(t);
-      }
+    const s = states[i];
+    for (const t of successors(g, s, some)) {
+      if (t === s || seen.add(t) < 0) continue; // a move that changes nothing returns the same array
+      if (states.length >= limit) return { states, truncated: true };
+      states.push(t);
     }
   }
   return { states, truncated: false };
@@ -34,22 +35,26 @@ export const runSeq = (g: RuleGame, s: number[], seq: readonly string[]) => seq.
 
 /** Fewest moves to a position where `goal` holds, and one such sequence; null if none is reachable. */
 export function shortest(g: RuleGame, goal: (s: number[]) => boolean, limit = 2_000_000): { length: number; moves: string[] } | null {
-  const prev = new Map<string, [string, string] | null>([[posKey(g.start), null]]);
+  // Queue position i is state index i: parent[i] and by[i] lead back to the start.
+  const seen = new StateIndex(g.start.length);
+  seen.add(g.start);
   const queue = [g.start];
+  const parent: number[] = [-1];
+  const by: number[] = [-1];
   for (let i = 0; i < queue.length && queue.length <= limit; i++) {
     const s = queue[i];
     if (goal(s)) {
       const path: string[] = [];
-      let k = posKey(s);
-      for (let p = prev.get(k); p; p = prev.get(k)) { path.unshift(p[1]); k = p[0]; }
+      for (let k = i; parent[k] >= 0; k = parent[k]) path.push(g.moves[by[k]].name);
+      path.reverse();
       return { length: path.length, moves: path };
     }
-    const sk = posKey(s);
     const next = successors(g, s);
     for (let mi = 0; mi < next.length; mi++) {
-      const t = next[mi];
-      const k = posKey(t);
-      if (!prev.has(k)) { prev.set(k, [sk, g.moves[mi].name]); queue.push(t); }
+      if (next[mi] === s || seen.add(next[mi]) < 0) continue;
+      queue.push(next[mi]);
+      parent.push(i);
+      by.push(mi);
     }
   }
   return null;
@@ -104,9 +109,10 @@ export function winningMoves(g: RuleGame, limit = 2_000_000): string[] | null {
   const ex = explore(g, undefined, limit);
   if (ex.truncated) return null;
   const over = isWon(g);
-  const index = new Map(ex.states.map((s, i) => [posKey(s), i]));
+  const index = new StateIndex(g.start.length, ex.states.length);
+  for (const s of ex.states) index.add(s);
   const n = ex.states.length;
-  const succ: number[][] = ex.states.map((s, i) => (over(s) ? [] : [...new Set(g.moves.map((m) => index.get(posKey(applyMove(g, s, m.name)))!))].filter((j) => j !== i)));
+  const succ: number[][] = ex.states.map((s, i) => (over(s) ? [] : [...new Set(successors(g, s).map((t) => index.indexOf(t)))].filter((j) => j !== i)));
   const pred: number[][] = Array.from({ length: n }, () => []);
   succ.forEach((ts, i) => ts.forEach((j) => pred[j].push(i)));
   // 1 win, -1 loss, 0 not settled, for the player to move.
@@ -122,10 +128,9 @@ export function winningMoves(g: RuleGame, limit = 2_000_000): string[] | null {
       else if (--left[p] === 0) { value[p] = -1; queue.push(p); }
     }
   }
-  const startKey = posKey(g.start);
   return g.moves.map((m) => m.name).filter((m) => {
-    const t = applyMove(g, g.start, m);
-    return posKey(t) !== startKey && value[index.get(posKey(t))!] === -1;
+    const j = index.indexOf(applyMove(g, g.start, m));
+    return j !== 0 && value[j] === -1;
   });
 }
 

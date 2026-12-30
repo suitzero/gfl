@@ -121,15 +121,32 @@ function grow(X: number[][], best: number[][], idx: number[], M: number, depth: 
     if (vals.length < 2) continue;
     // at most 16 thresholds per feature, spread over its values
     const step = Math.max(1, Math.floor(vals.length / 16));
-    for (let k = step; k < vals.length; k += step) {
-      const t = vals[k];
-      const lo = new Array(M).fill(0), hi = new Array(M).fill(0);
-      let nlo = 0;
-      for (const i of idx) { const side = X[i][f] < t ? lo : hi; if (X[i][f] < t) nlo++; for (const m of best[i]) side[m]++; }
+    const ts: number[] = [];
+    for (let k = step; k < vals.length; k += step) ts.push(vals[k]);
+    // One pass: put each position in the bin between two thresholds, then every split's counts
+    // are sums of bins (day 16: one pass per threshold made this half of a depth measurement).
+    const B = ts.length + 1;
+    const bins = new Int32Array(B * M), binCount = new Int32Array(B);
+    for (const i of idx) {
+      const v = X[i][f];
+      let lo = 0, hi = ts.length; // first threshold above v
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (v < ts[mid]) hi = mid; else lo = mid + 1; }
+      binCount[lo]++;
+      for (const m of best[i]) bins[lo * M + m]++;
+    }
+    const below = new Int32Array(M), total = new Int32Array(M);
+    for (let b = 0; b < B; b++) for (let m = 0; m < M; m++) total[m] += bins[b * M + m];
+    let nlo = 0;
+    for (let k = 0; k < ts.length; k++) {
+      // positions below ts[k] are bins 0..k
+      nlo += binCount[k];
+      for (let m = 0; m < M; m++) below[m] += bins[k * M + m];
       const nhi = idx.length - nlo;
       if (nlo < MIN_LEAF || nhi < MIN_LEAF) continue;
-      const score = Math.max(...lo) + Math.max(...hi);
-      if (!bestSplit || score > bestSplit.score) bestSplit = { f, t, score };
+      let maxLo = 0, maxHi = 0;
+      for (let m = 0; m < M; m++) { if (below[m] > maxLo) maxLo = below[m]; if (total[m] - below[m] > maxHi) maxHi = total[m] - below[m]; }
+      const score = maxLo + maxHi;
+      if (!bestSplit || score > bestSplit.score) bestSplit = { f, t: ts[k], score };
     }
   }
   if (!bestSplit || bestSplit.score <= right) return { leaf };
