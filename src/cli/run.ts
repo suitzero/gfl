@@ -241,7 +241,7 @@ export async function run(argv: string[], options: Partial<Io> = {}): Promise<nu
     if (command === 'rel') return relCommand(args, log, io.cliPath ?? process.argv[1]);
     if (command === 'budget') return budgetCommand(args, log);
     if (command === 'games') return gamesCommand(args, log);
-    if (command === 'rules') return rulesCommand(args, log, io.cliPath ?? process.argv[1]);
+    if (command === 'rules') return await rulesCommand(args, log, io.cliPath ?? process.argv[1]);
     if (command === 'render') render(args, log);
     else if (command === 'compact') compact(args, log);
     else if (command === 'views') views(args, log);

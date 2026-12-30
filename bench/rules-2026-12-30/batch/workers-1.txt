@@ -1,0 +1,9 @@
+rules-2026-12-30/skill-design/runs/free-gfl/game.gfl: score 5.672; 46080 positions, shortest 6, 75 tokens; skill splits 6.99 5.64 5.67
+rules-2026-12-30/skill-design/runs/row-gfl/game.gfl: score 5.285; 177147 positions, shortest 19, 78 tokens; skill splits 5.29 5.13 5.36
+rules-2026-12-30/skill-design/runs/grid-gfl/game.gfl: score 5.781; 181440 positions, shortest 10, 80 tokens; skill splits 5.88 5.52 5.78
+rules-2026-12-30/learnt-design/runs/free-gfl/game.gfl: score 0.000; 262144 positions, shortest 11, 74 tokens; skill splits 0.00 0.00 0.00
+rules-2026-12-30/learnt-design/runs/row-gfl/game.gfl: score 1.000; 248832 positions, shortest 12, 80 tokens; skill splits 2.00 1.00 1.00
+rules-2026-12-30/cheap/runs/two-gfl/game.gfl: score 5.044; 277200 positions, shortest 28, 77 tokens; skill splits 5.04 5.09 4.95
+rules-2026-12-30/cheap/runs/row-gfl/game.gfl: score 6.304; 226800 positions, shortest 19, 78 tokens; skill splits 5.43 6.43 6.30
+rules-2026-12-29/day6/round2/row-gfl/game.gfl: score 3.907; 295246 positions, shortest 98048, 78 tokens; skill splits 4.86 3.70 3.91
+8 games on 1 workers in 174.4 s

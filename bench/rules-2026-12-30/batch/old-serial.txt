@@ -1,0 +1,9 @@
+score: 5.672 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits)
+score: 5.285 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits)
+score: 5.781 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits)
+score: 0.000 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits)
+score: 1.000 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits)
+score: 5.044 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits)
+score: 6.304 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits)
+score: 3.907 (skill depth: bits in the shortest rule that plays 90% as well as the best learnt one, middle of the splits)
+old serial 233874 ms
