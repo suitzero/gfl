@@ -10,7 +10,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseRuleGame, successors, valueOf, varying, type Provided } from './lang';
+import { evaluateIn, parseRuleGame, successors, valueOf, varying, type Provided, type RuleGame } from './lang';
+import { printForm } from '../game/cart';
+import type { SExpr } from '../gfl/reader';
 import { StateIndex } from './states';
 import { mulberry } from './judge';
 import { gflRuleText } from './report';
@@ -71,9 +73,34 @@ export const MAX_LITERAL = 9;
 export const bigLiterals = (text: string) => (text.match(/(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g) ?? []).filter((n) => Number(n) > MAX_LITERAL);
 
 /** The searched game: position 0 is the start; edges[i * moves + m] is where move m leads (-1: not expanded, a won position). */
-interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: number; tooBig: boolean; /** Each position's values, for the greedy cheap player (null if a Python state is not made of numbers). */ vecs?: (number[] | null)[] }
+interface Graph { moves: string[]; edges: Int32Array; won: Uint8Array; count: number; tooBig: boolean; /** Each position's values, for the greedy cheap player (null if a Python state is not made of numbers). */ vecs?: (number[] | null)[]; extra?: { text: string; at: (x: number[]) => number }[] }
 
 /** Everything the score needs, from the graph alone, so GFL and Python are measured the same way. */
+/**
+ * Day 23: every expression in a game's lets, guards and assigned values that reads only the
+ * position, as a feature for the skill learner. Two red-team games hid their whole strategy in an
+ * expression the learner could not say (a hash with sin; "is this the tallest tower"), so the
+ * learner may now say anything the rules say.
+ */
+export function ruleFeatures(g: RuleGame, cap = 300): { text: string; at: (x: number[]) => number }[] {
+  const forms: SExpr[] = [];
+  const walk = (f: SExpr) => { if (f.kind !== 'list' || f.open !== '(') return; forms.push(f); f.items.forEach(walk); };
+  for (const f of g.letSrc.values()) walk(f);
+  for (const m of g.moves) { if (m.src.guard) walk(m.src.guard); for (const [, f] of m.src.assigns) walk(f); }
+  const out: { text: string; at: (x: number[]) => number }[] = [];
+  const seen = new Set<string>();
+  for (const f of forms) {
+    const text = printForm(f);
+    if (seen.has(text)) continue;
+    seen.add(text);
+    let fn;
+    try { fn = g.compile(f); fn && evaluateIn(g, g.start, fn); } catch { continue; }
+    out.push({ text, at: (x) => evaluateIn(g, x, fn!) });
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
 /** Whether `depth` runs the learners (day 20: 3 of 4 design runs asked to skip them while scanning variants). */
 export const depthSettings = { learn: true, seeds: 3 };
 
@@ -203,7 +230,7 @@ export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided
     }
   }
   if (tooBig) return { ...none(tokens, bigNumbers, ''), error: undefined, tooBig: true, positions: states.length, moves };
-  return measure({ moves, edges: edges.subarray(0, used), won: Uint8Array.from(won), count: states.length, tooBig, vecs: states.map((x) => Array.from(x)) }, tokens, bigNumbers);
+  return measure({ moves, edges: edges.subarray(0, used), won: Uint8Array.from(won), count: states.length, tooBig, vecs: states.map((x) => Array.from(x)), extra: ruleFeatures(g) }, tokens, bigNumbers);
 }
 
 const DEPTH_HARNESS = String.raw`
