@@ -1080,6 +1080,24 @@ The rest is the 80-token limit itself (grid push games came to 100 to 150 tokens
 
 Small this time: the two places that start depth workers (many games, and one game's splits) shared a copy of the same eight lines, now one `depthWorkers` helper; a check with unused-name warnings on finds nothing else to remove in src/rules.
 
+## Day 36: where the split noise comes from (an experiment that did not change the score)
+
+Split noise has come up in every agent report since day 29. One guess at its cause was the ladder's coarse cuts: the score jumps from a depth-4 tree to a depth-6 one (15 to 40-odd questions) the moment the depth-4 gain slips under 90% of the best. So I measured nine designs on nine splits each, scoring each split as now and with the question count interpolated between the two ladder steps on either side of the 90% bar (bench/rules-2026-12-30/noise):
+
+| design | now: mean, spread (sd) | interpolated |
+|---|---|---|
+| burnt pancakes | 6.18, 0.65 | 5.56, 0.22 |
+| dial row | 5.27, 0.43 | 4.76, 0.26 |
+| pinwheel | 5.50, 0.21 | 5.16, 0.22 |
+| turnstile | 4.83, 0.58 | 4.47, 0.52 |
+| row puzzle | 5.58, 0.67 | 5.05, 0.66 |
+| Carousel | 6.17, 0.44 | 5.59, 0.49 |
+| Overdrive | 5.77, 0.74 | 5.27, 0.50 |
+| Crane | 4.88, 0.09 | 3.90, 0.11 |
+| Gap Lines | 4.86, 0.56 | 4.34, 0.61 |
+
+Interpolating cuts the average spread from 0.49 to 0.40 bits, and much more for two designs, but the big outliers (a split at 3.7 or 4.0 among fives) are there either way: they come from splits where the learner itself gains less, not from where the ladder is cut. That is not enough to change every score again, so the score stays as it is; the middle of five splits already narrows a spread of 0.5 to roughly 0.25. A steadier learner, not a smoother cut, is what would help next.
+
 ## For a one-page portfolio
 
 **GFL rules: a language for writing game rules, shaped by the agents that write them.** Over one week I ran about 120 coding-agent sessions that wrote game rules in my language GFL and, as a control, in Python, and I added a feature to GFL only when the same difficulty showed up in two or more games. The result is a small rule language (named moves with simultaneous assignment, derived values, families, laws) and a tool that answers a designer's questions about any game written in it: the shortest win, how many positions can be reached, whether two move sequences always agree, and whether a position can be reached. When the moves only rearrange values or only add constants, the tool sees it and proves the answers with group theory (Schreier-Sims) or lattice algebra (Hermite normal form), so it answers exactly for games with 20! positions. With it, agents answered 63 of 63 questions on seven large games from commands alone, and wrote rules 22% shorter than Python, where the Python agents needed 5,000 tokens of extra search code. On rules recovered from play alone, both languages got 12 of 12 hidden games exactly, GFL in 38% fewer tokens. The week also produced an honest negative result: every simple measure of a game's "depth" was gamed by agents within an hour, which points to measuring depth by how much a cheap player loses against an optimal one. The follow-up week built that measure and kept handing it to fresh agents to break. Blind players cannot tell a puzzle from noise, but a small learner that writes its rules in GFL can, and it finds structure exactly as far as its language lets it say it. Agents then beat that score with one-sentence tricks ("press the button of the first wrong lamp"), so the final measure is the length of the shortest rule that plays well: tricks score 0 to 2 bits, noise 0, and the next agents could only score high by building real permutation puzzles (burnt pancakes, a necklace with jumps), 5.5 to 7.2 bits. Along the way GFL's searches got about three times faster and now match Python, and its tensor programs moved onto my distributed runtime, StreetVM, at the same speed. Code, runs and write-up: github.com/suitzero/gfl, docs/rules.md.
