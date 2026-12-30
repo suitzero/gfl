@@ -327,6 +327,21 @@ The guide gained three lines about it, and two fresh agents redid the two tasks 
 
 One run per task, so this shows that agents pick blocks up from three lines of guide and that they work, not a measured saving; a block written with a `linear` block too comes to 25 lines (bench/ml-2026-12-30/blocks/).
 
+## 9. Serving: the first task where NumPy needs more parts
+
+Section 6 said that single-function tasks cannot tell the stacks apart, and that the next tasks have to be ones where the conventional stack needs more than the formula. `serve` is the first: the feed-forward model of `mlp` at serving sizes (a batch of B = 6 requests, D = 64, F = 96, V = 48), with a new clause, `batch`, that computes every row of the batch alone and requires the same bits as in the batch. A served model meets this whenever a request's answer must not depend on who else arrived with it, for caching, auditing or reproducing a reply.
+
+In GFL the clause holds by construction, because an element never reads another row. In NumPy the natural answer fails it: `x @ w1` on the whole batch picks a different BLAS kernel from the one-row product, and at these sizes most elements of a row change their last bits (241 of 288 in a quick check at D = 64). `gfl ml adversary` keeps that answer as a wrong one that fails only `batch`.
+
+Fresh agents, told the requirement in the task statement:
+
+| stack | result | lines | how |
+|---|---|---|---|
+| GFL | passed on check 1 | 13 | three tensors, the formula as written |
+| NumPy | passed on check 2 (the first ran on the unchanged placeholder) | 19 | a loop that sends each request through alone |
+
+Both got there, but the NumPy answer did it by giving up batching: at B = 256, D = 1024, F = 4096, V = 1024 the agent's loop takes 178 ms against 65 ms for the batched product on the same machine. The GFL program keeps its batch, on the interpreter, StreetVM's workers or the GPU, and its bits stay the same. That is the kind of difference section 6 predicted: not in pass rates, which a strong model keeps high, but in what the conventional stack has to give up or add (a loop here; a fixed-order kernel or a numerics policy at scale) to say the same thing.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
@@ -353,7 +368,8 @@ One run per task, so this shows that agents pick blocks up from three lines of g
    `gpu` clause (below) grades answers on the GPU too.
 2. Tasks where the conventional stack needs more parts: distributed,
    fault-tolerant and batched versions of the same kernels, graded on the
-   same clauses, to measure what "simpler" saves.
+   same clauses, to measure what "simpler" saves. Batched: done, `serve`,
+   section 9. Distributed and fault-tolerant versions are next.
 3. Tensor-level functions and views in the language, so a block is a few
    lines. Functions done: blocks, section 8. Views (heads without `floor`, transposes) are next.
 4. ~~Run `gfl ml adversary` in CI next to the picture judge's.~~ Done (2026-12-30): CI runs `gfl ml adversary --check --stacks gfl`, which fails if the full spec accepts a wrong answer or rejects a right one (the NumPy stack needs NumPy, which CI does not install).

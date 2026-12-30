@@ -27,6 +27,11 @@ export type Clause =
   | ({ kind: 'stable'; scale?: Record<string, number>; shift?: Record<string, number> } & Tol)
   | ({ kind: 'causal'; input: string[] } & Tol)
   | { kind: 'deterministic'; workers: number[]; crash: boolean }
+  /**
+   * Day 49: serving. Each row of the batch (dim `dim`, the first of `inputs` and of the output) must come
+   * out with the same bits when it is computed alone, whatever else shares its batch.
+   */
+  | { kind: 'batch'; dim: string; inputs: string[] }
   /** Day 41: the answer compiled to GLSL gives the interpreter's outputs on the GPU (GFL answers only). */
   | ({ kind: 'gpu' } & Tol);
 
@@ -127,6 +132,20 @@ export async function judgeML(task: MLTask, answer: Answer, opts: JudgeOptions =
         plan.push({ clause, cases: [example, { label: `positions after ${cut} redrawn`, dims: task.dims, inputs: perturbAfter(task, example.inputs, clause.input, cut, task.dims, 77) }], want: () => null });
         break;
       }
+      case 'batch': {
+        const B = task.dims[clause.dim];
+        const alone = Array.from({ length: B }, (_, b): Case => {
+          const inputs: Values = { ...example.inputs };
+          for (const name of clause.inputs) {
+            const v = example.inputs[name];
+            const row = v.data.length / v.shape[0];
+            inputs[name] = { shape: [1, ...v.shape.slice(1)], data: v.data.slice(b * row, (b + 1) * row) };
+          }
+          return { label: `row ${b} alone`, dims: { ...task.dims, [clause.dim]: 1 }, inputs };
+        });
+        plan.push({ clause, cases: [example, ...alone], want: () => null });
+        break;
+      }
       case 'deterministic': case 'gpu': break;
     }
   }
@@ -144,6 +163,20 @@ export async function judgeML(task: MLTask, answer: Answer, opts: JudgeOptions =
       if (!b.ok) { results.push({ kind: 'causal', pass: false, error: Infinity, detail: b.error }); continue; }
       const c = compare(b, a.data, outShape(task.dims), tol, cut + 1);
       results.push({ kind: 'causal', pass: c.error <= 1, error: c.error, detail: c.error <= 1 ? `rows 0..${cut} unchanged when later positions change` : `rows 0..${cut} changed when later positions changed: ${c.detail}` });
+      continue;
+    }
+    if (p.clause.kind === 'batch') {
+      const [whole, ...alone] = mine;
+      const bad = [whole, ...alone].find((o) => !o.ok);
+      if (bad && !bad.ok) { results.push({ kind: 'batch', pass: false, error: Infinity, detail: bad.error }); continue; }
+      const w = whole as Extract<Out, { ok: true }>;
+      const row = w.data.length / Math.max(1, alone.length);
+      let rows = 0, elems = 0;
+      alone.forEach((o, b) => {
+        const d = sameBits(Float32Array.from(w.data.subarray(b * row, (b + 1) * row)), Float32Array.from((o as Extract<Out, { ok: true }>).data));
+        if (d) { rows++; elems += d === Infinity ? row : d; }
+      });
+      results.push({ kind: 'batch', pass: rows === 0, error: rows ? Infinity : 0, detail: rows ? `${rows} of ${alone.length} rows change bits when computed alone (${elems} elements)` : `every one of ${alone.length} rows has the same bits computed alone as in the batch` });
       continue;
     }
     const cmps = p.cases.map((c, i) => ({ label: c.label, ...compare(mine[i], p.want(c, i)!, outShape(c.dims), tol) }));

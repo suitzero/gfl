@@ -82,7 +82,7 @@ GFL's runtime is meant to work like Erlang/OTP or Orleans: small computations wi
 
 ## ML tasks: tensor fields, graded like scene edits
 
-A tensor field is the shader idea applied to arrays: a pure function from indices to a number, evaluated once per element in float32, `(tensor y [i T] [j H] (sum [k D] (* (x i k) (w k j))))`. That is enough to write a one-block language model with causal multi-head attention in 36 lines, and because no element shares state, the result is the same bits however the elements are split: on the VM it matched a single-threaded run in 18 of 18 runs with 1 to 4 workers, a worker killed and a worker returning wrong numbers. NumPy's float32 matrix product changes 59,331 of 65,536 elements when computed one row at a time. `gfl ml` grades answers in GFL or NumPy against eight tasks (matrix product to a tiny language model) with clauses for the example, fresh inputs, other sizes, float32 stability, causality and determinism:
+A tensor field is the shader idea applied to arrays: a pure function from indices to a number, evaluated once per element in float32, `(tensor y [i T] [j H] (sum [k D] (* (x i k) (w k j))))`. That is enough to write a one-block language model with causal multi-head attention in 36 lines, and because no element shares state, the result is the same bits however the elements are split: on the VM it matched a single-threaded run in 18 of 18 runs with 1 to 4 workers, a worker killed and a worker returning wrong numbers. NumPy's float32 matrix product changes 59,331 of 65,536 elements when computed one row at a time. `gfl ml` grades answers in GFL or NumPy against nine tasks (matrix product to a tiny language model, and a model served in batches) with clauses for the example, fresh inputs, other sizes, float32 stability, causality, determinism and, for serving, the same bits for a request whatever shares its batch:
 
 | result | |
 |---|---|
@@ -92,6 +92,7 @@ A tensor field is the shader idea applied to arrays: a pure function from indice
 | Claude agents, NumPy | 8 of 8 passed, 1.4 checks, 17.6 lines, 33.3k tokens per task |
 | the eight reference answers on the GPU (compiled to GLSL, one float-texture pass per tensor) | all within 1.4% of the judge's tolerance; matmul and linear-relu to the bit |
 | blocks of tensors (layer norm written once, `(norm a x g1 b1)`), fresh agents on block and tiny-lm | both passed on the first check, 37 and 47 lines (42 and 52 before) |
+| serving in batches (each row's bits must not depend on its batch) | GFL holds by construction (13 lines); NumPy's batched product fails, and the passing NumPy agent loops over requests, 2.7x slower at B = 256 |
 
 Setup, every table, what GFL still lacks for ML and what is next: [docs/ml-judge.md](docs/ml-judge.md).
 

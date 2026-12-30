@@ -455,6 +455,49 @@ def solve(tok, emb, pos, g1, b1, wq, wk, wv, wo, g2, b2, w1, c1, w2, c2, gf, bf,
     return block(x, g1, b1, wq, wk, wv, wo, g2, b2, w1, c1, w2, c2, heads) @ emb.T` },
     ],
   },
+  {
+    // Day 49: the first task where the conventional stack needs more than the formula
+    id: 'serve',
+    title: 'Serving a feed-forward model in batches',
+    instruction: 'Compute y = gelu(x w1 + c1) w2 + c2 for a batch of requests x [B D], with w1 [D F], c1 [F], w2 [F V], c2 [V], and gelu(u) = 0.5 u (1 + tanh(0.7978845608 (u + 0.044715 u^3))). The model is served: requests are batched together as they arrive, so each row of y must come out with exactly the same bits however many other requests share its batch (the checker computes every row alone too and compares the bits).',
+    dims: { B: 6, D: 64, F: 96, V: 48 },
+    inputs: [{ name: 'x', shape: ['B', 'D'], init: 'normal' }, { name: 'w1', shape: ['D', 'F'], init: 'weight' }, { name: 'c1', shape: ['F'], init: 'bias' }, { name: 'w2', shape: ['F', 'V'], init: 'weight' }, { name: 'c2', shape: ['V'], init: 'bias' }],
+    output: { name: 'y', shape: ['B', 'V'] },
+    reference: (p, d) => R.addRow(R.matmul(Float64Array.from(R.matmul(p.x.data, p.w1.data, d.B, d.D, d.F)).map((v, i) => R.gelu(v + p.c1.data[i % d.F])), p.w2.data, d.B, d.F, d.V), p.c2.data, d.B, d.V),
+    spec: baseSpec([{ B: 3, D: 32, F: 40, V: 24 }, { B: 9, D: 48, F: 64, V: 40 }], [{ kind: 'batch', dim: 'B', inputs: ['x'] }]),
+    gfl: `(dim B 6) (dim D 64) (dim F 96) (dim V 48)
+(input x [B D]) (input w1 [D F]) (input c1 [F]) (input w2 [F V]) (input c2 [V])
+(define (gelu u) (* 0.5 u (+ 1 (tanh (* 0.7978845608 (+ u (* 0.044715 u u u)))))))
+(tensor h [i B] [j F] (gelu (+ (sum [k D] (* (x i k) (w1 k j))) (c1 j))))
+(tensor y [i B] [j V] (+ (sum [k F] (* (h i k) (w2 k j))) (c2 j)))
+(output y)`,
+    numpy: `def solve(x, w1, c1, w2, c2):
+    # one request at a time, so a row never depends on what shares its batch
+    def one(r):
+        u = r @ w1 + c1
+        h = 0.5 * u * (1 + np.tanh(np.float32(0.7978845608) * (u + np.float32(0.044715) * u ** 3)))
+        return h @ w2 + c2
+    return np.stack([one(x[i:i + 1])[0] for i in range(x.shape[0])])`,
+    wrong: [
+      { name: 'batched-matmul', why: 'multiplies the whole batch at once, so a row\'s bits depend on the batch', numpy: `def solve(x, w1, c1, w2, c2):
+    u = x @ w1 + c1
+    h = 0.5 * u * (1 + np.tanh(0.7978845608 * (u + 0.044715 * u ** 3)))
+    return h @ w2 + c2` },
+      { name: 'batch-mean', why: 'centres each request on the batch mean, so rows read each other', gfl: `(dim B 6) (dim D 64) (dim F 96) (dim V 48)
+(input x [B D]) (input w1 [D F]) (input c1 [F]) (input w2 [F V]) (input c2 [V])
+(define (gelu u) (* 0.5 u (+ 1 (tanh (* 0.7978845608 (+ u (* 0.044715 u u u)))))))
+(tensor m [k D] (/ (sum [i B] (x i k)) B))
+(tensor h [i B] [j F] (gelu (+ (sum [k D] (* (- (x i k) (* 0.001 (m k))) (w1 k j))) (c1 j))))
+(tensor y [i B] [j V] (+ (sum [k F] (* (h i k) (w2 k j))) (c2 j)))
+(output y)`, numpy: `def solve(x, w1, c1, w2, c2):
+    x = x - 0.001 * x.mean(0)
+    def one(r):
+        u = r @ w1 + c1
+        h = 0.5 * u * (1 + np.tanh(0.7978845608 * (u + 0.044715 * u ** 3)))
+        return h @ w2 + c2
+    return np.stack([one(x[i:i + 1])[0] for i in range(x.shape[0])])` },
+    ],
+  },
 ];
 
 export function findTask(id: string): MLTask {
