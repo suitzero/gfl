@@ -136,6 +136,19 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
     for (const f of indexFeatures(L, invGoal)) {
       add({ text: `(on values: ${f.text})`, at: (x) => f.at(inv(x)) }, true);
       add({ text: `(the place of value number ${f.text})`, at: (x) => { const y = inv(x), k = f.at(y); return k >= 1 && k <= L ? y[k - 1] : -1; } }, true);
+    }    // Day 65: the places of the values taken in the won position's order, and where that row last goes down. A
+    // red-team deck, played by pulling any card to the front, was won by "pull the latest card in the goal order
+    // that lies behind the card after it": the cards that never move are the tail of the goal order.
+    const lastDown = (y: number[]) => { for (let k = L - 2; k >= 0; k--) if (y[k] > y[k + 1]) return k + 1; return 0; };
+    const rows: [string, (x: number[]) => number[]][] = [['values', inv]];
+    if (goal) {
+      const order = new Map<number[], number[]>();
+      rows.push(['values in won order', (x) => { let y = order.get(x); if (!y) { const iv = inv(x); y = goal.map((v) => iv[v - base]); order.set(x, y); } return y; }]);
+    }
+    for (const [what, row] of rows) {
+      add({ text: `(on ${what}: the last place larger than the one after it)`, at: (x) => lastDown(row(x)) }, true);
+      add({ text: `(on ${what}: the place at the last one larger than the one after it)`, at: (x) => { const y = row(x), k = lastDown(y); return k ? y[k - 1] : -1; } }, true, Infinity);
+      add({ text: `(on ${what}: the place after the last one larger than the one after it)`, at: (x) => { const y = row(x), k = lastDown(y); return k ? y[k] : -1; } }, true, Infinity);
     }
   }
   // Day 43: one move ahead: the first member of a move family whose move raises or lowers a value. Day 49:
@@ -148,6 +161,7 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
     which.forEach((f, i) => { add(f, true, cap); add(amount[i], false); });
     for (const f of odd) add(f, true, cap);
   }
+  for (const f of markerFeatures(g, sample, raw)) add(f, true, cap + 4);
   const runs = runFeatures(L, goal);
   for (const f of runs.point) add(f, true, cap + 4);
   for (const f of runs.plain) add(f, false);
@@ -503,6 +517,50 @@ export function linearFeatures(g: CheapGraph, sample: number[], raw: number[][],
     { text: '(the first move in the fewest presses that win, solving the moves as sums mod ' + p + ')', at: (x) => first.get(x) ?? -1 },
     { text: '(the fewest presses that win, solving the moves as sums mod ' + p + ')', at: (x) => presses.get(x) ?? -1 },
   ];
+}
+
+/**
+ * Day 65: a value that names a cell of a family (a marker, a cursor, a head): the cells it marks and beside it
+ * around the family as a ring, and the first move after which the marked cell equals the one beside it. A
+ * red-team ring of dials, whose keys add a shuffled amount to the dial under a marker that then steps on, was
+ * won by "press the key that makes the dial under the marker equal to the dial behind it".
+ */
+function markerFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
+  if (!vecs || !g.names || g.names.length !== L || M < 2) return [];
+  const probe = raw.slice(0, 500), out: Feature[] = [];
+  const { rank } = moveRanks(g.moves);
+  let budget = AHEAD_BUDGET;
+  for (const [key, cells] of families(g.names)) {
+    const n = cells.length;
+    if (n < 3) continue;
+    for (let v = 0; v < L; v++) {
+      if (cells.includes(v)) continue;
+      const base = [1, 0].find((b) => probe.every((x) => Number.isInteger(x[v]) && x[v] >= b && x[v] < b + n) && new Set(probe.map((x) => x[v])).size > 1);
+      if (base === undefined) continue;
+      const at = (x: number[], off: number) => cells[(((x[v] - base + off) % n) + n) % n];
+      const name = g.names[v];
+      for (const [off, word] of [[0, 'marked by'], [-1, 'before the one marked by'], [1, 'after the one marked by']] as const)
+        out.push({ text: `(the ${key} cell ${word} ${name})`, at: (x) => x[at(x, off)] });
+      for (const [off, word] of [[-1, 'before'], [1, 'after']] as const) {
+        budget -= M * sample.length;
+        if (budget < 0) return out;
+        const which = new Map<number[], number>();
+        sample.forEach((st, i) => {
+          if ((i & 1023) === 0) pulse();
+          const x = raw[i], a = at(x, 0), b = at(x, off);
+          let r = -1;
+          for (let m = 0; m < M; m++) {
+            const t = g.edges[st * M + m];
+            if (t >= 0 && vecs[t]![a] === vecs[t]![b] && (r < 0 || rank[m] < r)) r = rank[m];
+          }
+          which.set(x, r);
+        });
+        out.push({ text: `(the first move after which the ${key} cell marked by ${name} equals the one ${word} it)`, at: (x) => which.get(x) ?? -1 });
+      }
+    }
+  }
+  return out;
 }
 
 /** For cells whose values are cell numbers (1..L or 0..L-1): p<p_k>, and with a won position, home(p_k) and p<home(p_k)>. */

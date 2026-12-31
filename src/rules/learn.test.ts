@@ -251,3 +251,14 @@ describe('day 64: presses counted in clicks along the cycle of each cell', () =>
     });
   });
 });
+
+describe('day 65: red team 14', () => {
+  it('pulls a card to the front by the last fall in the goal order, and matches the dial under a marker', async () => {
+    const { depthGFL } = await import('./depth');
+    const deck = `(game deck (state p<k> [3 1 4 2 5] :for k 1 5) (move f<j> :for j 2 5 p1 p<j> (for i 2 j p<i> p<i-1>)) (won (= [p<k> :for k 1 5] [2 5 1 4 3])))`;
+    const dials = `(game dials (state c<k> [3 1 2] :for k 1 3 :mod 8) (state m 1) (move key<(k*3+1)%8> :for k 0 7 c<m> (+ c<m> k) m (+ (% m 3) 1)) (won (= c1 c2 c3)))`;
+    for (const src of [deck, dials]) {
+      expect(depthGFL(src).skill!.bits).toBeLessThan(1.1);
+    }
+  });
+});

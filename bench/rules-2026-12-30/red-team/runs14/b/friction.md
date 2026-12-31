@@ -1,0 +1,5 @@
+- No way to write a short fixed shuffle of move labels other than an arithmetic built name; a 16-row :each table would cost far more than 80 tokens, so the shuffle had to be affine (5k+3 mod 16), and a cube map only works when the modulus suits it.
+- The merging of positions no player can tell apart was invisible until measured: my first ring of 3 dials with written (not added) values collapsed 73167 positions to 59, and the additive ring of 3 to 841, scoring noise (0 to 5.9 bits across splits); a command that reports the merged count and its symmetries before the full depth run would have saved two runs.
+- The score here comes from a tree whose best gain is only 0.2-0.4, and the five splits range from 5.73 to 7.09; the score does not say how much of the game the learner actually plays, so a "high" score and "nothing learnt" sit close together.
+- --let can't name a ring neighbour cleanly; I had to write c<(m+2)%4+1> by hand to get the dial behind the marker (a built-in "previous on a ring" would help).
+- (state ... :mod 16) applies to every name in the form, so the marker needed its own state form and its own wrap written as (+ (% m 4) 1).

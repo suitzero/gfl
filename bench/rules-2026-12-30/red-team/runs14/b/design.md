@@ -1,0 +1,3 @@
+Dials: a ring of four dials (0..15) and a marker; each of 16 keys (labels shuffled: key<5k+3 mod 16> adds k) adds its amount to the dial under the marker, then the marker steps on; win when all four dials match.
+A skilled player only has to know one thing: the target is the dial just behind the marker (the last one the marker will reach), so every press should make the marker's dial equal to the one behind it, then read off which key adds that difference.
+Score 6.845 (splits 7.03 6.83 7.09 5.73 6.85; best gain only 0.19-0.40); rule: "press the key that makes the dial under the marker equal to the dial behind it" (rules rule: perfect on 262080 of 262080 positions).

@@ -1,0 +1,6 @@
+- The 80-token cap is tight: two mirrored move families (bead left/right) cost ~118 tokens, so symmetric designs had to become one-family designs.
+- No way to state the goal order once and reuse it: the target list is written in won and again by hand in the --let of `rules rule`.
+- `rules rule` needs move numbers, so I had to work out that f2..f8 are 0..6 and subtract 2; a `--move-name` form (e.g. f<s<k>>) would be clearer.
+- An inverse-position family (where card v sits) has to be built by a min-over-where let each time; a built-in "place of value v" would shorten strategy lets.
+- One-split vs five-split results differ by up to 1.5 bits (5.46..7.10 for one target), so comparing variants needs full five-split runs (~40 s each).
+- Reachable positions only grow from one start, so any game whose moves only clean or remove (sweeper) collapses to a few hundred positions; nothing warns about that before measuring.
