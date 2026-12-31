@@ -32,6 +32,11 @@ export type Clause =
    * out with the same bits when it is computed alone, whatever else shares its batch.
    */
   | { kind: 'batch'; dim: string; inputs: string[] }
+  /**
+   * 2026-12-31: the same work split over `counts` workers must give the same bits. A NumPy answer is called
+   * with `shards` = each count and must split the work itself; a GFL answer runs on that many VM workers.
+   */
+  | { kind: 'shards'; counts: number[] }
   /** Day 41: the answer compiled to GLSL gives the interpreter's outputs on the GPU (GFL answers only). */
   | ({ kind: 'gpu' } & Tol);
 
@@ -51,7 +56,7 @@ export interface JudgeOptions {
   gpu?: (prog: GLProgram, inputs: Record<string, Float32Array>) => Promise<Record<string, Float32Array>>;
 }
 
-interface Case { label: string; dims: Record<string, number>; inputs: Values }
+interface Case { label: string; dims: Record<string, number>; inputs: Values; extra?: Record<string, number> }
 type Out = { ok: true; shape: number[]; data: Float32Array } | { ok: false; error: string };
 
 function lineCount(source: string, comment: string): number {
@@ -61,7 +66,7 @@ function lineCount(source: string, comment: string): number {
 /** Runs an answer on cases (one thread). Errors are results, not exceptions. */
 function runAnswer(task: MLTask, answer: Answer, cases: Case[], threads = 1): Out[] {
   if (answer.stack === 'numpy') {
-    const pyCases: PyCase[] = cases.map((c): PyCase => ({ inputs: c.inputs, extra: 'H' in c.dims ? { heads: c.dims.H } : {} }));
+    const pyCases: PyCase[] = cases.map((c): PyCase => ({ inputs: c.inputs, extra: { ...('H' in c.dims ? { heads: c.dims.H } : {}), ...task.extra, ...c.extra } }));
     return runPython(answer.file, pyCases, { threads });
   }
   return cases.map((c) => {
@@ -186,6 +191,8 @@ export async function judgeML(task: MLTask, answer: Answer, opts: JudgeOptions =
     results.push({ kind: p.clause.kind, pass: w.error <= 1, error: w.error, detail: failed ? `${failed} of ${p.cases.length} cases wrong; worst ${detail}` : detail });
   }
 
+  const shardClause = clauses.find((c): c is Extract<Clause, { kind: 'shards' }> => c.kind === 'shards');
+  if (shardClause) results.push(await sharded(task, answer, shardClause, opts, example));
   const det = clauses.find((c): c is Extract<Clause, { kind: 'deterministic' }> => c.kind === 'deterministic');
   if (det) results.push(await determinism(task, answer, det, opts, example));
   const gpuClause = clauses.find((c): c is Extract<Clause, { kind: 'gpu' }> => c.kind === 'gpu');
@@ -226,6 +233,34 @@ export function bigDims(dims: Record<string, number>): Record<string, number> {
   for (const k of ['T', 'D', 'E', 'F', 'V']) if (k in out) out[k] *= 4;
   if ('H' in out && 'E' in out) out.D = out.H * out.E;
   return out;
+}
+
+/** The `shards` clause: the same bits whatever number of workers shares the work. */
+async function sharded(task: MLTask, answer: Answer, clause: Extract<Clause, { kind: 'shards' }>, opts: JudgeOptions, example: Case): Promise<ClauseResult> {
+  const fail = (detail: string): ClauseResult => ({ kind: 'shards', pass: false, error: Infinity, detail });
+  const outs: Float32Array[] = [];
+  if (answer.stack === 'numpy') {
+    // an answer that does not take shards would pass by computing everything once
+    if (!/def\s+solve\s*\([^)]*(\bshards\b|\*\*)/.test(answer.source)) return fail('solve takes no shards argument, so it cannot split the work');
+    const runs = runAnswer(task, answer, clause.counts.map((n) => ({ ...example, label: `${n} shards`, extra: { shards: n } })));
+    for (const o of runs) { if (!o.ok) return fail(o.error); outs.push(o.data); }
+  } else {
+    if (!opts.spawn) return fail('no way to start VM workers');
+    for (const n of clause.counts) {
+      try {
+        // one element a grain, so the blocks of a long sum (split.ts) spread over the workers
+        const { outputs } = await runTensorVM({ source: answer.source, dims: example.dims, inputs: example.inputs, workers: n, spawn: opts.spawn, grain: 1, timeoutMs: 120_000 });
+        outs.push(outputs[task.output.name].data);
+      } catch (e) {
+        return fail((e as Error).message);
+      }
+    }
+  }
+  const diffs = outs.map((o) => sameBits(o, outs[0]));
+  const bad = clause.counts.filter((_, i) => diffs[i]);
+  return bad.length
+    ? fail(`${bad.map((n) => `${n} shards: ${diffs[clause.counts.indexOf(n)]} elements`).join(', ')} differ from ${clause.counts[0]} shard${clause.counts[0] > 1 ? 's' : ''}`)
+    : { kind: 'shards', pass: true, error: 0, detail: `same bits on ${clause.counts.join(', ')} ${answer.stack === 'numpy' ? 'shards' : 'VM workers'}` };
 }
 
 async function determinism(task: MLTask, answer: Answer, clause: Extract<Clause, { kind: 'deterministic' }>, opts: JudgeOptions, example: Case): Promise<ClauseResult> {

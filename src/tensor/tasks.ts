@@ -25,6 +25,8 @@ export interface MLTask {
   gfl: string;
   numpy: string;
   wrong: { name: string; why: string; gfl?: string; numpy?: string }[];
+  /** Numbers every NumPy call gets as keyword arguments (the `shards` clause overrides its own). */
+  extra?: Record<string, number>;
 }
 
 const TOL = { rtol: 1e-4, atol: 1e-4 };
@@ -453,6 +455,47 @@ ${BLOCK_BODY('x', 'hb')}
 def solve(tok, emb, pos, g1, b1, wq, wk, wv, wo, g2, b2, w1, c1, w2, c2, gf, bf, heads):
     x = emb[tok.astype(int)] + pos
     return block(x, g1, b1, wq, wk, wv, wo, g2, b2, w1, c1, w2, c2, heads) @ emb.T` },
+    ],
+  },
+  {
+    id: 'shard',
+    title: 'A loss computed on any number of workers',
+    instruction: 'Compute the mean squared error of each output column: y[c] = (1 / N) * sum over n of (p[n][c] - t[n][c])^2, for predictions p [N C] and targets t [N C]. The loss is computed on a cluster: N is large, and the rows are shared between `shards` workers, a number the caller chooses. The result must come out with exactly the same bits for any number of shards (the checker runs 1, 2, 3, 4 and 7 and compares the bits).',
+    dims: { N: 6000, C: 4 },
+    inputs: [{ name: 'p', shape: ['N', 'C'], init: 'normal' }, { name: 't', shape: ['N', 'C'], init: 'normal' }],
+    output: { name: 'y', shape: ['C'] },
+    reference: (q, d) => { const y = new Float64Array(d.C); for (let n = 0; n < d.N; n++) for (let c = 0; c < d.C; c++) { const e = q.p.data[n * d.C + c] - q.t.data[n * d.C + c]; y[c] += e * e; } return y.map((v) => v / d.N); },
+    spec: [{ kind: 'matches', ...TOL }, { kind: 'held-out', n: 3, ...TOL }, { kind: 'sizes', dims: [{ N: 2500, C: 3 }, { N: 4100, C: 5 }], ...TOL }, { kind: 'shards', counts: [1, 2, 3, 4, 7] }, { kind: 'deterministic', workers: [1, 3], crash: true }, { kind: 'gpu', ...TOL }],
+    extra: { shards: 1 },
+    gfl: `(dim N 6000) (dim C 4)
+(input p [N C]) (input t [N C])
+(tensor y [c C] (/ (sum [n N] (pow (- (p n c) (t n c)) 2)) N))
+(output y)`,
+    numpy: `def solve(p, t, shards):
+    # fixed blocks of rows, whoever computes them, added in block order: the bits never depend on shards
+    B = 1024
+    d = (p - t) ** 2
+    blocks = [range(b, min(b + B, len(d))) for b in range(0, len(d), B)]
+    mine = [blocks[s::shards] for s in range(shards)]          # what each worker would compute
+    part = {}
+    for work in mine:
+        for r in work:
+            part[r.start] = d[r.start:r.stop].sum(axis=0, dtype=np.float32)
+    total = np.zeros(d.shape[1], dtype=np.float32)
+    for b in sorted(part):
+        total = total + part[b]
+    return total / np.float32(len(d))`,
+    wrong: [
+      { name: 'split-by-shards', why: 'each worker sums its own slice of rows, so how the rows are cut changes the bits', numpy: `def solve(p, t, shards):
+    d = (p - t) ** 2
+    parts = [x.sum(axis=0, dtype=np.float32) for x in np.array_split(d, shards)]
+    return np.sum(parts, axis=0, dtype=np.float32) / np.float32(len(d))` },
+      { name: 'mean-abs', why: 'averages the absolute error, not its square', gfl: `(dim N 6000) (dim C 4)
+(input p [N C]) (input t [N C])
+(tensor y [c C] (/ (sum [n N] (abs (- (p n c) (t n c)))) N))
+(output y)`, numpy: `def solve(p, t, shards):
+    d = np.abs(p - t)
+    return d.sum(axis=0, dtype=np.float32) / np.float32(len(d))` },
     ],
   },
   {
