@@ -271,3 +271,12 @@ describe('day 68: red team 15', () => {
     for (const src of [vanes, pop]) expect(depthGFL(src).skill!.bits).toBeLessThan(1.1);
   });
 });
+
+describe('day 69: red team 16', () => {
+  it('reads grid rows as their sums, and an arrow family as loops (4.17 and 4.00 before)', async () => {
+    const { depthGFL } = await import('./depth');
+    const bars = `(game b (state c<i><k> [0 0 0 1 1 1 0 0 0 0 0 1 0 1 1 1 1 1 0 0 0 0 1 1 1 1 1 1 1 1 0 0 1 1 1 1] :for i 1 6 k 1 6) (move t<r> :for r 2 6 (for i 1 r k 1 6 c<i><k> c<(i-2)%r+1><k>)) (won (all c<i><7-i> :for i 1 6)))`;
+    const loops = `(game loop (state p<k> [2 1 3 4 5 6 7 8] :for k 1 8) (state b 8) (let p<k> p<p<k-1>> :for k 9 14) (move s<k> :for k 2 8 p<b> p<k> p<k> 8 b k) (won (not (in 8 p11 p12 p13 p14))))`;
+    for (const src of [bars, loops]) expect(depthGFL(src).skill!.bits).toBeLessThan(1.1);
+  }, 60_000);
+});

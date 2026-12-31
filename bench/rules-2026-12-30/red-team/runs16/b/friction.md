@@ -1,0 +1,7 @@
+- `--let` takes one let form per flag, and I had to guess that repeating it works; the task sheet shows only one `--let`.
+- No integer division or comparison inside built names, so "row of cell j" or "direction by row" needs a second move family or a :where trick (in the drain draft I wrote two families, one with reversed numbering).
+- A family split over two (state ...) forms (chip cells plus :mod 1 drains) works, but nothing documents it; I found it by trying.
+- A state list with the wrong length just says "19 values for 18 names". It would help if it said which names (the :where had left out x10).
+- `rules tokens --expr` gave (<= k i) 5 tokens and (< k i) 4, but the whole won form cost the same both ways. Pricing a piece alone doesn't predict what it costs in context.
+- Cheap players and the scorer report a depth-6 share of 88-91% on most splits, so the score can flip by about 1.4 bits (cut at 6 vs 8) with small changes; I can't tell from the tool how far a design is from that edge except by reading the per-split lines.
+- No way to ask which features the tree is allowed to use (for example, whether rule subexpressions inside a reduction with a free loop variable become features), so I had to measure each guess.

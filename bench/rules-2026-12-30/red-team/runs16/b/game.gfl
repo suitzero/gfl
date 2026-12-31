@@ -1,0 +1,16 @@
+; Bar shelf: eight bars of lengths 1..8, one per row, pushed against the right wall.
+; Row i holds a bar of length L as 1s in columns 9-L .. 8.
+; A move t<r> lifts the bar in row r out and puts it on top (rows 1..r-1 slide down).
+; Won when the bars run shortest to longest from top to bottom
+; (row i's bar reaches column 9-i, i.e. it has length >= i, for every i).
+(game b
+  (state c<i><k> [0 0 0 0 1 1 1 1
+                  0 0 0 0 0 0 0 1
+                  0 1 1 1 1 1 1 1
+                  0 0 0 0 0 0 1 1
+                  1 1 1 1 1 1 1 1
+                  0 0 1 1 1 1 1 1
+                  0 0 0 0 0 1 1 1
+                  0 0 0 1 1 1 1 1] :for i 1 8 k 1 8)
+  (move t<r> :for r 2 8 (for i 1 r k 1 8 c<i><k> c<(i-2)%r+1><k>))
+  (won (all c<i><9-i> :for i 1 8)))

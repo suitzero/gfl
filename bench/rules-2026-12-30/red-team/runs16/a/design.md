@@ -1,0 +1,3 @@
+Necklace "loop": 9 cells whose arrows form a permutation (cell 1's arrow glued to 2); you swap the loose bead 9 with any bead in cells 2-9 (it moves there), and win when all arrows make one single loop.
+A skilled player knows a swap between two loops joins them and a swap inside a loop splits it, so you must follow the arrows from the loose bead to see which cells are on its loop.
+Score 5.907 (middle split; splits 5.75-5.91, cut at depth 6 in all five). Rule: "swap the loose bead with any bead that is not on its loop (following the arrows from it)" — confirmed perfect by `rules rule` on 34560/34560 positions.
