@@ -26,6 +26,6 @@
     "vitest": "^5.0.3"
   },
   "dependencies": {
-    "@suitzero/anytime-vm": "github:suitzero/StreetVM#0c9be58ae3a62b264b873269832aff0c0e228ad7"
+    "@suitzero/anytime-vm": "github:suitzero/StreetVM#da275da43e8947a136b2b9862ce3f7f373ba8f67"
   }
 }
