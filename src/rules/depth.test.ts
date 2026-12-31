@@ -203,3 +203,13 @@ describe('one line per split (day 51)', () => {
     expect(lines[0]).toContain('6: 75%');
   });
 });
+
+describe('runs of empty cells, and the parity of what a move fixes (day 52)', () => {
+  it('points at the bead just after the widest empty stretch of a ring', async () => {
+    const { depthGFL } = await import('./depth');
+    const src = `(game sweep (state l<k> [1 0 1 0 0 1 0 0 0 1 0 0] :for k 0 11 :mod 4)
+  (move b<k> :for k 0 11 l<k> 0 l<(k+1)%12> (+ l<k> l<(k+1)%12>))
+  (won (not (any l<k> :for k 0 11))))`;
+    expect(depthGFL(src).skill!.bits).toBeLessThanOrEqual(1);
+  }, 120_000);
+});

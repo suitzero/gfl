@@ -1,0 +1,11 @@
+; Ring of 16 lamps. Button k toggles lamp k, its two neighbours (k-1, k+1),
+; the lamps opposite those neighbours (k+7, k+9) and the lamp at a quarter turn
+; each way (k+4, k+12): seven lamps. Turn every lamp off.
+; Perfect play: press any button whose seven lamps hold an odd number of lit
+; ones. (The button matrix is its own inverse, so that parity is exactly
+; "this button is in the unique shortest solution".)
+(game ring
+  (state c<k> [1 0 1 1 0 0 1 0 1 1 1 0 0 1 1 0] :for k 1 16)
+  (move p<k> :for k 1 16
+     (for i 1 16 :where (or (= i k) (in (% (- i k) 8) 1 4 7)) c<i> (not c<i>)))
+  (won (not (any c<k> :for k 1 16))))
