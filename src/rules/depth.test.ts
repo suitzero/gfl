@@ -230,3 +230,12 @@ describe('--split shows another split in full (day 54)', () => {
     } finally { Object.assign(depthSettings, was); }
   }, 120_000);
 });
+
+describe('day 57: the price of one expression', () => {
+  it('counts an expression with layout removed, as the design limit does', async () => {
+    const { exprText } = await import('./report');
+    const { lengthOf } = await import('./measure');
+    expect(exprText('(all  (not (in d<j> d<k> b))\n  :for j 1 (- k 1))')).toBe('(all(not(in d<j> d<k> b)):for j 1(- k 1))');
+    expect(lengthOf(exprText('(+ a b)')).tokens).toBeLessThan(lengthOf(exprText('(+ a (* b c))')).tokens);
+  });
+});

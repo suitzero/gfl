@@ -28,7 +28,7 @@ function trainingRuns(g: Game): string[][] {
   const probes: Trace[] = existsSync('probes.log') ? readFileSync('probes.log', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
   return [...traces(g, TRAIN.runs, TRAIN.length, TRAIN.seed), ...probes].map((t) => t.moves);
 }
-import { gflRuleText, gflDesignText, reportRuns, reportTable, ruleParts } from './report';
+import { exprText, gflRuleText, gflDesignText, reportRuns, reportTable, ruleParts } from './report';
 import { expandMoves, gaps, shortMoves } from './gaps';
 import { lengthOf, stripPython } from './measure';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -77,12 +77,12 @@ export const RULES_USAGE = `Usage:
                                           on the smaller sizes and checked on the largest; --at predicts other sizes.
                                           --from sweep.json reads a saved sweep (--out) instead of running one
   gfl rules eval "<formula>" n=40,45,60 [m=3]   a formula's exact value at each size (Python style or GFL prefix)
-  gfl rules tokens <game.gfl|game.py>     the rules' length in tokens, form by form (line by line for Python)
+  gfl rules tokens <game.gfl|game.py> [--expr "(...)"]   the rules' length in tokens, form by form (line by line for Python); --expr prices one expression
   gfl rules report <dir> [--out results.json]   grade every <game>-gfl and <game>-py folder in <dir>`;
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number | Promise<number> {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, seeds: { type: 'string' }, 'rule-depth': { type: 'string' }, workers: { type: 'string' }, wrong: { type: 'string' }, split: { type: 'string' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, seeds: { type: 'string' }, 'rule-depth': { type: 'string' }, workers: { type: 'string' }, wrong: { type: 'string' }, split: { type: 'string' }, expr: { type: 'string', multiple: true } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -242,8 +242,11 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     return show(depthOf(file, provided, values.brief ? undefined : (line) => process.stderr.write(`${line}\n`)));
   }
   if (sub === 'tokens') {
+    // Day 57: two designers wanted the cost of one expression, to compare spellings without editing the game
+    const priceExprs = () => { for (const e of values.expr ?? []) { const t = exprText(e); log(`${String(lengthOf(t).tokens).padStart(4)}  ${t}  (--expr)`); } };
     const file = positionals[0];
-    if (!file) throw new Error('gfl rules tokens <game.gfl|game.py>');
+    if (!file && values.expr?.length) { priceExprs(); return 0; }
+    if (!file) throw new Error('gfl rules tokens <game.gfl|game.py> [--expr "(...)" ...]');
     const src = readFileSync(file, 'utf8');
     if (file.endsWith('.py')) {
       const text = stripPython(src);
@@ -252,8 +255,15 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     } else {
       const text = gflRuleText(src);
       log(`${lengthOf(gflDesignText(src)).tokens} tokens count toward a design's limit (start values are free; ${lengthOf(text).tokens} in all, comments and layout removed); by form:`);
-      for (const part of ruleParts(src)) log(`${String(lengthOf(part.startsWith('(state') ? gflDesignText(part) : part).tokens).padStart(4)}  ${part}`);
+      const parts = ruleParts(src);
+      const counts = parts.map((part) => lengthOf(part.startsWith('(state') ? gflDesignText(part) : part).tokens);
+      // the rest is the (game name ...) around the forms, which also counts (a designer asked where it went)
+      const header = lengthOf(gflDesignText(src)).tokens - counts.reduce((a, b) => a + b, 0);
+      const name = /\(\s*game\s+([^\s()]+)/.exec(src)?.[1];
+      if (name !== undefined && header > 0) log(`${String(header).padStart(4)}  (game ${name} ...)`);
+      parts.forEach((part, i) => log(`${String(counts[i]).padStart(4)}  ${part}`));
     }
+    priceExprs();
     return 0;
   }
   if (sub === 'designreport') {

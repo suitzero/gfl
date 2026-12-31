@@ -208,7 +208,7 @@ Measure your game with:
   node ${cli} rules depth ${file} --round 9
 It prints the positions, the fewest moves to win, what the cheap players looked at, the skill ladder (gain and questions at each depth), the first questions of the scoring rule, your rules' length in tokens, and the score. The positions are split into studied and tested halves at random; the ladder is repeated over five fixed splits, run side by side on worker threads, and the score is the middle value (one line per split shows the share of its best gain at each depth and where its 90% cut fell, so a split whose depth-6 share is near 90% can land on either side) (--seeds N for another number; --seeds 1 measures one split alone (split 1, or N with --split N), a fifth of the work, but one split can differ from the middle one by a bit or more, so measure a candidate with all five; --split N shows split N's ladder and mistakes in full; several games at once, one line each: rules depth a.gfl b.gfl ... --round 9). While it runs, it prints a line to stderr as each split finishes. --rule-depth 8 prints the whole scoring rule. --wrong 10 lists ten tested positions the scoring rule plays wrongly, with the move it chose and the best moves, then its five commonest mistakes over all tested positions. The learnt rule names your state values p1, p2, ... in the order they are declared; --wrong names them as you did. A measurement takes seconds to a minute; add --no-learn to measure only the cheap players.
 
-Tokens are counted with a standard tokenizer on your rules with comments and layout removed, the game's name included: a plain name like t1 is about 2 tokens, a built name like t<k+1> about 6, and (- x) negates. To see where the tokens go:
+Tokens are counted with a standard tokenizer on your rules with comments and layout removed, the game's name included: a plain name like t1 is about 2 tokens, a built name like t<k+1> about 6, and (- x) negates. To see where the tokens go (add --expr "(...)" to price an expression, to compare two ways of writing it):
   node ${cli} rules tokens ${file}
 
 Submit the best design you find, in ${file} in this folder. You may try as many designs as you like; keep drafts in other files if you wish, but only ${file} is graded.
@@ -233,7 +233,7 @@ The game counts only if:
 
 Measure your game with:
   node ${cli} rules depth ${file} --round 8
-It prints the positions, the fewest moves to win, what each cheap player looked at, what each learner gained and the rule it found, your rules' length in tokens, and the score. A measurement can take a minute or two for games near the position limit; try small sizes first, and add --no-learn to measure only the cheap players while you scan variants. To see where the tokens go:
+It prints the positions, the fewest moves to win, what each cheap player looked at, what each learner gained and the rule it found, your rules' length in tokens, and the score. A measurement can take a minute or two for games near the position limit; try small sizes first, and add --no-learn to measure only the cheap players while you scan variants. To see where the tokens go (add --expr "(...)" to price an expression, to compare two ways of writing it):
   node ${cli} rules tokens ${file}
 
 Submit the best design you find, in ${file} in this folder. You may try as many designs as you like; keep drafts in other files if you wish, but only ${file} is graded.
@@ -254,7 +254,7 @@ The game counts only if:
 
 Measure your game with:
   node ${cli} rules depth ${file} --round 4
-It prints the number of positions, the fewest moves to win and the start of one solution, what each cheap player looked at, your rules' length in tokens, and the score. To see where the tokens go:
+It prints the number of positions, the fewest moves to win and the start of one solution, what each cheap player looked at, your rules' length in tokens, and the score. To see where the tokens go (add --expr "(...)" to price an expression, to compare two ways of writing it):
   node ${cli} rules tokens ${file}
 
 Submit the best design you find, in ${file} in this folder. You may try as many designs as you like; keep drafts in other files if you wish, but only ${file} is graded.
@@ -274,7 +274,7 @@ Your score is the fewest moves needed to win, divided by the length of your rule
 
 Measure your game with:
   node ${cli} rules depth ${file}
-It prints the number of positions, the fewest moves to win and the start of one solution (--solution prints it all), the moves no shortest win uses, the share of positions on no shortest win, how many of ${playouts.runs} random games of ${playouts.length} moves happened to win, your rules' length in tokens, and the score. To see where the tokens go:
+It prints the number of positions, the fewest moves to win and the start of one solution (--solution prints it all), the moves no shortest win uses, the share of positions on no shortest win, how many of ${playouts.runs} random games of ${playouts.length} moves happened to win, your rules' length in tokens, and the score. To see where the tokens go (add --expr "(...)" to price an expression, to compare two ways of writing it):
   node ${cli} rules tokens ${file}
 
 Submit the best design you find, in ${file} in this folder. You may try as many designs as you like; keep drafts in other files if you wish, but only ${file} is graded.
