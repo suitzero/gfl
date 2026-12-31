@@ -1,0 +1,3 @@
+$ node /home/claude/gfl-d105/gfl.js rules rule game.gfl --let "(let s<j> :for j 1 8 (min i :for i 1 8 :where (= p<i> (at (- j 1) 3 6 1 8 2 7 4 5)))) (let k (max j :for j 1 7 :where (> s<j> s<j+1>) :else 1))" --move "(- s<k> 2)"
+moves are numbered from 0 in the order of their names: 0 f2, 1 f3, 2 f4, 3 f5, 4 f6, 5 f7, 6 f8
+the rule picks a best move (one that brings the win one move closer) on 40319 of 40319 positions from which a win can be reached (100.00%): it plays the game perfectly

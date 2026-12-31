@@ -1,0 +1,5 @@
+; Card deck: pull any card out of the row and put it on the front; reach the goal order.
+(game deck
+  (state p<k> [5 3 8 1 6 2 7 4] :for k 1 8)
+  (move f<j> :for j 2 8 p1 p<j> (for i 2 j p<i> p<i-1>))
+  (won (= [p<k> :for k 1 8] [3 6 1 8 2 7 4 5])))

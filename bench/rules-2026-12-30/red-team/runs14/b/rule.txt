@@ -1,0 +1,3 @@
+node /home/claude/gfl-d105/gfl.js rules rule game.gfl --let "(let d (mod (- c<(m+2)%4+1> c<m>) 16))" --move "(mod (+ (* 5 d) 3) 16)"
+moves are numbered from 0 in the order of their names: 0 key0, 1 key1, 2 key2, 3 key3, 4 key4, 5 key5, 6 key6, 7 key7, ...
+the rule picks a best move (one that brings the win one move closer) on 262080 of 262080 positions from which a win can be reached (100.00%): it plays the game perfectly

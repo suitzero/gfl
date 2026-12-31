@@ -1,0 +1,8 @@
+; Ring of four dials (0..15) and a marker. Each key adds its own amount to the
+; dial under the marker, then the marker steps on round the ring. Win: all four dials show the same number.
+; The keys' labels are shuffled (key<5k+3 mod 16> adds k), so the label is not the amount.
+(game dials
+  (state c<k> [3 12 8 5] :for k 1 4 :mod 16)
+  (state m 1)
+  (move key<(k*5+3)%16> :for k 0 15 c<m> (+ c<m> k) m (+ (% m 4) 1))
+  (won (= c1 c2 c3 c4)))
