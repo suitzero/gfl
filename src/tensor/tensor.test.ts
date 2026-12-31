@@ -279,3 +279,32 @@ describe('views (another shape of the same elements)', () => {
     expect(compileTensorGLSL(viewed, task.dims).passes.map((p) => p.name)).toEqual(['s', 'm', 'p', 'z', 'yh', 'y']);
   });
 });
+
+describe('tensor bodies compiled to JavaScript (jit.ts)', () => {
+  it('give the closures\' bits on every task\'s programs, right and wrong', async () => {
+    const { ML_TASKS } = await import('./tasks');
+    const both = (src: string, dims: Record<string, number>, inputs: ReturnType<typeof makeInputs>) => {
+      const jit = evaluate(compile(src, dims), inputs);
+      process.env.GFL_TENSOR_CLOSURES = '1';
+      try { return [jit, evaluate(compile(src, dims), inputs)]; } finally { delete process.env.GFL_TENSOR_CLOSURES; }
+    };
+    let checked = 0;
+    for (const task of ML_TASKS) {
+      const inputs = makeInputs(task, task.dims, 11);
+      for (const src of [task.gfl, ...task.wrong.map((w) => w.gfl).filter((g): g is string => !!g)]) {
+        let pair;
+        try { pair = both(src, task.dims, inputs); } catch { continue; }
+        const [a, b] = pair;
+        for (const name of Object.keys(b)) {
+          const ua = new Uint32Array(a[name].data.buffer), ub = new Uint32Array(b[name].data.buffer);
+          expect(ua).toEqual(ub);
+        }
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(15);
+  }, 120_000);
+  it('says which index is out of bounds, as before', () => {
+    expect(() => runTensorProgram('(dim N 3) (input x [N]) (tensor y [i N] (x (+ i 1))) (output y)', { x: { shape: [3], data: new Float32Array(3) } })).toThrow(/Index 1 of 'x' is 3, outside 0..2 at line 1/);
+  });
+});
