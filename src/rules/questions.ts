@@ -154,6 +154,50 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
   for (const f of runs.plain) add(f, false);
   // Day 58: where every move adds a constant to the cells modulo one prime, the presses that win
   for (const f of linearFeatures(g, sample, raw, goal)) add(f, true, Infinity);
+  // Day 59: a number every move changes one bit at a time, read as its row of bits
+  for (const f of bitFeatures(g, sample, raw)) add(f, false);
+}
+
+/**
+ * Day 59: a cell that every move changes by flipping one bit of it (rings packed into one number) is a row of
+ * bits to a player who reads the rules. Two red teams, on days 54 and 59, packed Chinese rings into one number
+ * and scored 7.0 and 7.3 with a two-sentence rule: "if the high half holds an odd number of 1 bits press c, else
+ * a if the low half does, else b". The learner may now ask, for each bit j, whether the bits below j, and those
+ * from j up, hold an odd number of 1s, and the place of the lowest 1 bit.
+ */
+export function bitFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
+  if (!vecs || L === 0) return [];
+  const probe = sample.slice(0, 2000);
+  const out: Feature[] = [];
+  const parity = (v: number) => { let c = 0; while (v) { c ^= v & 1; v = Math.floor(v / 2); } return c; };
+  for (let k = 0; k < L; k++) {
+    let hi = 0, ok = true, changed = false;
+    for (const x of raw) { const v = x[k]; if (!Number.isInteger(v) || v < 0 || v > 2 ** 30) { ok = false; break; } if (v > hi) hi = v; }
+    if (!ok || hi < 64) continue;
+    for (const s of probe) {
+      const a = vecs[s]![k];
+      for (let m = 0; m < M && ok; m++) {
+        const t = g.edges[s * M + m];
+        if (t < 0) continue;
+        const b = vecs[t]![k];
+        if (a === b) continue;
+        const x = a ^ b;
+        if ((x & (x - 1)) !== 0) ok = false;
+        changed = true;
+      }
+      if (!ok) break;
+    }
+    if (!ok || !changed) continue;
+    const n = Math.floor(Math.log2(hi)) + 1;
+    out.push({ text: `(the lowest 1 bit of p${k + 1})`, at: (x) => (x[k] ? Math.log2(x[k] & -x[k]) : -1) });
+    out.push({ text: `(odd number of 1 bits in p${k + 1})`, at: (x) => parity(x[k]) });
+    for (let j = 1; j < n; j++) {
+      out.push({ text: `(odd number of 1 bits in p${k + 1} below bit ${j})`, at: (x) => parity(x[k] % 2 ** j) });
+      out.push({ text: `(odd number of 1 bits in p${k + 1} from bit ${j} up)`, at: (x) => parity(Math.floor(x[k] / 2 ** j)) });
+    }
+  }
+  return out;
 }
 
 /**
@@ -334,15 +378,27 @@ function stepFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature
     for (const v of varying) for (const dir of [1, -1]) {
       budget -= members.length * sample.length;
       if (budget < 0) return out;
-      const value = new Map<number[], number>();
+      const value = new Map<number[], number>(), most = new Map<number[], number>();
+      let differs = false;
       sample.forEach((st, i) => {
         if ((i & 1023) === 0) pulse();
         const x = vecs[st]!;
-        let r = -1;
-        for (const m of members) { const t = g.edges[st * M + m]; if (t >= 0 && dir * (vecs[t]![v] - x[v]) > 0) { r = rank[m]; break; } }
+        let r = -1, best = -1, bestD = 0;
+        for (const m of members) {
+          const t = g.edges[st * M + m];
+          if (t < 0) continue;
+          const d = dir * (vecs[t]![v] - x[v]);
+          if (d > 0 && r < 0) r = rank[m];
+          if (d > bestD) { bestD = d; best = rank[m]; }
+        }
         value.set(raw[i], r);
+        most.set(raw[i], best);
+        if (best !== r) differs = true;
       });
       out.push({ text: `(first ${key} that ${dir > 0 ? 'raises' : 'lowers'} p${v + 1})`, at: (x) => value.get(x) ?? -1 });
+      // Day 59: the member that raises (or lowers) it the most, the first of them on a tie. A red team hid
+      // "press the button of the section you are in" in a track where that one button jumps a whole section.
+      if (differs) out.push({ text: `(the ${key} that ${dir > 0 ? 'raises' : 'lowers'} p${v + 1} the most)`, at: (x) => most.get(x) ?? -1 });
     }
   }
   return out;

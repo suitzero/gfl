@@ -1,0 +1,7 @@
+(game zones
+  (state v 0)
+  (let (f d) (- 1 (min 1 (max 0 (* d (- d 579))))))
+  (let section (floor (/ v 580)))
+  (move b<k> :for k 0 511 v (+ v 1 (* 579 (f (- v (* k 580))))))
+  (move back :if (> v 0) v (- v 1))
+  (won (>= v 296960)))
