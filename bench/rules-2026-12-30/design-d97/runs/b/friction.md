@@ -1,0 +1,10 @@
+- Built names are expensive: s<i> costs 4 tokens, g<p+o> 6, g<p+2*o> 8, against 1 for a plain name; a Sokoban-style push puzzle came to 113 tokens at best and 2D peg solitaire to 107, so both were out under 80.
+- The cheapest way to write "move from stack x to stack y" was to list all 6 ordered pairs of plain names with :each. A :for i/j family over s<i> cost 12+ tokens more.
+- A :for i j family can't leave out i=j through its guard: "(move m11 ...) sets 's1' twice" is a static error, so it needs :where (- i j) (6 tokens).
+- No integer division or "last digit" operator: popping a stack stored as a number is (floor (/ x 10)) (9 tokens) and pushing is (+ (* 10 y) (% x 10)) (15).
+- No cheap way to give each family member its own constant: per-stack capacities (a Tower-of-London variant) meant an extra :each column plus a guard, 86-92 tokens, so I dropped it.
+- --expr only prices a complete form; a header piece like "(move <d>" fails with "Unterminated '('", so I had to add a dummy body (p 1) to price it.
+- The score depends on the labels: the same game with target 7654321 scores 5.81, but with 6421357 it scores 7.18, because the learner reads digits arithmetically. So I ended up tuning labels for the learner, not the game.
+- The splits of one game differ by up to 1.5 bits (cut at depth 6 or depth 8), so I had to run all five splits to compare two candidates (about 45 s each at 180k positions).
+- I wanted a way to tell a guarded no-op apart from a real move, or a capacity rule whose overflow is a loss, without spending tokens. A :mod on the state drops the bottom container without a word, where I wanted a clear "lost" position.
+- Peg solitaire (triangle 15 and 21 holes) failed the blind-search rule: depth-first search wins at once because almost every move keeps the game winnable. The tool reports this clearly, but only after a full measurement (82 s for the 21-hole board). A quick --no-learn run first would have saved time.

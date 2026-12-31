@@ -1,0 +1,12 @@
+; Container yard: three stacks of numbered containers (a, b, c).
+; Each stack is written as a number, bottom container first, top container last
+; (a 7531 means 7 at the bottom, 1 on top). The crane lifts the top container of
+; one stack and sets it on top of another. Stacks have no height limit.
+; Goal: build the loading plan on stack a: 6 4 2 1 3 5 7 from bottom to top.
+(game b
+  (state a 7531 b 642 c 0)
+  (move <x><y> :each [x y] [a b] [a c] [b a] [b c] [c a] [c b]
+    :if x                                    ; the source stack is not empty
+    x (floor (/ x 10))                       ; lift its top container
+    y (+ (* 10 y) (% x 10)))                 ; set it on top of stack y
+  (won (= a 6421357)))
