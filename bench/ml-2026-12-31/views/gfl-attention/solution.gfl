@@ -1,0 +1,23 @@
+(dim T 8) (dim D 16) (dim H 2) (dim E 8)
+(input q [T D])
+(input k [T D])
+(input v [T D])
+
+(view qh [T H E] q)
+(view kh [T H E] k)
+(view vh [T H E] v)
+
+; masked scaled scores
+(tensor s [h H] [i T] [j T]
+  (if (<= j i)
+      (/ (sum [c E] (* (qh i h c) (kh j h c))) (sqrt E))
+      (neg inf)))
+; row max for stable softmax
+(tensor m [h H] [i T] (max [j T] (s h i j)))
+(tensor p [h H] [i T] [j T]
+  (if (<= j i) (exp (- (s h i j) (m h i))) 0))
+(tensor z [h H] [i T] (sum [j T] (p h i j)))
+(tensor yh [i T] [h H] [c E]
+  (/ (sum [j T] (* (p h i j) (vh j h c))) (z h i)))
+(view y [T D] yh)
+(output y)

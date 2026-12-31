@@ -78,6 +78,11 @@ export function compile(program: TensorProgram | string, dimOverrides: Record<st
   for (const [k, v] of Object.entries(dimOverrides)) if (k in dims) dims[k] = v;
   // long sums in blocks, so workers can share one element's reduction and still give the same bits (split.ts)
   const prog = splitSums(parsed, dims);
+  for (const v of prog.views ?? []) {
+    const size = (ds: DimRef[]) => ds.reduce((a, d) => a * sizeOf(d, dims), 1);
+    const src = prog.inputs.find((i) => i.name === v.src)?.shape ?? prog.tensors.find((t) => t.name === v.src)?.indices.map((ix) => ix.dim) ?? prog.views!.find((w) => w.name === v.src)?.shape ?? [];
+    if (size(v.shape) !== size(src)) throw new TensorError(`View '${v.name}' has ${size(v.shape)} elements but '${v.src}' has ${size(src)}`, v.line, v.column);
+  }
   const shapes = new Map<string, number[]>();
   const inputShapes: Record<string, number[]> = {};
   for (const inp of prog.inputs) {
