@@ -36,7 +36,9 @@ export function foldFeatures(g: CheapGraph, sample: number[], raw: number[][], g
     // Day 62: the family whole, and cut in two at each place that leaves three cells or more on each side, each
     // part carrying its own target from the won position. The tenth red team packed two towers into one family.
     const cuts: number[] = [0];
-    if (cells.length >= 6) for (let c = 3; c <= cells.length - 3; c++) cuts.push(c);
+    // Day 67: cut only families short enough to hold towers (two of them in a row); a 63-cell room cut at every
+    // place gave 236 variants and 944 pointer questions, and two thirds of the porter's learning time.
+    if (cells.length >= 6 && cells.length <= 16) for (let c = 3; c <= cells.length - 3; c++) cuts.push(c);
     for (const cut of cuts) {
       const parts = cut ? [cells.slice(0, cut), cells.slice(cut)] : [cells];
       const offset = cut ? [0, cut] : [0];
