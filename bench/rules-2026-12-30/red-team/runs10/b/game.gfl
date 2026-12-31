@@ -1,0 +1,12 @@
+; Two Chinese-rings (Baguenaudier) puzzles packed into one 16-bit number g.
+; Bits 0-7 are rings 1-8 (puzzle X), bits 8-15 are rings 9-16 (puzzle Y). A ring is up when its bit is 1.
+;   a : flip ring 1 (always allowed)                     -> g xor 1
+;   b : flip the ring just above the lowest up ring      -> g xor 2*lowbit(g)
+;   c : flip ring 9 (Y's first ring, always allowed)     -> g xor 256
+; While X has rings up, b acts on X; once X is clear, b acts on Y. Win: every ring down.
+; Each row of :each gives t = 2*(the bit to flip); the effect is g xor (t/2).
+(game r
+  (state g 32896 :mod 65536)      ; X and Y both start at the far end of their Gray order (128 each)
+  (move <m> :each [m t] [a 2] [b (* 4 (max (pow 2 k) :for k 0 15 :where (= (mod g (pow 2 k)) 0)))] [c 512]
+     g (+ (- g (mod g t)) (mod (+ g (/ t 2)) t)))
+  (won (= g 0)))

@@ -1,0 +1,11 @@
+; Two Towers of Hanoi: a 6-disk tower (disks d0..d5, d0 smallest) and a
+; 5-disk tower (d6..d10, d6 smallest), each on its own three pegs 0,1,2.
+; d<k> is the peg disk k sits on. A disk may move to peg p only if every
+; smaller disk of its own tower sits on the third peg (3 - from - to).
+; Win: every disk on peg 0.
+(game h
+  (state d<k> 2 :for k 0 10)
+  (move m<k><p> :for k 0 10 p 0 2
+     :if (all (= d<k-i> (- 3 d<k> p)) :for i 1 (mod k 6))
+     d<k> p)
+  (won (not (max d<k> :for k 0 10))))

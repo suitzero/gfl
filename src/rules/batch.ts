@@ -9,7 +9,7 @@
  * call StreetVM's `beat` while they run (day 28), so a worker silent for five seconds is dead.
  */
 import { Supervisor, localPort, serveWorker, type GrainKernel, type SupervisorStats, type WorkerPort } from '@suitzero/anytime-vm';
-import { DEPTH_LIMIT, depthOfExplored, depthSettings, exploreGFL, skillOfExplored, type Depth, type Explored, type SplitLadder } from './depth';
+import { DEPTH_LIMIT, depthOfExplored, depthSettings, exploreGFL, skillOfExplored, splitOrder, type Depth, type Explored, type SplitLadder } from './depth';
 
 /** Explored games a worker keeps for the grains still to come. */
 const KEEP_EXPLORED = 2;
@@ -20,6 +20,8 @@ import { heart } from './beat';
 export interface BatchSpec {
   games: { name: string; source: string; provided?: Provided }[];
   seeds: number;
+  /** The split measured in full (default 1); the others give only their ladders. */
+  split?: number;
   learn: boolean;
   ruleDepth: number;
 }
@@ -29,6 +31,8 @@ export const depthKernel: GrainKernel<BatchSpec, string> = {
   load(spec) {
     depthSettings.learn = spec.learn;
     depthSettings.seeds = 1;
+    depthSettings.split = spec.split ?? 1;
+    const order = splitOrder(spec.seeds, spec.split ?? 1);
     learnSettings.ruleDepth = spec.ruleDepth;
     const explored = new Map<number, Explored>();
     return (path, _input, beat) => {
@@ -43,7 +47,8 @@ export const depthKernel: GrainKernel<BatchSpec, string> = {
           explored.set(i, e);
           if (explored.size > KEEP_EXPLORED) explored.delete(explored.keys().next().value!);
         }
-        return JSON.stringify(k === 1 ? depthOfExplored(e) : skillOfExplored(e, k));
+        // grain k measures the k-th split of `order`: the first is the one shown in full
+        return JSON.stringify(k === 1 ? depthOfExplored(e) : skillOfExplored(e, order[k - 1]));
       } catch (e) {
         return JSON.stringify({ failed: (e as Error).message });
       }
@@ -101,9 +106,11 @@ export async function depthBatch(spec: BatchSpec, workers: number, spawn: (id: n
     const first = JSON.parse(got.get(`${i}.1`)!) as Depth & { failed?: string };
     if (first.failed) return { name, failed: first.failed };
     if (seeds > 1 && first.skill) {
-      first.skillSplits = [{ bits: first.skill.bits, steps: first.skill.steps }];
-      for (let k = 2; k <= seeds; k++) first.skillSplits.push(JSON.parse(got.get(`${i}.${k}`)!) as SplitLadder);
-      first.skillSeeds = first.skillSplits.map((x) => x.bits);
+      const order = splitOrder(seeds, spec.split ?? 1);
+      const splits: SplitLadder[] = new Array(seeds);
+      order.forEach((seed, k) => { splits[seed - 1] = k === 0 ? { bits: first.skill!.bits, steps: first.skill!.steps } : (JSON.parse(got.get(`${i}.${k + 1}`)!) as SplitLadder); });
+      first.skillSplits = splits;
+      first.skillSeeds = splits.map((x) => x.bits);
     }
     return { name, depth: first };
   });

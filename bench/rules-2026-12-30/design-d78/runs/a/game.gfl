@@ -1,0 +1,10 @@
+; Ring slider: eight cells in a circle hold seven numbered tiles and one gap (0).
+; A move slides the tile one or two cells away (either way round the ring) into the gap,
+; so a tile can hop over its neighbour. Win: tiles 1..7 in order clockwise from cell 0 with
+; the gap back at cell 0.
+(game slide
+  (state b 0 :mod 8)                                   ; where the gap is
+  (state p<k> [0 2 1 4 3 6 5 7] :for k 0 7)            ; the ring; start: neighbours swapped in pairs
+  (move m<d> :for d -2 2 :where d                      ; m-2 m-1 m1 m2: gap trades with the tile d cells away
+     p<b> p<(b+d)%8> p<(b+d)%8> 0 b (+ b d))
+  (won (all (= p<k> k) :for k 0 7)))

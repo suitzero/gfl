@@ -1,0 +1,10 @@
+- The 80-token cap is dominated by boilerplate: the sample "coins" game in the task is itself 99 tokens, and the won test (all (= p<k> k) :for k 0 7) alone costs 17, so most ideas (a third move type, guards on a grid) don't fit.
+- No cheap way to name a non-contiguous move family: :each [d] [1] [2] [6] [7] cost 4 more tokens than :for d -2 2 :where d, so I wrote the moves with negative indices (names m-2, m-1) just to save tokens.
+- No built-in "position of value v" (argmin/where-is): tracking the gap needs a separate (state b 0 :mod 8) updated by every move, or a 20-token sum let.
+- Grid/sliding puzzles need row-edge guards (same row after +-1) that cost ~15 tokens each; a :mod on a built index (torus/cylinder adjacency) for cell names would help.
+- A single move cannot cheaply branch on its own loop variable (e.g. a 2-cell push vs a 1-cell slide needs sign(d)); I had to drop that richer rule.
+- I could not find a token count for the game name or header: rules tokens lists forms only, and the forms sum to the total, so whether the name counts is unclear.
+- Tuning is noisy: equivalent rewrites (declaring b before p, or a different move order) move the score 6.7 to 7.2, because the leaves point at moves by name order; there is no tool to show how much the move numbering helps the learner.
+- Score is fragile near the 90% line: the 3-dial linear game scored 5.9 or 7.4 depending on whether one split's depth-6 share was 89% or 90%, and the modulus changed which side each split fell on; a per-split margin report exists, but no tool to try many moduli/sizes in one depth run (sweep has no depth).
+- --seeds 1 (split 1) was often unrepresentative (6.00 vs a 3.91 median for one variant), so cheap screening misled me; I had to run all 5 splits for every candidate.
+- Repeated shell boilerplate: there's no way to run depth on several files at once and get a one-line summary each.

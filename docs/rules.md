@@ -5,7 +5,7 @@ Code: `src/rules/` · runs: `bench/rules-2026-12-29/` · command: `gfl rules`
 Contents: day 1, the games in GFL carts and Python; day 2, a rule-game form built from the friction log; day 3, day 2's frictions and four games too big to search; day 4, a tool that sees the structure of the moves; day 5, rules found from play alone; day 6, designing games with short rules and long solutions; day 8 (2026-12-30), params and shortest counterexamples, two ideas borrowed from the Blood language; day 9, a formula suggested from the numbers; day 10, depth measured by cheap players; day 11, a test meant to need the tools; day 12, depth as what experience buys; day 13, the learner writes GFL; day 14, learnt depth is what GFL can say about a game.
 
 Later days (2026-12-30), in five threads:
-- **Skill depth:** days 17, 18 and 20 to 22 (the learner writes its own lets; agents against learnt depth; depth as the length of what a skilled player knows), then red teams on days 23, 25, 26, 38, 43, 45, 48, 49 and 52, designers' frictions on day 50, the noise study on day 36 and the ceiling check on day 40, and reads through another cell on day 46.
+- **Skill depth:** days 17, 18 and 20 to 22 (the learner writes its own lets; agents against learnt depth; depth as the length of what a skilled player knows), then red teams on days 23, 25, 26, 38, 43, 45, 48, 49, 52 and 54, designers' frictions on day 50, the noise study on day 36 and the ceiling check on day 40, and reads through another cell on day 46.
 - **Designers:** days 31, 34, 38, 39 and 45 (agents inventing real puzzles against the hardened measure).
 - **The language and tools:** days 29, 32, 33, 39 and 41 (the sheet built from the interpreter, functions, `--wrong`, names built from any expression, a rule's commonest mistakes).
 - **Speed and StreetVM:** days 15, 16, 27, 28, 37 and 44 (the tensor supervisor and depth measurements on StreetVM workers, heartbeats from long grains, placement that buys a cache).
@@ -1259,6 +1259,17 @@ The first version broke day 48's queue again (0 to 2.81). The run questions were
 ## Day 53: a third faster, same scores
 
 With the questions of days 49 to 52 the 36-game remeasure had grown to 577 s. A profile of one large split showed the learner's tree, not its questions: growing the tree took 39% and choosing pointer leaves 22%. The pointer search counted candidate offsets in a Map for every node, feature and slope, and both walked every position's list of best moves as an array of arrays. Counting whole values in reused typed arrays (ties still go to the offset seen first, as the Map's order did), keeping the best moves in two flat arrays, and looping only over moves that are best somewhere in the node brought one split of the Lazy Susan from 16.3 s to 10.7 s and the whole remeasure to 370 s, with every score of the 36 games the same to the last digit.
+
+## Day 54: a tenth red team, kept as limits
+
+Two red-team agents and one designer got the sheet with day 52's questions.
+- **Two Towers of Hanoi, 6.77:** six disks and five, each on its own pegs. A player can play it perfectly with one rule: going from the largest disk down, keep a target peg (peg 0 at first; it becomes the third peg each time a disk is not on it), and move the smallest disk that is off its target. The target is a running value carried along the row of disks, an alternating sum mod 3 of every larger disk, and the learner only combines features two at a time, so it memorises the move table instead (best gain 0.21 to 0.50).
+- **Two Chinese-rings puzzles packed into one number, 7.04:** sixteen rings stored as the bits of a single cell. The rule is the parity of the low byte's set bits; the learner can read single bits through the rules' own expressions but nothing counts bits inside one number. With one cell per ring the same game falls in one question, because counting cells mod 2 is already a question.
+- **The designer's slide, 7.21:** seven tiles and a gap on a ring of eight, where a tile slides one or two cells into the gap. An honest puzzle, clear of the 90% line on every split.
+
+Both attacks sit outside what the learner can say, in the same class as day 26's parity lamps: a value folded along a row, and bits packed into one number. Closing them would mean giving the learner running folds over a family and a bit-level view of packed cells, which no honest design has needed, so they are kept as stated limits of the measure (bench/rules-2026-12-30/red-team/runs10/). Both also lean on a low best gain, which red teams have now pointed at five times; scaling by gain stays declined, because honest designs such as the slide (0.40) and the Lazy Susan (0.32) have gains as low.
+
+Two frictions came up again. Four runs found that `--seeds 1`, which measures split 1 alone, could sit more than a bit away from the middle split, and two asked to see a split other than the first in full. `rules depth --split N` now shows split N's ladder and mistakes (the score is still the middle of all), and the sheet says that one split can mislead and that `rules depth a.gfl b.gfl ...` measures several games with a line each. The 39-game remeasure gives the same scores as before for the 36 earlier games (bench/rules-2026-12-30/red-team/remeasure-10.txt).
 
 ## For a one-page portfolio
 
