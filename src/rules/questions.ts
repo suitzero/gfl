@@ -108,8 +108,7 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
   // Day 48: the same index questions inside each family of state names (c1 ... c6), counted from its first
   // member, so a value kept beside the family (a pile's top) does not get in the way.
   if (g.names && g.names.length === L) {
-    const fams = new Map<string, number[]>();
-    for (const i of naturalOrder(g.names)) { const key = g.names[i].replace(/\d+/g, '#'); if (key.includes('#')) fams.set(key, [...(fams.get(key) ?? []), i]); }
+    const fams = families(g.names);
     for (const [key, cells] of fams) {
       if (cells.length < 3 || cells.length === L) continue;
       const sub = (x: number[]) => cells.map((i) => x[i]);
@@ -175,11 +174,8 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
 export function foldFeatures(g: CheapGraph, sample: number[], raw: number[][], goal: number[]): Feature[] {
   const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
   if (!g.names || g.names.length !== L || !vecs) return [];
-  const fams = new Map<string, number[]>();
-  for (const i of naturalOrder(g.names)) { const key = g.names[i].replace(/\d+/g, '#'); if (key.includes('#')) fams.set(key, [...(fams.get(key) ?? []), i]); }
-  const order = naturalOrder(g.moves);
-  const rank = new Int32Array(M);
-  order.forEach((m, r) => { rank[m] = r; });
+  const fams = families(g.names);
+  const { order, rank } = moveRanks(g.moves);
   const out: Feature[] = [];
   for (const [key, cells] of fams) {
     if (cells.length < 3) continue;
@@ -423,12 +419,23 @@ function indirectFeatures(raw: number[][], goal?: number[]): Feature[] {
 
 /** Families of moves (names that differ only in their numbers) with 3 or more members, in name order. */
 function moveFamilies(g: CheapGraph): { key: string; members: number[]; rank: Int32Array }[] {
-  const order = naturalOrder(g.moves);
-  const rank = new Int32Array(g.moves.length);
+  const { rank } = moveRanks(g.moves);
+  return [...families(g.moves)].filter(([, members]) => members.length >= 3).map(([key, members]) => ({ key, members, rank }));
+}
+
+/** Names that differ only in their numbers (c1 ... c6 is the family c#), each family's members in name order. */
+function families(names: readonly string[]): Map<string, number[]> {
+  const out = new Map<string, number[]>();
+  for (const i of naturalOrder(names)) { const key = names[i].replace(/\d+/g, '#'); if (key.includes('#')) out.set(key, [...(out.get(key) ?? []), i]); }
+  return out;
+}
+
+/** Moves in name order, and each move's place in it: the number a leaf points at. */
+function moveRanks(moves: readonly string[]): { order: number[]; rank: Int32Array } {
+  const order = naturalOrder(moves);
+  const rank = new Int32Array(moves.length);
   order.forEach((m, r) => { rank[m] = r; });
-  const groups = new Map<string, number[]>();
-  for (const m of order) { const key = g.moves[m].replace(/\d+/g, '#'); if (key.includes('#')) groups.set(key, [...(groups.get(key) ?? []), m]); }
-  return [...groups].filter(([, members]) => members.length >= 3).map(([key, members]) => ({ key, members, rank }));
+  return { order, rank };
 }
 
 /** Work allowed for the one-move-ahead questions of a game, in member-times-position steps. */
