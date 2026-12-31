@@ -1,0 +1,6 @@
+- `rules rule --let` with several lets in one string fails with a misleading error (":for takes name low high ... in (sum ...)"); separate --let flags work, but the sheet does not say lets must be passed one per flag.
+- No bitwise operators (and, xor, popcount, lowest set bit): every bit test has to be spelled (mod (floor (/ x (pow 2 k))) 2), which costs tokens and also hands the scorer the bit as a feature.
+- A per-member :for bound has to be written as (at (- i 1) 4 3 3 2); a list bound like k 0 [4 3 3 2] would be clearer and cheaper.
+- There is no way to set a move's :for range per register except through such expressions, so trying mixed register widths took trial and error to keep under 300,000 positions (the position count only shows after a full run, or says "too big" without the number).
+- The score sits close to the 90% line on depth 6 (shares 87-91%), so it jumps between ~5.6 and ~6.9 by split; a cheap way to see how far each split is from flipping (the exact share needed) would help tune.
+- Tokens for the game name and comments are free, but there is no quick token-only check for several files at once (rules tokens takes one file).

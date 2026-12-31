@@ -1,0 +1,3 @@
+Compass vanes: six weather vanes, vane k bolted to its post turned k notches on an 8-point compass, so reading c<k> points to true direction (c<k>+k) mod 8; a move sets one vane to any true direction, and you win when all six point the same true way.
+A skilled player only has to see the true directions and count them: the fewest moves is 6 minus the size of the biggest group, so every best move turns a vane from outside the biggest group to that group's direction.
+Score 6.629 (splits 7.14 6.63 6.79 6.44 6.58; 69 tokens; rules rule plays 262136 of 262136 positions perfectly). Rule in one sentence: "Turn any vane that disagrees with the most common true direction to point that way."

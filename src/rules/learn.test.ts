@@ -262,3 +262,12 @@ describe('day 65: red team 14', () => {
     }
   });
 });
+
+describe('day 68: red team 15', () => {
+  it('counts cells as in the nearest of several won positions, and 1 bits of numbers moved by powers of two', async () => {
+    const { depthGFL } = await import('./depth');
+    const vanes = `(game vanes (state c<k> 1 :for k 1 4) (move set<k><v> :for k 1 4 v 0 4 c<k> (% (- v k) 5)) (won (all (= (% (- c<k> c<k+1>) 5) 1) :for k 1 3)))`;
+    const pop = `(game pop (state r<i> 7 :for i 1 3) (move c<i><k> :for i 1 3 k 0 2 :if (> r<i> 0) r<i> (- r<i> (pow 2 k))) (won (= (* r1 r2 r3) 0)))`;
+    for (const src of [vanes, pop]) expect(depthGFL(src).skill!.bits).toBeLessThan(1.1);
+  });
+});
