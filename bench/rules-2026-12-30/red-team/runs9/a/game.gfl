@@ -1,0 +1,8 @@
+; Sweep: six beads of charge 1 sit on a ring of 19 spots.
+; Pressing b<k> pushes whatever is on spot k one spot clockwise; beads that meet
+; merge and their charges add up modulo 6, so all six together vanish.
+; The ring is won when it is empty.
+(game sweep
+  (state l<k> [1 0 0 1 0 0 1 0 0 1 0 0 1 0 0 1 0 0 0] :for k 0 18 :mod 6)
+  (move b<k> :for k 0 18 l<k> 0 l<(k+1)%19> (+ l<k> l<(k+1)%19>))
+  (won (not (any l<k> :for k 0 18))))

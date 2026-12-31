@@ -331,6 +331,53 @@ function indexFeatures(L: number, goal?: number[]): Feature[] {
 }
 
 /**
+ * Day 52: the longest run of cells that are 0 (or as in the won position), along the row and around it as a
+ * ring: where it starts, its length, and the cell just after it (which may point at a move). A red-team
+ * ring of beads was played by "push the bead just after the widest empty stretch", which no single cell or
+ * count could say. Asked last, of the whole position only, so they do not crowd out earlier questions.
+ */
+function runFeatures(L: number, goal?: number[]): { point: Feature[]; plain: Feature[] } {
+  const point: Feature[] = [], plain: Feature[] = [];
+  // the longest run of cells that are 0 (or as in the won position), along the row and around it as
+  // a ring: where it starts, the cell just after it, and its length. A red-team ring of beads was played by
+  // "push the bead just after the widest empty stretch", which no single cell or count could say.
+  const tests: [string, (x: number[], k: number) => boolean][] = [['0', (x, k) => x[k] === 0]];
+  if (goal && goal.length === L && goal.some((v) => v !== 0)) tests.push(['as in the won position', (x, k) => x[k] === goal[k]]);
+  for (const [what, test] of tests) for (const ring of [false, true]) {
+    const run = (x: number[]) => {
+      let bestStart = -1, bestLen = 0;
+      if (ring) {
+        // start each run just after a cell that fails the test; a row where every cell passes is one run from cell 1
+        let any = -1;
+        for (let k = 0; k < L; k++) if (!test(x, k)) { any = k; break; }
+        if (any < 0) return { start: 0, len: L };
+        for (let i = 1; i <= L; i++) {
+          const k = (any + i) % L;
+          if (!test(x, k)) continue;
+          if (test(x, (k + L - 1) % L)) continue;
+          let len = 0;
+          while (len < L && test(x, (k + len) % L)) len++;
+          if (len > bestLen || (len === bestLen && k < bestStart)) { bestLen = len; bestStart = k; }
+        }
+      } else {
+        for (let k = 0; k < L; k++) {
+          if (!test(x, k) || (k > 0 && test(x, k - 1))) continue;
+          let len = 0;
+          while (k + len < L && test(x, k + len)) len++;
+          if (len > bestLen) { bestLen = len; bestStart = k; }
+        }
+      }
+      return { start: bestStart, len: bestLen };
+    };
+    const where = ring ? ' around the ring' : '';
+    plain.push({ text: `(where the longest run of cells that are ${what}${where} starts)`, at: (x) => run(x).start + 1 });
+    point.push({ text: `(the cell just after the longest run of cells that are ${what}${where})`, at: (x) => { const r = run(x); if (r.start < 0) return 0; const after = r.start + r.len; return ring ? (after % L) + 1 : after + 1; } });
+    plain.push({ text: `(the length of the longest run of cells that are ${what}${where})`, at: (x) => run(x).len });
+  }
+  return { point, plain };
+}
+
+/**
  * Moves to a win from every position, over reversed edges; once per graph (day 43: each of the five
  * learners rebuilt it, as arrays of arrays that held a 148,000-position game's 113 million edges
  * again, and the garbage collector stalled workers for longer than their heartbeat allows).
@@ -534,9 +581,13 @@ function skillQuestions(g: CheapGraph, sample: number[], raw: number[][], goal: 
   const cap = Math.max(64, ptr.length + 24);
   for (const f of stepFeatures(g, sample, raw)) add(f, true, cap);
   if (goal) {
-    const { which, amount } = progressFeatures(g, sample, raw, goal);
+    const { which, amount, odd } = progressFeatures(g, sample, raw, goal);
     which.forEach((f, i) => { add(f, true, cap); add(amount[i], false); });
+    for (const f of odd) add(f, true, cap);
   }
+  const runs = runFeatures(L, goal);
+  for (const f of runs.point) add(f, true, cap + 4);
+  for (const f of runs.plain) add(f, false);
 }
 
 /** For cells whose values are cell numbers (1..L or 0..L-1): p<p_k>, and with a won position, home(p_k) and p<home(p_k)>. */
@@ -617,9 +668,9 @@ function stepFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature
  * one-sentence rule in a count over the cells a move flips, and in a value set by one move and used by
  * the next.
  */
-function progressFeatures(g: CheapGraph, sample: number[], raw: number[][], goal: number[]): { which: Feature[]; amount: Feature[] } {
+function progressFeatures(g: CheapGraph, sample: number[], raw: number[][], goal: number[]): { which: Feature[]; amount: Feature[]; odd: Feature[] } {
   const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs!;
-  const which: Feature[] = [], amount: Feature[] = [];
+  const which: Feature[] = [], amount: Feature[] = [], odd: Feature[] = [];
   const right = new Int32Array(g.count).fill(-1);
   const rightOf = (st: number) => { let r = right[st]; if (r < 0) { const y = vecs[st]!; r = 0; for (let k = 0; k < L; k++) if (y[k] === goal[k]) r++; right[st] = r; } return r; };
   const families = moveFamilies(g);
@@ -628,7 +679,7 @@ function progressFeatures(g: CheapGraph, sample: number[], raw: number[][], goal
   for (const { key, members, rank } of families) {
     for (const then of [-1, ...singles]) {
       budget -= members.length * sample.length * (then < 0 ? 1 : 2);
-      if (budget < 0) return { which, amount };
+      if (budget < 0) return { which, amount, odd };
       const arg = new Map<number[], number>(), gain = new Map<number[], number>();
       sample.forEach((st, i) => {
         if ((i & 1023) === 0) pulse();
@@ -648,8 +699,29 @@ function progressFeatures(g: CheapGraph, sample: number[], raw: number[][], goal
       which.push({ text: `(the ${how} that puts the most cells as they are when won)`, at: (x) => arg.get(x) ?? -1 });
       amount.push({ text: `(how many cells the best ${how} puts as they are when won)`, at: (x) => gain.get(x) ?? 0 });
     }
+    // Day 52: the first member whose move puts an odd number of cells right (cells not as won before, as won
+    // after). A red-team ring of lamps was played perfectly by "press a button with an odd number of lit
+    // lamps under it"; the counts were there, their parity was not.
+    budget -= members.length * sample.length * L / 8;
+    if (budget < 0) return { which, amount, odd };
+    const firstOdd = new Map<number[], number>();
+    sample.forEach((st, i) => {
+      if ((i & 1023) === 0) pulse();
+      const x = vecs[st]!;
+      let r = -1;
+      for (const m of members) {
+        const t = g.edges[st * M + m];
+        if (t < 0) continue;
+        const y = vecs[t]!;
+        let fixed = 0;
+        for (let k = 0; k < L; k++) if (x[k] !== goal[k] && y[k] === goal[k]) fixed++;
+        if (fixed & 1) { r = rank[m]; break; }
+      }
+      firstOdd.set(raw[i], r);
+    });
+    odd.push({ text: `(the first ${key} that puts an odd number of cells as they are when won)`, at: (x) => firstOdd.get(x) ?? -1 });
   }
-  return { which, amount };
+  return { which, amount, odd };
 }
 
 /** Move indices sorted by name, a number at the end of a name compared as a number. */
