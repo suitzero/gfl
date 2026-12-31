@@ -135,6 +135,8 @@ export interface TensorVMOptions {
   spawn: (id: number) => TensorPort;
   /** Elements per grain. */
   grain?: number;
+  /** Send each worker its own copy of the inputs, as a worker on another machine would get them (default: shared memory). */
+  copyInputs?: boolean;
   window?: number;
   heartbeatMs?: number;
   deadAfterMs?: number;
@@ -157,13 +159,22 @@ export type TensorVMStats = SupervisorStats & {
   redone: number;
 };
 
+const shared = (a: Float32Array): Float32Array => {
+  if (typeof SharedArrayBuffer === 'undefined') return a;
+  const s = new Float32Array(new SharedArrayBuffer(a.byteLength));
+  s.set(a);
+  return s;
+};
+
 /** Runs a tensor program on workers. Resolves with the outputs, or rejects if it cannot finish. */
 export async function runTensorVM(o: TensorVMOptions): Promise<{ outputs: Values; stats: TensorVMStats }> {
   const dims = compile(o.source, o.dims ?? {}).dims;
   const spec: TensorSpec = { source: o.source, dims, inputs: {}, grain: o.grain ?? 16 };
   const { c, graph, tensor } = load(spec);
   const vals = bindInputs(c, o.inputs);
-  spec.inputs = Object.fromEntries(vals);
+  // Workers are threads of this process: inputs in shared memory reach every worker without a copy (2026-12-31:
+  // sending a 32 MB loss's inputs to each worker cost more than the work it saved). Workers only read them.
+  spec.inputs = Object.fromEntries([...vals].map(([name, a]) => [name, o.copyInputs ? a : shared(a)]));
   const supervisorSide = assembler(c, graph, vals);
   const spotChecks = o.spotChecks ?? 2;
   const t0 = Date.now();
