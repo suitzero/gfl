@@ -1,6 +1,8 @@
 /** Test helper: draws generated shaders in headless Chrome. */
 import { existsSync } from 'node:fs';
-import { chromium, type Browser, type Page } from 'playwright-core';
+// Playwright is loaded only when a browser is launched: as a static import it cost every command, and every VM
+// worker thread, about 300 ms to start (2026-12-31).
+import type { Browser, Page } from 'playwright-core';
 
 export class ShaderRunner {
   private browser: Browser;
@@ -12,6 +14,7 @@ export class ShaderRunner {
 
   static async launch(): Promise<ShaderRunner> {
     const path = process.env.CHROME_PATH ?? '/opt/pw-browsers/chromium';
+    const { chromium } = await import('playwright-core');
     const browser = await chromium.launch({
       ...(existsSync(path) ? { executablePath: path } : { channel: 'chrome' }),
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],

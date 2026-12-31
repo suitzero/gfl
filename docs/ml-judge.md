@@ -409,6 +409,17 @@ NumPy takes 20 ms for the same loss, so GFL is now within about two and a half t
 
 On StreetVM's workers the loss still took 350 ms on one worker. It was not the 32 MB of inputs: putting them in shared memory, which every worker thread reads without a copy (now the default; `copyInputs` sends copies as a worker on another machine would get them), changed little. It was the gap between grains: a StreetVM worker yielded with `setTimeout(0)`, which waits at least a millisecond, and the loss is 245 grains of 16 elements. StreetVM #24 yields with `setImmediate`. Same loss: one worker 350 to 68 ms, four workers 164 to 68 ms; the 4,194,304-term sum of section 10 on one worker 119 to 45 ms. The VM is now within about twice a single thread, and what is left is the supervisor's per-grain bookkeeping.
 
+That last guess was wrong. A CPU profile of `gfl ml bench` (later the same day) showed the supervisor's thread idle nearly all the time, and each worker thread spending its first 450 ms loading Playwright, the headless-browser library that only the `--gpu` checks use. The command-line tool is one bundled file that every worker thread starts again, and the bundler had turned Playwright's import into a static one at the top of that file. It now loads when a browser is launched and not before. `tiny-lm` at the bench's sizes (472 grains; workers started inside the timing):
+
+| run | before | after |
+|---|---|---|
+| one thread, no VM | 64 ms | 43 ms |
+| 1 worker | 517 ms | 172 ms |
+| 2 workers | 509 ms | 155 ms |
+| 4 workers | 774 ms | 183 ms |
+
+Before, more workers made it slower, because each one paid the start-up. A worker now answers its first message after about 65 ms, and every `gfl` command starts in about 90 ms against 530. The rest of the gap to one thread is worker start-up and the round trips between `tiny-lm`'s dependent levels.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
