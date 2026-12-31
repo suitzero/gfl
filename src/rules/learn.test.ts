@@ -177,3 +177,33 @@ describe('day 59: the member that moves a value most, and a number read as bits'
     expect(f.find((x) => x.text === '(the lowest 1 bit of p1)')!.at([0b101000])).toBe(3);
   });
 });
+
+describe('day 61: a target carried along a family', () => {
+  it('on the Tower of Hanoi, the move that puts the first disk off its carried target on it is a best move', async () => {
+    const { foldFeatures } = await import('./questions');
+    const n = 5, P = 3, N = P ** n;
+    const peg = (s: number, k: number) => Math.floor(s / P ** k) % P; // disk k (0 = smallest) sits on peg(s, k)
+    const moves: string[] = [], effect: [number, number][] = [];
+    for (let k = 0; k < n; k++) for (let b = 0; b < P; b++) { moves.push(`m${k + 1}${b}`); effect.push([k, b]); }
+    const legal = (s: number, k: number, b: number) => peg(s, k) !== b && Array.from({ length: k }, (_, j) => peg(s, j)).every((p) => p !== peg(s, k) && p !== b);
+    const g = graph(N, moves.length, (s, m) => { const [k, b] = effect[m]; return legal(s, k, b) ? s + (b - peg(s, k)) * P ** k : s; }, (s) => s === N - 1, (s) => Array.from({ length: n }, (_, k) => peg(s, k)));
+    g.moves = moves;
+    g.names = Array.from({ length: n }, (_, k) => `d${k + 1}`);
+    const sample = Array.from({ length: N - 1 }, (_, i) => i), raw = sample.map((s) => g.vecs![s]!);
+    const feats = foldFeatures(g, sample, raw, new Array(n).fill(2));
+    const fix = feats.find((f) => f.text.startsWith('(the move that puts the first d# off its target on it, d# carried down from the last, a cell off it passing on the third value'))!;
+    // distances to the win, to check that the named move brings it one step closer
+    const dist = new Int32Array(N).fill(-1);
+    dist[N - 1] = 0;
+    for (let q = [N - 1], d = 1; q.length; d++) {
+      const nq: number[] = [];
+      for (const s of q) for (let t = 0; t < N; t++) if (dist[t] < 0 && g.edges.subarray(t * moves.length, (t + 1) * moves.length).includes(s)) { dist[t] = d; nq.push(t); }
+      q = nq;
+    }
+    const order = moves.map((_, m) => m); // names already in natural order
+    sample.forEach((s, i) => {
+      const r = fix.at(raw[i]);
+      expect(dist[g.edges[s * moves.length + order[r]]]).toBe(dist[s] - 1);
+    });
+  });
+});
