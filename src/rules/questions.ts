@@ -81,10 +81,6 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
     which.forEach((f, i) => { add(f, true, cap); add(amount[i], false); });
     for (const f of odd) add(f, true, cap);
   }
-  // Day 69: a family that holds each of its own cell numbers once is a set of loops (cell k points at cell p<k>)
-  for (const f of cycleFeatures(g, raw)) add(f, true, Infinity);
-  // Day 69: a grid whose rows (or columns) each read as one number, their sum, when those numbers are all different
-  for (const { f, point } of gridLineFeatures(g, raw, goal)) add(f, point, point ? Infinity : 64);
   for (const f of markerFeatures(g, sample, raw)) add(f, true, cap + 4);
   // Day 68: several won positions: cells as in the nearest one, and the move that adds the most of them
   for (const f of wonSetFeatures(g, sample, raw)) add(f, true, cap + 6);
@@ -95,6 +91,12 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
   const runs = runFeatures(L, goal);
   for (const f of runs.point) add(f, true, cap + 4);
   for (const f of runs.plain) add(f, false);
+  // Uncapped pointer groups come after every capped one, so they never push a capped group past its cap (day 71:
+  // a group added in the middle reopened red team 9's hole by crowding out day 52's run questions).
+  // Day 69: a family that holds each of its own cell numbers once is a set of loops (cell k points at cell p<k>)
+  for (const f of cycleFeatures(g, raw)) add(f, true, Infinity);
+  // Day 69: a grid whose rows (or columns) each read as one number, their sum, when those numbers are all different
+  for (const { f, point } of gridLineFeatures(g, raw, goal)) add(f, point, point ? Infinity : 64);
   // Day 58: where every move adds a constant to the cells modulo one prime, the presses that win
   { const lin = linearFeatures(g, sample, raw, goal); for (const f of lin.length ? lin : cyclicFeatures(g, sample, raw, goal)) add(f, true, Infinity); }
   // Day 59: a number every move changes one bit at a time, read as its row of bits
