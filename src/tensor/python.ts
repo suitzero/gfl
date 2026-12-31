@@ -9,8 +9,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Values } from './run';
 
-export interface PyCase { inputs: Values; extra: Record<string, number> }
-export type PyResult = { ok: true; shape: number[]; data: Float32Array } | { ok: false; error: string };
+/** extra: keyword arguments; `run` is a list of call numbers whose worker is lost (the faults clause). */
+export interface PyCase { inputs: Values; extra: Record<string, number | number[]> }
+/** calls: how many times the solution called `run`, when it was given one. */
+export type PyResult = { ok: true; shape: number[]; data: Float32Array; calls?: number } | { ok: false; error: string };
 
 const HARNESS = String.raw`
 import sys, json, base64, inspect, importlib.util
@@ -24,6 +26,21 @@ try:
     load_error = None
 except Exception as e:
     load_error = f'{type(e).__name__}: {e}'
+class WorkerLost(Exception):
+    pass
+def make_run(lose):
+    # 2026-12-31: a cluster stand-in for the faults clause: run(f, *args) is f(*args) on a worker, except that
+    # the calls numbered in lose (from 0) lose their worker and raise run.WorkerLost
+    count = [0]
+    def run(f, *args, **kwargs):
+        i = count[0]
+        count[0] += 1
+        if i in lose:
+            raise WorkerLost(f'worker lost on call {i}')
+        return f(*args, **kwargs)
+    run.WorkerLost = WorkerLost
+    run.count = count
+    return run
 req = json.load(sys.stdin)
 out = []
 for case in req['cases']:
@@ -34,11 +51,18 @@ for case in req['cases']:
         for name, v in case['inputs'].items():
             if wild or name in params:
                 kw[name] = np.frombuffer(base64.b64decode(v['b64']), dtype='<f4').reshape(v['shape']).copy()
+        run = None
         for name, v in case['extra'].items():
             if wild or name in params:
-                kw[name] = v
+                if name == 'run':
+                    run = kw[name] = make_run(set(v))
+                else:
+                    kw[name] = v
         y = np.ascontiguousarray(np.asarray(mod.solve(**kw), dtype=np.float32))
-        out.append({'shape': list(y.shape), 'b64': base64.b64encode(y.astype('<f4').tobytes()).decode()})
+        r = {'shape': list(y.shape), 'b64': base64.b64encode(y.astype('<f4').tobytes()).decode()}
+        if run is not None:
+            r['calls'] = run.count[0]
+        out.append(r)
     except Exception as e:
         out.append({'error': f'{type(e).__name__}: {e}'})
 json.dump(out, sys.stdout)
@@ -81,6 +105,6 @@ export function runPython(solution: string, cases: PyCase[], { threads = 1, pyth
     const why = res.error?.message ?? (res.stderr || `exit ${res.status}`).trim().split('\n').slice(-3).join(' ');
     return cases.map(() => ({ ok: false, error: `python failed: ${why}` }));
   }
-  const parsed = JSON.parse(res.stdout) as ({ shape: number[]; b64: string } | { error: string })[];
-  return parsed.map((r) => ('error' in r ? { ok: false, error: r.error } : { ok: true, shape: r.shape, data: fromB64(r.b64) }));
+  const parsed = JSON.parse(res.stdout) as ({ shape: number[]; b64: string; calls?: number } | { error: string })[];
+  return parsed.map((r) => ('error' in r ? { ok: false, error: r.error } : { ok: true, shape: r.shape, data: fromB64(r.b64), calls: r.calls }));
 }

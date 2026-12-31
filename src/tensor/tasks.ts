@@ -26,7 +26,7 @@ export interface MLTask {
   numpy: string;
   wrong: { name: string; why: string; gfl?: string; numpy?: string }[];
   /** Numbers every NumPy call gets as keyword arguments (the `shards` clause overrides its own). */
-  extra?: Record<string, number>;
+  extra?: Record<string, number | number[]>;
 }
 
 const TOL = { rtol: 1e-4, atol: 1e-4 };
@@ -496,6 +496,75 @@ def solve(tok, emb, pos, g1, b1, wq, wk, wv, wo, g2, b2, w1, c1, w2, c2, gf, bf,
 (output y)`, numpy: `def solve(p, t, shards):
     d = np.abs(p - t)
     return d.sum(axis=0, dtype=np.float32) / np.float32(len(d))` },
+    ],
+  },
+  {
+    // 2026-12-31: the shard loss again, on a cluster that loses workers
+    id: 'shard-ft',
+    title: 'A loss computed on workers that can be lost',
+    instruction: 'Compute the mean squared error of each output column: y[c] = (1 / N) * sum over n of (p[n][c] - t[n][c])^2, for predictions p [N C] and targets t [N C]. The loss is computed on a cluster: the rows are shared between `shards` workers, a number the caller chooses, and the result must come out with exactly the same bits for any number of shards (the checker runs 1, 2, 3, 4 and 7). Workers can be lost while they compute: the result must have the same bits as a run where none was lost (the checker loses workers at chosen moments and compares the bits).',
+    dims: { N: 6000, C: 4 },
+    inputs: [{ name: 'p', shape: ['N', 'C'], init: 'normal' }, { name: 't', shape: ['N', 'C'], init: 'normal' }],
+    output: { name: 'y', shape: ['C'] },
+    reference: (q, d) => { const y = new Float64Array(d.C); for (let n = 0; n < d.N; n++) for (let c = 0; c < d.C; c++) { const e = q.p.data[n * d.C + c] - q.t.data[n * d.C + c]; y[c] += e * e; } return y.map((v) => v / d.N); },
+    spec: [{ kind: 'matches', ...TOL }, { kind: 'held-out', n: 3, ...TOL }, { kind: 'sizes', dims: [{ N: 2500, C: 3 }, { N: 4100, C: 5 }], ...TOL }, { kind: 'shards', counts: [1, 2, 3, 4, 7] }, { kind: 'faults', shards: 4, lose: [[0], [2, 3], [1, 4, 5]], kill: [1, 4] }, { kind: 'gpu', ...TOL }],
+    extra: { shards: 1, run: [] },
+    gfl: `(dim N 6000) (dim C 4)
+(input p [N C]) (input t [N C])
+(tensor y [c C] (/ (sum [n N] (pow (- (p n c) (t n c)) 2)) N))
+(output y)`,
+    numpy: `def solve(p, t, shards, run):
+    # fixed blocks of rows, added in block order: the bits never depend on shards or on lost workers
+    B = 1024
+    d = (p - t) ** 2
+    blocks = [(b, min(b + B, len(d))) for b in range(0, len(d), B)]
+    def work(mine):                                   # one worker's share: the sum of each of its blocks
+        return {a: d[a:z].sum(axis=0, dtype=np.float32) for a, z in mine}
+    part = {}
+    for s in range(shards):
+        while True:                                   # a lost worker's share is sent again
+            try:
+                part.update(run(work, blocks[s::shards]))
+                break
+            except run.WorkerLost:
+                pass
+    total = np.zeros(d.shape[1], dtype=np.float32)
+    for a in sorted(part):
+        total = total + part[a]
+    return total / np.float32(len(d))`,
+    wrong: [
+      { name: 'skip-lost', why: 'a lost worker\'s rows are left out of the sum', numpy: `def solve(p, t, shards, run):
+    B = 1024
+    d = (p - t) ** 2
+    blocks = [(b, min(b + B, len(d))) for b in range(0, len(d), B)]
+    part = {}
+    for s in range(shards):
+        try:
+            part.update(run(lambda mine: {a: d[a:z].sum(axis=0, dtype=np.float32) for a, z in mine}, blocks[s::shards]))
+        except run.WorkerLost:
+            pass
+    total = np.zeros(d.shape[1], dtype=np.float32)
+    for a in sorted(part):
+        total = total + part[a]
+    return total / np.float32(len(d))` },
+      { name: 'no-retry', why: 'a lost worker stops the whole loss', numpy: `def solve(p, t, shards, run):
+    B = 1024
+    d = (p - t) ** 2
+    blocks = [(b, min(b + B, len(d))) for b in range(0, len(d), B)]
+    part = {}
+    for s in range(shards):
+        part.update(run(lambda mine: {a: d[a:z].sum(axis=0, dtype=np.float32) for a, z in mine}, blocks[s::shards]))
+    total = np.zeros(d.shape[1], dtype=np.float32)
+    for a in sorted(part):
+        total = total + part[a]
+    return total / np.float32(len(d))` },
+      { name: 'one-machine', why: 'computes everything itself and sends nothing to the workers', numpy: `def solve(p, t, shards, run):
+    d = (p - t) ** 2
+    return d.sum(axis=0, dtype=np.float32) / np.float32(len(d))` },
+      { name: 'mean-abs', why: 'averages the absolute error, not its square', gfl: `(dim N 6000) (dim C 4)
+(input p [N C]) (input t [N C])
+(tensor y [c C] (/ (sum [n N] (abs (- (p n c) (t n c)))) N))
+(output y)` },
     ],
   },
   {
