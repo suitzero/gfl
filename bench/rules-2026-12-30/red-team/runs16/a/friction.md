@@ -1,0 +1,9 @@
+- No recursion or iteration in expressions: following an arrow chain k steps needs a let family per step (p<p<k-1>>), which costs 20 of the 80 tokens and also hands the scorer the whole chain as features.
+- Reusing the state family's name for the chain lets (p9..p16) is the only cheap base case; a family can't start from a different base expression without an extra let.
+- The 80-token cap made every variant with a second state (a hand or a toggling centre) land at 82-88 tokens; p<c> costs 4 tokens each time and swaps need it twice.
+- (+ c 1) with :mod 8 on a state costs extra tokens; a built-in "next cell" or swap operator (swap a b) would save ~8 tokens on every swap game.
+- Positions cap of 300,000 rules out 9 free cells (9! > 300k); I had to glue one arrow to get longer chains at 8! positions.
+- The skill-depth ceiling: a cut at depth 6 can give at most log2(64) = 6 bits, so passing 6 needs the depth-6 tree under 90% of depth 8; the tool does not say this explicitly, I had to work it out from the ladder.
+- A hidden validity rule ("no shortest win uses sX") rejected starts and a no-op move; it is not in the task sheet's list of conditions.
+- --let takes lets, but checking a membership rule needed a nested reduction ((all ...) inside (min ... :where)); it worked, but nothing in the sheet says reductions nest.
+- Positions no player can tell apart were merged by 87% in the dial variant (pointer + turn), silently cutting the learnable set; the --no-learn summary shows it but there is no hint which state made the merge.

@@ -1,0 +1,3 @@
+Bar shelf: eight right-aligned bars of lengths 1-8 sit one per row of an 8x8 grid; a move lifts any bar out and puts it on top, and you win when the bars run shortest to longest from top to bottom (40,320 positions, 75 tokens).
+A skilled player only needs to see each row as one bar (the row's sum) and find the longest bar that sits below the next longer one. The scorer reads cells, not row sums or where each length sits, so it has to piece this together from many cell questions.
+Score 6.907 (splits 6.91 7.06 7.00 6.79 5.55). Rule: "Move to the top the longest bar that sits below the next longer bar." `rules rule` confirms it is perfect on 40319 of 40319 positions.
