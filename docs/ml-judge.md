@@ -47,6 +47,13 @@ the conventional stack (NumPy) on what an agent pays to use each.
   820 ms on one VM worker and 300 ms on four: messaging and the chain of 21
   tensors that wait on each other cost more than the work.
 
+**Since then (sections 7 to 14, 2026-12-30 and 31).**
+
+- **The same programs on the GPU.** Each tensor compiles to a GLSL render pass; the judge's `gpu` clause checks that a GFL answer gives the interpreter's outputs in a headless browser's WebGL (section 7).
+- **Tasks where the conventional stack needs more parts.** `serve` (rows with the same bits however they are batched), `shard` (a loss with the same bits on any number of workers) and `shard-ft` (the same while workers are lost). The GFL answer to each is the plain formula, 5 or 6 lines; agents' NumPy answers were 31 lines for `shard` and 47 for `shard-ft`, with fixed row blocks, an ordered sum and a retry loop that the judge checks by losing chosen calls (sections 9, 12, 14).
+- **Speed.** The interpreter now compiles each tensor's loop to JavaScript, 5 times faster and within about 2.5 times of NumPy on one thread (section 13). On StreetVM, the tiny model that took 820 ms on one VM worker takes 169 ms: a worker starts in 65 ms instead of 450 (it no longer loads the browser library), workers no longer wait a timer tick between grains, and the scheduler is linear in the grains (a 24,000-grain program went from 145 s to 1.0 s, as fast as one thread). Four workers still do not beat one thread at this size; the chain of 21 dependent tensors is the limit.
+- **The checker was checked too.** An agent found that the VM's kill could fire between grains and lose nothing, so a faults check passed untested; the kill now waits for a worker that holds work, and the clause fails if none ever does.
+
 ## 1. Tensor fields
 
 ```lisp
