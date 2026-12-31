@@ -119,6 +119,30 @@ function gflFeatures(vecs: number[][], goal?: number[], level: 1 | 2 = 1): Featu
   return out;
 }
 
+/**
+ * Day 67: the same pointer leaf for the same positions. The learner grows a tree several times on one split
+ * (with lets it builds, then remainders, then pairs); the new columns change some splits but leave the root
+ * and most nodes as they were, and the pointer columns never change. A node's positions are hashed, and
+ * checked whole before an answer is reused.
+ */
+const pointerCache = new WeakMap<number[][], WeakMap<number[][], WeakMap<readonly number[], Map<number, { idx: number[]; p: ReturnType<typeof bestPointer> }[]>>>>();
+function cachedPointer(X: number[][], best: number[][], idx: number[], ptr: readonly number[]): ReturnType<typeof bestPointer> {
+  let byBest = pointerCache.get(X);
+  if (!byBest) { byBest = new WeakMap(); pointerCache.set(X, byBest); }
+  let byPtr = byBest.get(best);
+  if (!byPtr) { byPtr = new WeakMap(); byBest.set(best, byPtr); }
+  let memo = byPtr.get(ptr);
+  if (!memo) { memo = new Map(); byPtr.set(ptr, memo); }
+  let h = 2166136261 ^ idx.length;
+  for (const i of idx) h = Math.imul(h ^ i, 16777619);
+  const list = memo.get(h) ?? [];
+  for (const e of list) if (e.idx.length === idx.length && e.idx.every((v, k) => v === idx[k])) return e.p;
+  const p = bestPointer(X, best, idx, ptr);
+  list.push({ idx: idx.slice(), p });
+  memo.set(h, list);
+  return p;
+}
+
 /** The pointer leaf over features `ptr` that is right most often here, with how often. */
 function bestPointer(X: number[][], best: number[][], idx: number[], ptr: readonly number[]): { node: Node; right: number } | null {
   let out: { node: Node; right: number } | null = null;
@@ -233,7 +257,7 @@ function grow(X: number[][], best: number[][], idx: number[], M: number, depth: 
   let leafNode: Node = { leaf: major };
   let right = votes[major];
   if (ptr.length && right < idx.length) {
-    const p = bestPointer(X, best, idx, ptr);
+    const p = cachedPointer(X, best, idx, ptr);
     if (p && p.right > right) { leafNode = p.node; right = p.right; }
   }
   if (depth === 0 || idx.length < 2 * MIN_LEAF || right === idx.length) return leafNode;
