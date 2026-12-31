@@ -67,7 +67,7 @@ export const RULES_USAGE = `Usage:
   gfl rules traces <h-game> | probe <h-game> --moves a,b | fit <h-game> <file>   hidden games (day 5)
   gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
   gfl rules design --theme two|three|grid|row|wrap|free --lang game|py   day 6 task sheet
-  gfl rules depth <game.gfl|game.py> [--round 4..9] [--brief] [--far N] [--no-learn] [--seeds N] [--split N] [--rule-depth N] [--wrong N]
+  gfl rules depth <game.gfl|game.py> [--round 1..9, default 9] [--brief] [--far N] [--no-learn] [--seeds N] [--split N] [--rule-depth N] [--wrong N]
   gfl rules depth <a.gfl> <b.gfl> ... [--workers N] [--round 9] [--seeds N]  measure many games at once on worker threads, one line each
                                           positions, fewest moves to win, random play, cheap players, tokens, score;
                                           --brief prints one line, --far N the N positions farthest from the start, --no-learn skips the learners (faster, for scanning variants), --seeds N repeats the skill ladder over N splits (default 5; the score is the middle one), --split N shows split N's ladder, rule and mistakes in full (default 1), --rule-depth N prints N levels of each learnt rule
@@ -156,7 +156,9 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
   if (sub === 'depth') {
     const file = positionals[0];
     if (!file) throw new Error('gfl rules depth <game.gfl|game.py> [--solution] [--round 1..9] [--brief] [--far N] [--no-learn] [--seeds N] [--rule-depth N]');
-    const round = parseRound(values.round);
+    // Day 70: the current round's rules unless another is asked for. Two designers in two rounds measured with
+    // --no-learn and no --round, got round 3's rules ("no shortest win uses ...") and took it for a hidden rule.
+    const round = parseRound(values.round ?? '9');
     depthSettings.learn = !values['no-learn'];
     depthSettings.seeds = Math.max(1, Math.min(20, Number(values.seeds ?? 5) || 5));
     // day 56: with --seeds 1, --split N measures split N alone (it used to fall back to split 1)
@@ -167,7 +169,10 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     const show = (d: Depth): number => {
       if (d.error) { log(`ERROR ${d.error}`); return 1; }
       const why = whyNot(d, round);
-      const scoreLine = `score: ${depthScore(d, round).toFixed(3)} (${SCORE_MEANING[round]})${why ? ` - this game does not count: ${why}` : ''}`;
+      // with --no-learn a learnt score is not measured: say whether the game counts, not a 0 that reads as a score
+      const scoreLine = !depthSettings.learn && round >= 5
+        ? `score: not measured with --no-learn${why ? ` - this game does not count: ${why}` : '; the game counts (all checks pass)'}`
+        : `score: ${depthScore(d, round).toFixed(3)} (${SCORE_MEANING[round]})${why ? ` - this game does not count: ${why}` : ''}`;
       if (values.brief) {
         // One line, for trying many variants (asked for on day 10).
         const c = d.cheap;
@@ -542,7 +547,7 @@ async function depthMany(files: string[], round: DesignRules, workers: number, c
   return bad ? 1 : 0;
 }
 
-/** `--round N` for depth and designreport: rounds 1 to 9 of the design series, 3 if not given. */
+/** `--round N` for depth and designreport: rounds 1 to 9 of the design series, 3 if not given (depth passes 9). */
 const parseRound = (v: string | undefined): DesignRules => (v && /^[1-9]$/.test(v) ? Number(v) : 3) as DesignRules;
 /** The design sheet has its own text for rounds 4, 8 and 9 only. */
 const sheetRound = (v: string | undefined): 3 | 4 | 8 | 9 => { const r = parseRound(v); return r === 4 || r === 8 || r === 9 ? r : 3; };
