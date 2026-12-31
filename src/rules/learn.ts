@@ -357,7 +357,7 @@ function composeFeatures(feats: Feature[], used: number[]): Feature[] {
  * again, and the garbage collector stalled workers for longer than their heartbeat allows).
  */
 const toGoCache = new WeakMap<CheapGraph, Int32Array>();
-function distanceToWin(g: CheapGraph): Int32Array {
+export function distanceToWin(g: CheapGraph): Int32Array {
   const hit = toGoCache.get(g);
   if (hit) return hit;
   const M = g.moves.length, n = g.count;

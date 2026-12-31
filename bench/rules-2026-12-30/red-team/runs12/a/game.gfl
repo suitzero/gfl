@@ -1,0 +1,7 @@
+; Tower of Hanoi, 9 disks, three pegs (1 2 3); move the whole tower to the middle peg 2.
+; d<k> is the peg of disk k (disk 1 smallest). Move m<k><b> puts disk k on peg b
+; if no smaller disk sits on disk k's peg or on peg b (so k is on top and fits).
+(game h
+  (state d<k> 1 :for k 1 9)
+  (move m<k><b> :for k 1 9 b 1 3 :if (all (not (in d<j> d<k> b)) :for j 1 (- k 1)) d<k> b)
+  (won (all (= d<k> 2) :for k 1 9)))

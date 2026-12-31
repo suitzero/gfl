@@ -1,0 +1,6 @@
+(game h
+  (state d<j> 0 :for j 1 9 :mod 3)
+  (move m<t><j> :for t 0 2 j 1 9
+     :if (all (= d<i> t) :for i 1 (- j 1))
+     d<j> (- 0 t d<j>))
+  (won (< 17 (sum d<j> :for j 1 9))))

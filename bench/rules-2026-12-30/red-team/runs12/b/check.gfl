@@ -1,0 +1,11 @@
+(game h
+  (state d<j> 0 :for j 1 9 :mod 3)
+  (move m<t><j> :for t 0 2 j 1 9
+     :if (all (= d<i> t) :for i 1 (- j 1))
+     d<j> (- 0 t d<j>))
+  (let T9 2)
+  (let T<k> (if (= d<k+1> T<k+1>) T<k+1> (% (- 0 d<k+1> T<k+1>) 3)) :for k 1 8)
+  (let best (min k :for k 1 9 :where (!= d<k> T<k>) :else 1))
+  (let tb (sum (if (= k best) (% (- 0 d<k> T<k>) 3) 0) :for k 1 9))
+  (let go (+ (* 9 tb) best))
+  (won (< 17 (sum d<j> :for j 1 9))))

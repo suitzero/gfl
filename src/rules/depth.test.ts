@@ -239,3 +239,19 @@ describe('day 57: the price of one expression', () => {
     expect(lengthOf(exprText('(+ a b)')).tokens).toBeLessThan(lengthOf(exprText('(+ a (* b c))')).tokens);
   });
 });
+
+describe('day 60: rules rule checks a strategy over every position', () => {
+  it('a perfect rule passes everywhere, a wrong one is caught with its positions', async () => {
+    const { checkRule } = await import('./rulecheck');
+    // lamps on a line: button k flips lamps k and k+1; the rule "press the button of the first lit lamp" is perfect
+    const game = '(game lamps (state l<k> [1 0 1 1 0] :for k 1 5) (move b<k> :for k 1 4 l<k> (- 1 l<k>) l<k+1> (- 1 l<k+1>)) (won (= 0 (sum l<k> :for k 1 4))))';
+    const good = checkRule(game, '(- f 1)', ['(let f (min k :for k 1 4 :where (= l<k> 1) :else 1))']);
+    expect(good.error).toBeUndefined();
+    expect(good.positions).toBeGreaterThan(0);
+    expect(good.right).toBe(good.positions);
+    expect(good.order).toEqual(['b1', 'b2', 'b3', 'b4']);
+    const bad = checkRule(game, '0');
+    expect(bad.right).toBeLessThan(bad.positions);
+    expect(bad.wrong.length).toBeGreaterThan(0);
+  });
+});
