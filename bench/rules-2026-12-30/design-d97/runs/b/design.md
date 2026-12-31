@@ -1,0 +1,3 @@
+Container yard: seven numbered containers on three unlimited stacks; a crane moves one top container at a time onto another stack, and you must build the loading plan 6-4-2-1-3-5-7 (bottom to top) on stack a in as few lifts as possible.
+A skilled player has to know when to put a base container down early versus dig it out, which buried containers to park on which spare stack so they come off in the order the plan needs, and how to avoid re-burying the next needed container (181,440 positions, best solution 16 lifts; no single "next missing container" rule plays it well).
+Score: 7.180 bits (rules depth game.gfl --round 9; splits 7.08 7.13 7.18 7.35 7.26), 71 tokens.

@@ -1,0 +1,13 @@
+; Five Docks: seven crates of sizes 1 (smallest) .. 7 stand on dock 0.
+; d<k> is the dock (0..4) holding crate k. A dock's crates always stack
+; largest at the bottom, so a crate may move only when it is the top crate
+; of its dock and the target dock holds no smaller crate.
+; Bring the whole stack to dock 4. With three spare docks the question is
+; how many crates to park, where, and in what order (Frame-Stewart splits).
+(game reve
+  (state d<k> 0 :for k 1 7)
+  (move m<k><q> :for k 1 7 q 0 4
+     ; only crate k itself is on its dock or the target among crates 1..k
+     :if (= 1 (count (in d<j> d<k> q) :for j 1 k))
+     d<k> q)
+  (won (all (= d<k> 4) :for k 1 7)))

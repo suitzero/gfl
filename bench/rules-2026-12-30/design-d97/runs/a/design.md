@@ -1,0 +1,3 @@
+Five Docks: seven nested crates start on dock 0 of five docks; move one top crate at a time onto an empty dock or a larger crate, and rebuild the whole stack on dock 4 (a five-peg tower puzzle, from any of its 78,125 positions).
+A skilled player has to know how to split a tower among several spare docks (how many crates to park, on which dock, in which order, Frame-Stewart style), how to re-merge parked sub-towers, how to recover from untidy positions where crates are scattered, and when a spare dock is worth using versus a direct move; no single "move the smallest/largest wrong crate" rule plays it.
+Score: 7.476 bits (rules depth game.gfl --round 9; splits 7.49 7.48 7.48 7.38 7.25), 77 tokens, 78,125 positions, 19 moves from the start.

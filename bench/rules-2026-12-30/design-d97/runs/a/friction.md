@@ -1,0 +1,8 @@
+- Built names are expensive (c<p+d> is 6 tokens, c<p+d+d> 8): a Sokoban with a player, walls and pushes could not get under about 95 tokens, so the box-pushing design I wanted had to be dropped; a cheap relative-cell form would help.
+- There is no local binding inside a move: to read c<p+d> + c<p+d+d> twice I had to define a function let, whose (let (s d) ...) wrapper alone costs about 7 tokens.
+- The four grid directions cost 13 tokens every time (:each [d] [-1] [1] [-8] [8]); a built-in neighbour list for a padded grid would save a lot.
+- Putting two families in one (state ...) form multiplies them (error "has 4 values for 16 names"); I needed one form per family, 13 tokens each, even for constant capacities.
+- (= d<k> (/ k 3)) quietly gives fractions, so won could never be reached; ask shortest only said "no won position found within 300000"; a warning that won compares non-integers would have saved a run.
+- Equivalent guards score differently: "not any smaller crate on either dock" vs "count = 1 including itself" moved the score 7.28 -> 7.38 only because the learner reads my guard text as features.
+- Relabelling the goal dock (2, 3 or 4, all symmetric) swings single splits between about 5.9 and 7.6, because the depth-6 share sits near 90%; the one-line-per-game summary does not show that margin, so I had to rerun each game without the summary to see it.
+- A run of three games (one with 280k positions) passed the 120 s shell limit and went to the background; there is no up-front warning that a game is over the advised 200k positions before the long measurement starts.
