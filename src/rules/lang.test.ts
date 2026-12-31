@@ -135,8 +135,9 @@ describe('function arguments inside built names (day 34)', () => {
     expect(applyMove(g, g.start, 'm').slice(0, 3)).toEqual([30, 30, 30]);
     expect(() => parseRuleGame(`(game h (state b<k> 0 :for k 1 3) (state p 1) (let (cell i) b<i>) (move m b1 (cell (max p 1))) (won (= b1 1)))`)).toThrow(/number, a name/);
   });
-  it('a repeated state name says why', () => {
-    expect(() => parseRuleGame(`(game h (state p 0 c<k> 0 :for k 1 3) (move m p 1) (won (= p 1)))`)).toThrow(/form of its own/);
+  it('a plain name in a family form is declared once (day 50)', () => {
+    expect(parseRuleGame(`(game h (state p 0 c<k> 0 :for k 1 3) (move m p 1) (won (= p 1)))`).names).toEqual(['p', 'c1', 'c2', 'c3']);
+    expect(() => parseRuleGame(`(game h (state p 0) (state p 1) (move m p 1) (won (= p 1)))`)).toThrow(/named twice/);
   });
 });
 

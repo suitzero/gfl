@@ -334,7 +334,7 @@ const EXTRA: Record<string, (a: number[]) => number> = {
  * wrote that there was no power operator; pow was there, but the sheet's hand-written list had
  * drifted from the code).
  */
-export const RULE_OPERATORS: readonly string[] = [...new Set([...Object.keys(OPS), ...Object.keys(EXTRA)])];
+export const RULE_OPERATORS: readonly string[] = [...new Set([...Object.keys(OPS), ...Object.keys(EXTRA), '%'])];
 
 /** Two-argument operators without an array per call (day 16); each must agree with OPS and EXTRA. */
 const BINARY: Record<string, (a: number, b: number) => number> = {
@@ -445,6 +445,12 @@ function compileExpr(f: SExpr, names: Names, where: string): Compiled {
       }
       if (name === 'and') return (x) => { for (const a of args) if (a(x) === 0) return 0; return 1; };
       if (name === 'or') return (x) => { for (const a of args) if (a(x) !== 0) return 1; return 0; };
+      // Day 50: % as in names, for mod. Three designers wrote it in an expression and got "Unknown operator".
+      if (name === '%') {
+        if (args.length !== 2) throw new RuleError(`'%' got ${args.length} argument(s) in ${where}`);
+        const [a, b] = args, mod = BINARY.mod;
+        return (x) => mod(a(x), b(x));
+      }
       const fast = args.length === 2 ? BINARY[name] : undefined;
       if (fast) { const [a, b] = args; return (x) => fast(a(x), b(x)); }
       const extra = EXTRA[name];
@@ -628,8 +634,8 @@ function asInfix(x: SExpr): string | null {
   const args = x.items.slice(1).map(asInfix);
   if (!args.length || args.some((a) => a === null)) return null;
   if (h === '-' && args.length === 1) return `(-${args[0]})`;
-  const op = ({ '+': '+', '-': '-', '*': '*', mod: '%' } as Record<string, string>)[h];
-  if (!op || (h === 'mod' && args.length !== 2)) return null;
+  const op = ({ '+': '+', '-': '-', '*': '*', mod: '%', '%': '%' } as Record<string, string>)[h];
+  if (!op || ((h === 'mod' || h === '%') && args.length !== 2)) return null;
   return `(${args.join(op)})`;
 }
 
@@ -691,13 +697,18 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
       const o = options(items, '(state ...)', [...FAMILY, 'mod']);
       if (o.rest.length % 2) throw new RuleError('(state ...) takes name value pairs');
       const members = [...family(o.loops, o.whereC, empty, '(state ...)')];
+      const first: string[] = [];
       members.forEach((env, member) => {
         for (let i = 0; i < o.rest.length; i += 2) {
           const n = o.rest[i];
           if (n.kind !== 'symbol') throw new RuleError(`In (state ...), expected a name, got ${printForm(n)}`);
           const nm = expandName(namePrefix(n.value, env), env, '(state ...)');
           if (nm.includes('<')) throw new RuleError(`State name ${nm} uses a name that is not a loop variable`);
-          if (names.includes(nm)) throw new RuleError(`State '${nm}' is named twice${members.length > 1 ? ': the :for of a (state ...) form repeats every name in it (and its :mod covers them all), so give a plain name a (state ...) form of its own' : ''}`);
+          // Day 50: a name that no loop variable changes is declared once, by the first member:
+          // (state m 0 p<k> 0 :for k 0 8). Five designers wanted this and paid a form of its own for it.
+          if (member === 0) first[i] = nm;
+          else if (nm === first[i]) continue;
+          if (names.includes(nm)) throw new RuleError(`State '${nm}' is named twice`);
           names.push(nm);
           // A list of values gives one to each member of the family, in order: (state c<r><k> [1 0 ...] :for r 1 2 k 1 2).
           const v = o.rest[i + 1];
@@ -711,6 +722,7 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
     } else if (h === 'let' || h === 'won') {
       const o = options(items, `(${h} ...)`, FAMILY);
       const parts = h === 'won' ? [{ kind: 'symbol', value: 'won', line: f.line, column: f.column } as SExpr, ...o.rest] : o.rest;
+      if (h === 'won' && o.rest.length !== 1) throw new RuleError(`(won ...) takes one expression; join several with (and ...)`);
       if (parts.length % 2) throw new RuleError(`(${h} ...) takes name expression pairs`);
       for (const env of family(o.loops, o.whereC, empty, `(${h} ...)`)) {
         for (let i = 0; i < parts.length; i += 2) {

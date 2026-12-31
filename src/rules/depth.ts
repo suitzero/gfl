@@ -16,7 +16,7 @@ import type { SExpr } from '../gfl/reader';
 import { StateIndex } from './states';
 import { pulse } from './beat';
 import { mulberry } from './judge';
-import { gflRuleText } from './report';
+import { gflRuleText, gflDesignText } from './report';
 import { lengthOf, stripPython } from './measure';
 import { cheapPlayers, type Cheap } from './cheap';
 import { learnability, learntDepth, naturalOrder, skillLadder, type Learnt, type Skill } from './learn';
@@ -67,6 +67,8 @@ export interface Depth {
   /** The positions farthest from the start (fewest moves to reach them), farthest first, with their values when known. */
   far?: { distance: number; values: number[] | null; won: boolean }[];
   error?: string;
+  /** Day 50: when no won position is reachable, what every reachable position keeps from the start. */
+  kept?: string;
 }
 
 /** Literals above MAX_LITERAL in rule text (comments already stripped). */
@@ -145,6 +147,36 @@ function familyConditions(g: RuleGame): { text: string; at: (x: number[]) => num
 
 /** Whether `depth` runs the learners (day 20: 3 of 4 design runs asked to skip them while scanning variants). */
 export const depthSettings = { learn: true, seeds: 5 };
+
+/**
+ * Day 50: what every reachable position keeps from the start, said when no won position can be reached.
+ * Three designers lost runs to "no won position is reachable" with no hint: a start holding other values
+ * than the won pattern, a start in the other half of the orders, a sum kept modulo the ring size.
+ */
+export function keptFromStart(vecs: (number[] | null)[] | undefined): string | undefined {
+  if (!vecs?.length || vecs.some((v) => !v) || !vecs[0]!.length) return undefined;
+  const all = vecs as number[][], x0 = all[0];
+  const sorted = (x: number[]) => [...x].sort((a, b) => a - b).join(' ');
+  const s0 = sorted(x0);
+  if (all.every((x) => sorted(x) === s0)) {
+    let said = `every reachable position holds the start's values (${s0}) in some order`;
+    if (new Set(x0).size === x0.length) {
+      const rank = new Map([...x0].sort((a, b) => a - b).map((v, i) => [v, i]));
+      const parity = (x: number[]) => { const p = x.map((v) => rank.get(v)!), seen = new Array(p.length).fill(false); let swaps = 0; for (let i = 0; i < p.length; i++) { if (seen[i]) continue; let len = 0; for (let j = i; !seen[j]; j = p[j]) { seen[j] = true; len++; } swaps += len - 1; } return swaps & 1; };
+      const p0 = parity(x0);
+      if (all.every((x) => parity(x) === p0)) said += `, and every move keeps the order ${p0 ? 'odd' : 'even'}, so half the orders cannot be reached`;
+    }
+    return said;
+  }
+  const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
+  const t0 = sum(x0);
+  if (all.every((x) => sum(x) === t0)) return `the values always add up to ${t0}`;
+  for (let m = 2; m <= 16; m++) {
+    const r = ((t0 % m) + m) % m;
+    if (all.every((x) => ((sum(x) % m) + m) % m === r)) return `the values always add up to ${r} modulo ${m}`;
+  }
+  return undefined;
+}
 
 function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   const { moves, edges, won, count } = gr;
@@ -236,7 +268,7 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   for (let h = 0; h < fq2.length; h++) for (let m = 0; m < M; m++) { const t = edges[fq2[h] * M + m]; if (t >= 0 && dAll[t] < 0) { dAll[t] = dAll[fq2[h]] + 1; fq2.push(t); } }
   const far = fq2.slice(-FAR_KEEP).reverse().map((i) => ({ distance: dAll[i], values: gr.vecs?.[i] ?? null, won: !!won[i] }));
   const skill = learn ? skillLadder(gr) : undefined; // seed 1, which the first of skillSeeds reuses
-  return { positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill, skillSeeds: learn && depthSettings.seeds > 1 ? Array.from({ length: depthSettings.seeds }, (_, k) => (k === 0 ? skill : skillLadder(gr, k + 1))?.bits ?? 0) : undefined };
+  return { kept: goal < 0 && !gr.tooBig ? keptFromStart(gr.vecs) : undefined, positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill, skillSeeds: learn && depthSettings.seeds > 1 ? Array.from({ length: depthSettings.seeds }, (_, k) => (k === 0 ? skill : skillLadder(gr, k + 1))?.bits ?? 0) : undefined };
 }
 
 const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
@@ -255,7 +287,7 @@ export const skillBitsOfExplored = (e: Explored, seed: number): number => ('grap
 /** Every position of a GFL game and its moves, or a Depth that says why there is no graph. */
 export function exploreGFL(source: string, limit: number, provided: Provided, progress?: (line: string) => void): { graph: Graph; tokens: number; bigNumbers: string[] } | Depth {
   const text = gflRuleText(source);
-  const tokens = lengthOf(text).tokens;
+  const tokens = lengthOf(gflDesignText(source)).tokens;
   const bigNumbers = bigLiterals(text);
   const g = parseRuleGame(source, provided);
   if (!g.lets.includes('won')) return none(tokens, bigNumbers, 'the game needs a (won ...)');
@@ -384,7 +416,7 @@ function skillScore(d: Depth): number {
 export function whyNot(d: Depth, rules: DesignRules = 3): string | null {
   if (d.error) return d.error;
   if (d.tooBig) return `more than ${DEPTH_LIMIT.toLocaleString('en-US')} positions`;
-  if (!d.shortest) return d.shortest === 0 ? 'the start is won' : 'no won position is reachable';
+  if (!d.shortest) return d.shortest === 0 ? 'the start is won' : `no won position is reachable${d.kept ? ` (${d.kept})` : ''}`;
   if (d.moves.length < 2) return 'it needs two or more moves';
   if (rules >= 4 && d.tokens > DESIGN_MAX_TOKENS) return `the rules are ${d.tokens} tokens; at most ${DESIGN_MAX_TOKENS} count`;
   if (rules === 9 && d.cheap && d.cheap.ratio < 2) return `blind search is trivial: a cheap player looks at only ${d.cheap.ratio.toFixed(2)} times the positions on the best solution (at least 2 count)`;

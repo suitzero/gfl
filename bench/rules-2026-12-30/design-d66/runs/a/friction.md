@@ -1,0 +1,11 @@
+- The score moves with the start position even though the rules and the reachable set stay the same: one game scored 5.93 to 7.25 depending only on the free start values. I picked the best start, which is noise rather than design.
+- Encoding moves the score for the same game: burnt pancakes written as v<->v+6 mod 12 scored 6.71, as signed values 5.73, and as separate side cells 5.9-7.2. Expressions in my own rules become learner features, so writing the same rule another way changes the measurement.
+- Relabelling the won position (pancakes sorted to a scrambled target instead of 1..8) lifted plain pancakes from 5.29 to 6.58 with no change in human skill, so the measure isn't invariant to relabelling.
+- The 90% cut jumps from depth 6 to depth 8 with nothing in between, so most designs flip between ~5.8 and ~7.2 per split. A depth-7 cut, or a smoother length measure, would make the median less of a coin toss.
+- I wanted a per-value lookup for a move ("one-sided pancakes are 0, 1, 2, 6") without paying ~12 tokens for (< (mod (+ 1 p) 7) 4); a set test like (in (mod v 7) 0 1 2 6) still costs tokens, and (at ...) with 14 entries costs more.
+- The 80-token limit counts built names heavily (p<n-i> is about 6 tokens), so two-family states (id plus side) cost 81-96 tokens and didn't fit. I had to pack the side into one value with :mod 14.
+- (state ... :mod m) applies to every name in the form, so I can't put a wrapped family and a plain family in one cheap state form.
+- [expr :for ...] inside (all (= ...)) in a won let failed ("takes one expression in (let won ...)") with no hint at the working form.
+- A start in the wrong parity or orientation class silently gives "no won position is reachable". A command that says which class the won position is in, or makes a valid start by scrambling from won, would help. I had to use `play` from the won position to make starts.
+- Showing whether the start is far enough for the blind-search test needs a full depth run. One mixed-stack start was 3 positions from greedy and failed, and nothing warns about that before you measure.
+- --seeds 1 measures split 1 only, which often disagrees with the median (bimodal splits), so quick screening misleads. A cheap "how many splits cut at depth 8" estimate would help.

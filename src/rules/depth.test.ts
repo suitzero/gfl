@@ -154,3 +154,40 @@ describe('progress toward the won position, and two moves ahead (day 49)', () =>
     expect(depthGFL(src).skill!.bits).toBe(0);
   }, 120_000);
 });
+
+describe('day 50: start values are free, and % in expressions', () => {
+  it('counts every start value as one token toward the design limit', async () => {
+    const { gflDesignText, gflRuleText } = await import('./report');
+    const { lengthOf } = await import('./measure');
+    const listed = '(game g (state t<k> [3 1 4 1 5 9 2 6] :for k 1 8) (move a<k> :for k 1 7 t<k> t<k+1> t<k+1> t<k>) (won (<= t<k> :for k 1 8)))';
+    const made = '(game g (state t<k> (- 9 k) :for k 1 8) (move a<k> :for k 1 7 t<k> t<k+1> t<k+1> t<k>) (won (<= t<k> :for k 1 8)))';
+    expect(lengthOf(gflDesignText(listed)).tokens).toBe(lengthOf(gflDesignText(made)).tokens);
+    expect(lengthOf(gflRuleText(listed)).tokens).toBeGreaterThan(lengthOf(gflDesignText(listed)).tokens);
+    expect(gflDesignText('(game g (state p 1 q 2 :mod 5) (move a p q) (won (= p 0)))')).toContain(':mod 5');
+  });
+  it('reads % in an expression as mod', async () => {
+    const { applyMove, parseRuleGame } = await import('./lang');
+    const g = parseRuleGame('(game g (state p 1) (move a p (% (+ p 6) 4)) (move b p 0) (won (= p 0)))');
+    expect(applyMove(g, g.start, 'a')).toEqual([3]);
+  });
+});
+
+describe('day 50: the split, plain names in a family, and why no win is reachable', () => {
+  const game = (start: string) => `(game g (state p<k> ${start} :for k 0 5) (move f<n> :for n 1 5 (for i 0 n p<i> p<n-i>)) (won (all (= p<k> k) :for k 0 5)))`;
+  it('scores the same game the same from any start with the same reachable positions', async () => {
+    const { depthGFL } = await import('./depth');
+    const a = depthGFL(game('[5 3 1 0 2 4]')), b = depthGFL(game('[2 0 4 5 1 3]'));
+    expect(a.positions).toBe(b.positions);
+    expect(a.skillSeeds).toEqual(b.skillSeeds);
+  }, 120_000);
+  it('declares a name that no loop variable changes once', async () => {
+    const { parseRuleGame } = await import('./lang');
+    const g = parseRuleGame('(game g (state m 0 p<k> 0 :for k 1 3) (move a m 1) (move b p1 1) (won (= m 1)))');
+    expect(g.names).toEqual(['m', 'p1', 'p2', 'p3']);
+  });
+  it('says what every reachable position keeps when no win can be reached', async () => {
+    const { depthGFL, whyNot } = await import('./depth');
+    const d = depthGFL('(game u (state p<k> [1 0 2 3 4] :for k 0 4) (move r p0 p1 p1 p2 p2 p0) (move q p2 p3 p3 p4 p4 p2) (won (all (= p<k> k) :for k 0 4)))');
+    expect(whyNot(d, 9)).toContain('keeps the order odd');
+  }, 60_000);
+});

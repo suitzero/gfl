@@ -1,0 +1,12 @@
+; Lazy Susan: nine dishes sit round a turntable (seats 0..8, seat 8 is next to seat 0).
+; Three dishes come in pairs (0, 1, 2), three are single (3, 4, 5).
+; The waiter stands at one of two stations: seat 0 (m = 0) or seat 3 (m = 3).
+; f<k> reverses the run of k+1 dishes clockwise from the waiter's station (wrapping round the ring);
+; t walks the waiter to the other station.
+; Won: the dishes read 0 1 2 3 4 5 0 1 2 from seat 0.
+(game tray
+  (state p<k> [3 1 0 2 4 1 0 5 2] :for k 0 8)
+  (state m 0)
+  (move f<k> :for k 1 8 (for i 0 k p<(i+m)%9> p<(k-i+m)%9>))
+  (move t m (- 3 m))
+  (won (all (= p<k> (% k 6)) :for k 0 8)))

@@ -5,7 +5,7 @@ import { type Game } from './games';
 import { ALL_GAMES as GAMES } from './catalog';
 import { checkGFL, checkPython, scoreAnswers } from './judge';
 import { lengthOf, stripPython, type Length } from './measure';
-import { readForms } from '../gfl/reader';
+import { readForms, type SExpr } from '../gfl/reader';
 import { printForm } from '../game/cart';
 import { minifyGFL } from '../inverse/charCount';
 import { answers } from './games';
@@ -63,6 +63,24 @@ export function gflRuleText(source: string): string {
   const keep = new Set(['state', 'step', 'game']);
   const forms = readForms(source).filter((f) => f.kind === 'list' && f.items[0]?.kind === 'symbol' && keep.has(f.items[0].value));
   return minifyGFL(forms.map(printForm).join('\n'));
+}
+
+/**
+ * Day 50: the rules as a design's token cap counts them, with every state's start value written as 0.
+ * Six of nine designers wrote that a start list cost a token or two per cell, so they picked the start
+ * position to save tokens ((- 9 k), a full reversal) rather than for good play. The start is where a game
+ * begins, not one of its rules.
+ */
+export function gflDesignText(source: string): string {
+  const blank = (f: SExpr): SExpr => {
+    if (f.kind !== 'list' || f.items[0]?.kind !== 'symbol') return f;
+    if (f.items[0].value === 'game') return { ...f, items: f.items.map(blank) };
+    if (f.items[0].value !== 'state') return f;
+    const items = [...f.items];
+    for (let i = 1; i + 1 < items.length && items[i].kind !== 'keyword'; i += 2) items[i + 1] = { ...items[i + 1], kind: 'number', value: 0 } as SExpr;
+    return { ...f, items };
+  };
+  return gflRuleText(readForms(source).map((f) => printForm(blank(f))).join('\n'));
 }
 
 function gradeRun(g: Game, dir: string, lang: 'gfl' | 'py', simulate: (g: Game, dir: string) => { ok: boolean; matched: number; steps: number } ): RunRow {

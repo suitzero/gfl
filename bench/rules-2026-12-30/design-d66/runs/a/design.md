@@ -1,0 +1,3 @@
+Mixed pancake stack: flip the top n of seven pancakes (order reverses) to sort them by size, where four of them (sizes 0, 1, 2 and the bottom 6) are browned on one side only and must end browned side down, while sizes 3, 4, 5 look the same either way.
+A skilled player has to know which pancakes care about their side and which don't: they have to read when a two-sided pancake makes a cheap shortcut, when a one-sided pair joins up as a block, and how many flips it costs to put a one-sided pancake back face down. That is plain-pancake technique and burnt-pancake technique, and the player has to switch between them by pancake and by position (80,640 positions, 8 moves from the start).
+Score 7.248 (splits 7.25 7.26 7.32 7.06 7.10; 151 questions at depth 8), 79 tokens.
