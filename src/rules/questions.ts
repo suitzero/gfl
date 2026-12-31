@@ -156,6 +156,77 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
   for (const f of linearFeatures(g, sample, raw, goal)) add(f, true, Infinity);
   // Day 59: a number every move changes one bit at a time, read as its row of bits
   for (const f of bitFeatures(g, sample, raw)) add(f, false);
+  // Day 61: a target carried along a family of cells
+  if (goal) for (const f of foldFeatures(g, sample, raw, goal)) add(f, true, Infinity);
+}
+
+/**
+ * Day 61: a target carried along a family of cells. Three red teams (days 54 and 60) played the Tower of Hanoi
+ * with two sentences that no question could say: going down from the largest disk with the goal peg as
+ * target, a disk on its target passes the target on, any other disk makes the target the third peg; move the
+ * smallest disk off its target. That is a fold: each cell's target comes from the next cell's value and target.
+ * A player who reads rules that treat the values alike (pegs, colours) can carry such a target, and a rule that
+ * treats them alike can only say "same as the cell", "the cell's value", "the target" or "the value that is
+ * neither". So for each family of cells over a few values, from either end, starting from the won position's
+ * value there, the learner may carry a target that a cell on it passes on unchanged and any other cell turns
+ * into its own value, or into the third value; and ask where the first and last cells off their targets are,
+ * and which move (one move ahead) puts that cell on its target.
+ */
+export function foldFeatures(g: CheapGraph, sample: number[], raw: number[][], goal: number[]): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
+  if (!g.names || g.names.length !== L || !vecs) return [];
+  const fams = new Map<string, number[]>();
+  for (const i of naturalOrder(g.names)) { const key = g.names[i].replace(/\d+/g, '#'); if (key.includes('#')) fams.set(key, [...(fams.get(key) ?? []), i]); }
+  const order = naturalOrder(g.moves);
+  const rank = new Int32Array(M);
+  order.forEach((m, r) => { rank[m] = r; });
+  const out: Feature[] = [];
+  for (const [key, cells] of fams) {
+    if (cells.length < 3) continue;
+    const values = new Set<number>();
+    for (const x of raw) { for (const c of cells) values.add(x[c]); if (values.size > 4) break; }
+    if (values.size < 2 || values.size > 4) continue;
+    const V = [...values];
+    const kinds: ('own' | 'third')[] = V.length === 3 ? ['own', 'third'] : ['own'];
+    for (const kind of kinds) for (const down of [true, false]) {
+      const seq = down ? [...cells].reverse() : cells; // the cells in the order the target is carried
+      const targets = (x: number[]): number[] => {
+        const t = new Array(cells.length);
+        let cur = goal[seq[0]];
+        for (let j = 0; j < seq.length; j++) {
+          t[j] = cur;
+          const c = x[seq[j]];
+          if (c !== cur) cur = kind === 'own' ? c : V.find((v) => v !== c && v !== cur)!;
+        }
+        return t;
+      };
+      const firstOff = new Map<number[], number>(), lastOff = new Map<number[], number>(), fixFirst = new Map<number[], number>(), fixLast = new Map<number[], number>();
+      raw.forEach((x, i) => {
+        if ((i & 1023) === 0) pulse();
+        const t = targets(x);
+        // positions along the family in its own order (first member = 1), whichever way the target was carried
+        let lo = -1, hi = -1;
+        for (let j = 0; j < seq.length; j++) if (x[seq[j]] !== t[j]) { const at = down ? seq.length - j : j + 1; if (lo < 0 || at < lo) lo = at; if (at > hi) hi = at; }
+        firstOff.set(x, lo);
+        lastOff.set(x, hi);
+        const fix = (at: number) => {
+          if (at < 0) return -1;
+          const j = down ? seq.length - at : at - 1, cell = seq[j], want = t[j], s = sample[i];
+          let r = -1;
+          for (const m of order) { const nx = g.edges[s * M + m]; if (nx >= 0 && vecs[nx]![cell] === want) { r = rank[m]; break; } }
+          return r;
+        };
+        fixFirst.set(x, fix(lo));
+        fixLast.set(x, fix(hi));
+      });
+      const how = `${key} carried ${down ? 'down from the last' : 'up from the first'}, a cell off it passing on ${kind === 'own' ? 'its own value' : 'the third value'}`;
+      out.push({ text: `(the first ${key} off its target, ${how})`, at: (x) => firstOff.get(x) ?? -1 });
+      out.push({ text: `(the last ${key} off its target, ${how})`, at: (x) => lastOff.get(x) ?? -1 });
+      out.push({ text: `(the move that puts the first ${key} off its target on it, ${how})`, at: (x) => fixFirst.get(x) ?? -1 });
+      out.push({ text: `(the move that puts the last ${key} off its target on it, ${how})`, at: (x) => fixLast.get(x) ?? -1 });
+    }
+  }
+  return out;
 }
 
 /**
