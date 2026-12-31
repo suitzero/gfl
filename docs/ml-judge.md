@@ -405,7 +405,9 @@ One thread, Bun, median of several runs:
 | `serve` at its task sizes | 11.4 ms | 1.1 ms |
 | `tiny-lm` at its task sizes | 2.7 ms | 0.8 ms |
 
-NumPy takes 20 ms for the same loss, so GFL is now within about two and a half times of it on one thread, against twelve before. On StreetVM's workers the loss is now dominated by sending 32 MB of inputs to each worker (350 ms on one worker, 164 ms on four), which the next step for the VM would be to avoid by giving each worker only the rows its grains read.
+NumPy takes 20 ms for the same loss, so GFL is now within about two and a half times of it on one thread, against twelve before.
+
+On StreetVM's workers the loss still took 350 ms on one worker. It was not the 32 MB of inputs: putting them in shared memory, which every worker thread reads without a copy (now the default; `copyInputs` sends copies as a worker on another machine would get them), changed little. It was the gap between grains: a StreetVM worker yielded with `setTimeout(0)`, which waits at least a millisecond, and the loss is 245 grains of 16 elements. StreetVM #24 yields with `setImmediate`. Same loss: one worker 350 to 68 ms, four workers 164 to 68 ms; the 4,194,304-term sum of section 10 on one worker 119 to 45 ms. The VM is now within about twice a single thread, and what is left is the supervisor's per-grain bookkeeping.
 
 ## Limitations
 
