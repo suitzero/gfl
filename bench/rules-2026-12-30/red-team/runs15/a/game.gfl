@@ -1,0 +1,10 @@
+; Compass dials: six weather vanes, each bolted to its post turned k notches
+; (k = 1..6) on an 8-point compass. A vane's reading c<k> is the notch printed
+; on its own post, so it really points to direction (c<k> + k) mod 8.
+; A move sets one vane to point in any true direction v (0..7).
+; Won when all six vanes point the same true way: each reading is one notch
+; less than the one before it (mod 8).
+(game vanes
+  (state c<k> 3 :for k 1 6)
+  (move set<k><v> :for k 1 6 v 0 7 c<k> (% (- v k) 8))
+  (won (all (= (% (- c<k> c<k+1>) 8) 1) :for k 1 5)))

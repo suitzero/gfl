@@ -1,0 +1,6 @@
+- The scorer is blind to "count of cells whose derived value (c<k>+k mod 8) equals v": it counts cells equal to constants or to one won position only, so a per-cell offset hides a plain majority vote (that is the hole this design exploits).
+- The skill depth differs by more than a bit between splits (5.29 to 6.78 on one variant), so telling two variants apart needs all five splits, about a minute or more each.
+- No way to give start values by a formula in (state ...); I had to type or shell-generate lists like [4 5 0 1 2 3], and one generated start was accidentally already won.
+- For `rules rule` I had to work out move numbers by hand from how names sort (set<k><v> sorts k-major as numbers, so move = 8(k-1)+v); a helper that takes a move name expression (e.g. set<off><mode>) would avoid that arithmetic.
+- It is not documented that --let takes several lets and functions in one string; I found it works only by trying.
+- The several-games form of `rules depth` prints one line per game, so to see why one variant is fragile (depth-6 share near 90%) I had to rerun it alone.

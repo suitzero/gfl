@@ -1,0 +1,7 @@
+; Four counters, each starting at 15. A move subtracts a power of two (1, 2, 4 or 8) from one
+; counter that is still above 0. Overshooting below 0 kills that counter for good.
+; You win as soon as any counter is exactly 0.
+(game pop
+  (state r<i> 15 :for i 1 4)
+  (move c<i><k> :for i 1 4 k 0 3 :if (> r<i> 0) r<i> (- r<i> (pow 2 k)))
+  (won (= (* r1 r2 r3 r4) 0)))

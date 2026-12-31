@@ -1,0 +1,4 @@
+node /home/claude/gfl-d112/gfl.js rules rule game.gfl --let "(let (dir k) (% (+ c<k> k) 8)) (let (cnt v) (count (= (dir k) v) :for k 1 6)) (let mx (max (cnt v) :for v 0 7)) (let mode (min v :for v 0 7 :where (= (cnt v) mx) :else 0)) (let off (min k :for k 1 6 :where (!= (dir k) mode) :else 1))" --move "(+ (* 8 (- off 1)) mode)"
+
+moves are numbered from 0 in the order of their names: 0 set10, 1 set11, 2 set12, 3 set13, 4 set14, 5 set15, 6 set16, 7 set17, ...
+the rule picks a best move (one that brings the win one move closer) on 262136 of 262136 positions from which a win can be reached (100.00%): it plays the game perfectly

@@ -355,3 +355,58 @@ export function linearFeatures(g: CheapGraph, sample: number[], raw: number[][],
     { text: '(the fewest presses that win, solving the moves as sums mod ' + p + ')', at: (x) => presses.get(x) ?? -1 },
   ];
 }
+
+/**
+ * Day 68: numbers that moves change by adding or taking away a power of two, read as how many 1 bits each holds,
+ * which cell holds the fewest (or most) among those above 0, and the first move that takes a 1 bit off it. A
+ * red team's four counters, where a move takes 1, 2, 4 or 8 off one and overshooting kills it, scored 6.81 with
+ * "take a 1 bit off the live number with the fewest 1 bits": a number needs as many moves as it has 1 bits.
+ */
+export function popFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
+  if (!vecs || L === 0 || M < 2) return [];
+  const probe = sample.slice(0, 2000);
+  const pop = (v: number) => { if (v < 0) return -1; let c = 0; while (v) { c += v & 1; v = Math.floor(v / 2); } return c; };
+  const cells: number[] = [];
+  for (let k = 0; k < L; k++) {
+    let hi = 0, ok = true, changed = false;
+    for (const x of raw) { const v = x[k]; if (!Number.isInteger(v) || Math.abs(v) > 2 ** 30) { ok = false; break; } if (v > hi) hi = v; }
+    if (!ok || hi < 4) continue;
+    for (const s of probe) {
+      const a = vecs[s]![k];
+      for (let m = 0; m < M && ok; m++) {
+        const t = g.edges[s * M + m];
+        if (t < 0) continue;
+        const d = Math.abs(vecs[t]![k] - a);
+        if (d === 0) continue;
+        if ((d & (d - 1)) !== 0) ok = false;
+        changed = true;
+      }
+      if (!ok) break;
+    }
+    if (ok && changed) cells.push(k);
+  }
+  if (!cells.length) return [];
+  const out: Feature[] = cells.map((k) => ({ text: `(the number of 1 bits in p${k + 1})`, at: (x: number[]) => pop(x[k]) }));
+  if (cells.length < 2) return out;
+  const { rank } = moveRanks(g.moves);
+  for (const [word, better] of [['fewest', (a: number, b: number) => a < b], ['most', (a: number, b: number) => a > b]] as const) {
+    const which = (x: number[]) => { let best = -1; for (const k of cells) if (x[k] > 0 && (best < 0 || better(pop(x[k]), pop(x[best])))) best = k; return best; };
+    out.push({ text: `(the cell above 0 with the ${word} 1 bits)`, at: (x) => which(x) + 1 });
+    const move = new Map<number[], number>();
+    sample.forEach((st, i) => {
+      if ((i & 1023) === 0) pulse();
+      const x = raw[i], k = which(x);
+      let r = -1;
+      if (k >= 0) for (let m = 0; m < M; m++) {
+        const t = g.edges[st * M + m];
+        if (t < 0) continue;
+        const v = vecs[t]![k];
+        if (v >= 0 && pop(v) === pop(x[k]) - 1 && (r < 0 || rank[m] < r)) r = rank[m];
+      }
+      move.set(x, r);
+    });
+    out.push({ text: `(the first move that takes a 1 bit off the cell above 0 with the ${word} 1 bits)`, at: (x) => move.get(x) ?? -1 });
+  }
+  return out;
+}

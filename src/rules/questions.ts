@@ -9,10 +9,10 @@ import type { CheapGraph } from './cheap';
 import { pulse } from './beat';
 import type { Feature } from './learn';
 import { AHEAD_BUDGET, families, moveFamilies, moveRanks, naturalOrder } from './names';
-import { bitFeatures, cyclicFeatures, foldFeatures, linearFeatures } from './solved';
+import { bitFeatures, cyclicFeatures, foldFeatures, linearFeatures, popFeatures } from './solved';
 
 export { naturalOrder } from './names';
-export { bitFeatures, cyclicFeatures, foldFeatures, linearFeatures } from './solved';
+export { bitFeatures, cyclicFeatures, foldFeatures, linearFeatures, popFeatures } from './solved';
 
 /**
  * Day 21: "the first cell where ..." as features, and as pointers to a move. Day 20's agents won
@@ -167,6 +167,8 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
     for (const f of odd) add(f, true, cap);
   }
   for (const f of markerFeatures(g, sample, raw)) add(f, true, cap + 4);
+  // Day 68: several won positions: cells as in the nearest one, and the move that adds the most of them
+  for (const f of wonSetFeatures(g, sample, raw)) add(f, true, cap + 6);
   const runs = runFeatures(L, goal);
   for (const f of runs.point) add(f, true, cap + 4);
   for (const f of runs.plain) add(f, false);
@@ -174,6 +176,8 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
   { const lin = linearFeatures(g, sample, raw, goal); for (const f of lin.length ? lin : cyclicFeatures(g, sample, raw, goal)) add(f, true, Infinity); }
   // Day 59: a number every move changes one bit at a time, read as its row of bits
   for (const f of bitFeatures(g, sample, raw)) add(f, false);
+  // Day 68: numbers changed by powers of two, read as their counts of 1 bits
+  for (const f of popFeatures(g, sample, raw)) add(f, true, Infinity);
   // Day 61: a target carried along a family of cells
   if (goal) for (const f of foldFeatures(g, sample, raw, goal)) add(f, true, Infinity);
 }
@@ -220,6 +224,59 @@ function markerFeatures(g: CheapGraph, sample: number[], raw: number[][]): Featu
     }
   }
   return out;
+}
+
+/**
+ * Day 68: where a game has several won positions (up to 64), how many cells are as in the nearest of them, and the
+ * first move that adds the most such cells. A red team's six vanes, each bolted to its post a different number of
+ * notches round, won when all point the same true way; "turn a vane that disagrees with the most common true
+ * direction" scored 6.63, because the learner counted cells as in one won position only, and here there were eight.
+ */
+function wonSetFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
+  if (!vecs || L === 0 || M < 2) return [];
+  const seen = new Set<string>(), wins: number[][] = [];
+  for (let s = 0; s < g.count; s++) if (g.won[s]) {
+    const key = vecs[s]!.join(',');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    wins.push(vecs[s]!);
+    if (wins.length > 64) return [];
+  }
+  if (wins.length < 2) return [];
+  const W = wins.length;
+
+  const { rank } = moveRanks(g.moves);
+  const nearOf = new Map<number[], number>(), move = new Map<number[], number>();
+  const counts = new Int32Array(W);
+  sample.forEach((st, i) => {
+    if ((i & 1023) === 0) pulse();
+    const x = raw[i];
+    let base = 0;
+    wins.forEach((w, j) => { let c = 0; for (let k = 0; k < L; k++) if (x[k] === w[k]) c++; counts[j] = c; if (c > base) base = c; });
+    nearOf.set(x, base);
+    let r = -1, bestGain = 0;
+    for (let m = 0; m < M; m++) {
+      const t = g.edges[st * M + m];
+      if (t < 0) continue;
+      const y = vecs[t]!;
+      let top = 0;
+      for (let j = 0; j < W; j++) {
+        let c = counts[j];
+        const w = wins[j];
+        for (let k = 0; k < L; k++) if (x[k] !== y[k]) c += (y[k] === w[k] ? 1 : 0) - (x[k] === w[k] ? 1 : 0);
+        if (c > top) top = c;
+      }
+      const gain = top - base;
+      if (gain > bestGain || (gain === bestGain && gain > 0 && rank[m] < r)) { bestGain = gain; r = rank[m]; }
+    }
+    move.set(x, r);
+  });
+
+  return [
+    { text: '(the most cells as in any one won position)', at: (x) => nearOf.get(x) ?? -1 },
+    { text: '(the first move that adds the most cells as in a won position)', at: (x) => move.get(x) ?? -1 },
+  ];
 }
 
 /** For cells whose values are cell numbers (1..L or 0..L-1): p<p_k>, and with a won position, home(p_k) and p<home(p_k)>. */
