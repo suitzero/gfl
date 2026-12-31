@@ -207,3 +207,20 @@ describe('day 61: a target carried along a family', () => {
     });
   });
 });
+
+describe('day 63: a carried target restarts where a family is cut', () => {
+  it('offers the family cut in two at each place that leaves three cells a side', async () => {
+    const { foldFeatures } = await import('./questions');
+    const L = 6;
+    const g = graph(3 ** L, 2, (s) => s, (s) => s === 0, (s) => Array.from({ length: L }, (_, k) => Math.floor(s / 3 ** k) % 3));
+    g.names = Array.from({ length: L }, (_, k) => `d${k + 1}`);
+    const sample = Array.from({ length: 3 ** L - 1 }, (_, i) => i + 1), raw = sample.map((s) => g.vecs![s]!);
+    const texts = foldFeatures(g, sample, raw, new Array(L).fill(0)).map((f) => f.text);
+    expect(texts.some((t) => t.includes('cut before member 4'))).toBe(true);
+    expect(texts.some((t) => t.includes('cut before member 3') || t.includes('cut before member 5'))).toBe(false);
+    // the second tower's first disk (member 4) is off its own target, which starts again from the won value
+    const first = foldFeatures(g, sample, raw, new Array(L).fill(0)).find((f) => f.text.startsWith('(the first d# off its target, d# cut before member 4 carried down from the last, a cell off it passing on the third value'))!;
+    const x = raw.find((v) => v.join() === "0,0,0,1,0,0")!; // features are read for the sampled positions themselves
+    expect(first.at(x)).toBe(4);
+  });
+});
