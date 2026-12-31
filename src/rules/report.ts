@@ -71,6 +71,11 @@ export function gflRuleText(source: string): string {
  * position to save tokens ((- 9 k), a full reversal) rather than for good play. The start is where a game
  * begins, not one of its rules.
  */
+/** Day 57: the tokens of one expression, with layout removed as the cap counts it (to compare two spellings). */
+export function exprText(text: string): string {
+  return minifyGFL(readForms(text).map(printForm).join(' '));
+}
+
 export function gflDesignText(source: string): string {
   const blank = (f: SExpr): SExpr => {
     if (f.kind !== 'list' || f.items[0]?.kind !== 'symbol') return f;
