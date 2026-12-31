@@ -1,0 +1,7 @@
+; Eight dials. Each face sits on a ring in the order 0 -> 2 -> 3 -> 1 -> 0.
+; Pressing dial k turns every OTHER dial one click along that ring.
+; Win: odd-numbered dials show 1, even-numbered dials show 0.
+(game dial
+  (state a<k> [2 2 2 2 2 2 2 2] :for k 1 8)
+  (move p<k> :for k 1 8 (for j 1 8 :where (!= j k) a<j> (at a<j> 2 0 3 1)))
+  (won (all (= a<k> (mod k 2)) :for k 1 8)))

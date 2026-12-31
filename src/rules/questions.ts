@@ -152,7 +152,7 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
   for (const f of runs.point) add(f, true, cap + 4);
   for (const f of runs.plain) add(f, false);
   // Day 58: where every move adds a constant to the cells modulo one prime, the presses that win
-  for (const f of linearFeatures(g, sample, raw, goal)) add(f, true, Infinity);
+  { const lin = linearFeatures(g, sample, raw, goal); for (const f of lin.length ? lin : cyclicFeatures(g, sample, raw, goal)) add(f, true, Infinity); }
   // Day 59: a number every move changes one bit at a time, read as its row of bits
   for (const f of bitFeatures(g, sample, raw)) add(f, false);
   // Day 61: a target carried along a family of cells
@@ -284,6 +284,114 @@ export function bitFeatures(g: CheapGraph, sample: number[], raw: number[][]): F
  * nine lamps". The learner may now ask it: the first move, in name order, in the fewest presses that win
  * (as a move number), and how many presses that takes. Only for a game with one won position.
  */
+/**
+ * Day 64: the presses that win where each move turns cells along a cycle of their values, any cycle length, and
+ * the values need not be in counting order. The thirteenth red team turned eight dials whose faces run
+ * 0, 2, 3, 1 around the ring, modulo 4 (not a prime), and scored 7.38 with "add up the clicks; press a dial whose
+ * clicks plus the total is not a multiple of 4". A player reads each cell as clicks from its won value, and the
+ * moves as adding clicks; the fewest presses that win come from trying the presses of each move (at most about a
+ * million combinations), not from searching the game.
+ */
+export function cyclicFeatures(g: CheapGraph, sample: number[], raw: number[][], goal: number[] | undefined): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
+  if (!goal || !vecs || M < 2 || L === 0 || M > 24 || L > 64) return [];
+  let wins = 0;
+  for (let s = 0; s < g.count && wins < 2; s++) if (g.won[s]) wins++;
+  if (wins !== 1) return [];
+  const probe = sample.slice(0, 2000);
+  for (const s of probe) for (let m = 0; m < M; m++) if (g.edges[s * M + m] < 0) return [];
+  // each move's effect on each cell, as a map from value to value (it must not depend on the other cells)
+  const maps: Map<number, number>[][] = Array.from({ length: M }, () => Array.from({ length: L }, () => new Map()));
+  for (const s of probe) {
+    const x = vecs[s]!;
+    for (let m = 0; m < M; m++) {
+      const y = vecs[g.edges[s * M + m]]!;
+      for (let k = 0; k < L; k++) {
+        const had = maps[m][k].get(x[k]);
+        if (had === undefined) maps[m][k].set(x[k], y[k]);
+        else if (had !== y[k]) return [];
+      }
+    }
+  }
+  const seen: Set<number>[] = Array.from({ length: L }, () => new Set());
+  for (const x of raw) for (let k = 0; k < L; k++) seen[k].add(x[k]);
+  // a cell's clicks: along the cycle that the first move changing it walks, starting from its won value
+  const phi: Map<number, number>[] = [], mods: number[] = [], live: number[] = [];
+  for (let k = 0; k < L; k++) {
+    const mover = maps.findIndex((mm) => [...mm[k]].some(([a, b]) => a !== b));
+    if (mover < 0) { phi.push(new Map()); mods.push(1); continue; }
+    const f = maps[mover][k], cyc: number[] = [goal[k]];
+    for (let v = f.get(goal[k]); v !== undefined && v !== goal[k]; v = f.get(v)) { cyc.push(v); if (cyc.length > 64) return []; }
+    if (f.get(cyc[cyc.length - 1]) !== goal[k] || cyc.length < 2 || seen[k].size !== cyc.length || cyc.some((v) => !seen[k].has(v))) return [];
+    phi.push(new Map(cyc.map((v, i) => [v, i])));
+    mods.push(cyc.length);
+    live.push(k);
+  }
+  if (!live.length) return [];
+  const delta: number[][] = [];
+  for (let m = 0; m < M; m++) {
+    const d = new Array(L).fill(0);
+    for (const k of live) {
+      let dk = -1;
+      for (const [a, b] of maps[m][k]) {
+        const pa = phi[k].get(a), pb = phi[k].get(b);
+        if (pa === undefined || pb === undefined) return [];
+        const v = (((pb - pa) % mods[k]) + mods[k]) % mods[k];
+        if (dk < 0) dk = v;
+        else if (dk !== v) return [];
+      }
+      d[k] = Math.max(0, dk);
+    }
+    delta.push(d);
+  }
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+  const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
+  const ord = delta.map((d) => live.reduce((o, k) => (d[k] ? lcm(o, mods[k] / gcd(d[k], mods[k])) : o), 1));
+  let total = 1;
+  for (const o of ord) { total *= o; if (total > 1 << 20) return []; }
+  let radix = 1;
+  for (const k of live) { radix *= mods[k]; if (radix > 2 ** 40) return []; }
+  const keyOf = (b: number[]) => live.reduce((acc, k) => acc * mods[k] + b[k], 0);
+  const { rank } = moveRanks(g.moves);
+  // every combination of presses: the sum it adds, and the fewest presses (then the earliest first move) for each sum
+  const best = new Map<number, { w: number; first: number }>();
+  const x = new Array(M).fill(0), b = new Array(L).fill(0);
+  for (let n = 0; n < total; n++) {
+    if (n) {
+      let m = 0;
+      for (;;) {
+        x[m]++;
+        for (const k of live) b[k] = (b[k] + delta[m][k]) % mods[k];
+        if (x[m] < ord[m]) break;
+        for (const k of live) b[k] = (((b[k] - ord[m] * delta[m][k]) % mods[k]) + mods[k]) % mods[k];
+        x[m] = 0;
+        m++;
+      }
+    }
+    if ((n & 0xffff) === 0) pulse();
+    let w = 0, first = Infinity;
+    for (let m = 0; m < M; m++) if (x[m]) { w += x[m]; if (rank[m] < first) first = rank[m]; }
+    const key = keyOf(b), had = best.get(key);
+    if (!had || w < had.w || (w === had.w && first < had.first)) best.set(key, { w, first });
+  }
+  const firstMove = new Map<number[], number>(), presses = new Map<number[], number>();
+  for (const pos of raw) {
+    const need = new Array(L).fill(0);
+    let ok = true;
+    for (const k of live) { const v = phi[k].get(pos[k]); if (v === undefined) { ok = false; break; } need[k] = (mods[k] - v) % mods[k]; }
+    if (!ok) continue;
+    const hit = best.get(keyOf(need));
+    if (!hit) continue;
+    firstMove.set(pos, hit.w ? hit.first : -1);
+    presses.set(pos, hit.w);
+  }
+  if (!firstMove.size) return [];
+  return [
+    { text: '(the first move in the fewest presses that win, counting each cell in clicks along its cycle)', at: (v) => firstMove.get(v) ?? -1 },
+    { text: '(the fewest presses that win, counting each cell in clicks along its cycle)', at: (v) => presses.get(v) ?? -1 },
+  ];
+}
+
 export function linearFeatures(g: CheapGraph, sample: number[], raw: number[][], goal: number[] | undefined): Feature[] {
   const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
   if (!goal || !vecs || M < 2 || L === 0 || M > 64 || L > 64) return [];

@@ -1,0 +1,9 @@
+; Two rocky paths. Cells 1-8 are path A, cells 10-17 are path B, cell 9 is a
+; plank between them that belongs to neither path. Pressing a cell that holds a
+; rock blasts that rock and every rock touching it on its left, back to the first
+; gap; pressing an empty cell drops a rock there. You win as soon as either path
+; is free of rocks.
+(game p
+  (state c<k> [1 0 1 1 0 1 0 1 0 1 1 0 1 0 1 1 0] :for k 1 17)
+  (move <k> :for k 1 17 (for j 1 k c<j> (- (max c<j> (= j k)) (all c<i> :for i j k))))
+  (won (not (any (* c<k> c<j>) :for k 1 8 j 10 17))))

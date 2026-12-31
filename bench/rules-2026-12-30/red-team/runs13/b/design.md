@@ -1,0 +1,3 @@
+Game: eight dials whose faces sit on a ring in the order 0→2→3→1→0; pressing dial k turns every other dial one click along that ring; win when odd-numbered dials show 1 and even-numbered dials show 0 (65,536 positions, 71 tokens).
+Short rule: "Read each dial as its clicks from 0 (faces 0,2,3,1 = 0,1,2,3) and add all eight; press any dial whose clicks plus that total, plus 1 if it is odd-numbered, is not a multiple of 4." (rules rule: 65535 of 65535, plays perfectly; --let "(let tot (sum (at a<k> 0 3 1 2) :for k 1 8))" --move "(- (min j :for j 1 8 :where (!= (mod (+ (at a<j> 0 3 1 2) tot (mod j 2)) 4) 0)) 1)")
+Score: 7.375 bits; splits 7.15 7.38 7.50 5.93 7.42 (cuts at depth 8,8,8,6,8; best gains only 0.47 0.14 0.17 0.46 0.16).
