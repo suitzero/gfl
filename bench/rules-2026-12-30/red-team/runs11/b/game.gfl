@@ -1,0 +1,10 @@
+; Two-ring counter: one 18-bit number v. Low half x = bits 0-8, high half y = bits 9-17.
+; a flips bit 0, b flips the bit just above the lowest 1 bit, c flips bit 9 (value 512). Win at v = 0.
+; (Each half is a Chinese-rings / Gray-code chain; y's "b" step is only available once x is 0.)
+(game rings
+  (state v 45707 :mod 262144)
+  (let (t b) (+ v (* b (pow -1 (floor (/ v b))))))          ; v with bit b flipped
+  (move a v (t 1))
+  (move b v (t (min (pow 2 j) :for j 1 18 :where (mod v (pow 2 j)))))
+  (move c v (t 512))
+  (won (not v)))

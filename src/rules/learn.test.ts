@@ -150,3 +150,30 @@ describe('day 58: presses that win, solved modulo a prime', () => {
     expect(linearFeatures(g, [1, 2, 3, 4], [[1], [2], [3], [4]], [0])).toEqual([]);
   });
 });
+
+describe('day 59: the member that moves a value most, and a number read as bits', () => {
+  it('names the button that raises the position the most', async () => {
+    const { skillQuestions } = await import('./questions');
+    // a track of 4 sections of 5 steps: button k jumps a whole section from section k, else one step
+    const N = 20, K = 4;
+    const g = graph(N + 1, K, (s, m) => Math.min(N, s + (Math.floor(s / 5) === m ? 5 : 1)), (s) => s === N, (s) => [s]);
+    g.moves = Array.from({ length: K }, (_, m) => `b${m}`);
+    const sample = Array.from({ length: N }, (_, i) => i), raw = sample.map((s) => g.vecs![s]!);
+    const feats: { text: string; at: (x: number[]) => number }[] = [];
+    skillQuestions(g, sample, raw, [N], feats as never, []);
+    const most = feats.find((f) => f.text.includes('raises p1 the most'))!;
+    sample.forEach((s, i) => { if (s < 16) expect(most.at(raw[i])).toBe(Math.floor(s / 5)); }); // near the end every button reaches the win
+  });
+  it('reads a number changed one bit at a time as bits, with the parity below and from each bit', async () => {
+    const { bitFeatures } = await import('./questions');
+    const n = 7;
+    const low = (v: number) => v & -v;
+    const g = graph(1 << n, 2, (s, m) => (m === 0 ? s ^ 1 : low(s) && low(s) < 1 << (n - 1) ? s ^ (low(s) << 1) : s), (s) => s === 0, (s) => [s]);
+    const sample = Array.from({ length: (1 << n) - 1 }, (_, i) => i + 1), raw = sample.map((s) => [s]);
+    const f = bitFeatures(g, sample, raw);
+    const up3 = f.find((x) => x.text === '(odd number of 1 bits in p1 from bit 3 up)')!;
+    expect(up3.at([0b1011000])).toBe(1);
+    expect(up3.at([0b0011000])).toBe(0);
+    expect(f.find((x) => x.text === '(the lowest 1 bit of p1)')!.at([0b101000])).toBe(3);
+  });
+});

@@ -1,0 +1,9 @@
+(game rings
+  (state v 45707 :mod 262144)
+  (let (t b) (+ v (* b (pow -1 (floor (/ v b))))))
+  (let (par lo hi) (mod (sum (mod (floor (/ v (pow 2 j))) 2) :for j lo hi) 2))
+  (let pick (if (par 9 17) 3 (if (par 0 8) 1 2)))
+  (move a v (t 1))
+  (move b v (t (min (pow 2 j) :for j 1 18 :where (mod v (pow 2 j)))))
+  (move c v (t 512))
+  (won (not v)))
