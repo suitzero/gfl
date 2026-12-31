@@ -1,0 +1,3 @@
+Game: two independent Towers of Hanoi (6 disks and 5 disks, each on its own pegs 0-2, every disk must end on peg 0); rules are the plain Hanoi rule, 80 tokens, 177,147 positions.
+Short rule that plays it perfectly: pick an unsolved tower and walk its disks from largest to smallest with a target peg that starts at peg 0; whenever a disk is not on the target, the target for the smaller disks becomes the third peg (neither that disk's peg nor the old target); move the smallest off-target disk to its target. (Checked: verify2.gfl adds this rule as lets and the learner then plays 100% with 0 questions.)
+Score: 6.768 (splits 6.99 7.23 6.30 6.70 6.77; best learnt gain only 0.21-0.50, every split cuts at depth 8 with ~100-130 questions).

@@ -213,3 +213,20 @@ describe('runs of empty cells, and the parity of what a move fixes (day 52)', ()
     expect(depthGFL(src).skill!.bits).toBeLessThanOrEqual(1);
   }, 120_000);
 });
+
+describe('--split shows another split in full (day 54)', () => {
+  it('keeps every split\'s bits and puts the chosen one in skill', async () => {
+    const { depthGFL, depthSettings, splitOrder } = await import('./depth');
+    expect(splitOrder(5, 3)).toEqual([3, 1, 2, 4, 5]);
+    const src = '(game g (state p<k> [3 1 4 0 2] :for k 0 4) (move f<n> :for n 1 4 (for i 0 n p<i> p<n-i>)) (won (all (= p<k> k) :for k 0 4)))';
+    const was = { ...depthSettings };
+    try {
+      depthSettings.seeds = 3; depthSettings.split = 1;
+      const a = depthGFL(src);
+      depthSettings.split = 3;
+      const b = depthGFL(src);
+      expect(b.skillSeeds).toEqual(a.skillSeeds);
+      expect(b.skill!.bits).toBe(a.skillSeeds![2]);
+    } finally { Object.assign(depthSettings, was); }
+  }, 120_000);
+});

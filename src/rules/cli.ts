@@ -66,10 +66,10 @@ export const RULES_USAGE = `Usage:
   gfl rules traces <h-game> | probe <h-game> --moves a,b | fit <h-game> <file>   hidden games (day 5)
   gfl rules gaps <game> <game.gfl>        hidden games: pairs of your rules no trace or probe has tried, and a probe for them
   gfl rules design --theme two|three|grid|row|wrap|free --lang game|py   day 6 task sheet
-  gfl rules depth <game.gfl|game.py> [--round 4..9] [--brief] [--far N] [--no-learn] [--seeds N] [--rule-depth N] [--wrong N]
+  gfl rules depth <game.gfl|game.py> [--round 4..9] [--brief] [--far N] [--no-learn] [--seeds N] [--split N] [--rule-depth N] [--wrong N]
   gfl rules depth <a.gfl> <b.gfl> ... [--workers N] [--round 9] [--seeds N]  measure many games at once on worker threads, one line each
                                           positions, fewest moves to win, random play, cheap players, tokens, score;
-                                          --brief prints one line, --far N the N positions farthest from the start, --no-learn skips the learners (faster, for scanning variants), --seeds N repeats the skill ladder over N splits (default 3; the score is the middle one), --rule-depth N prints N levels of each learnt rule
+                                          --brief prints one line, --far N the N positions farthest from the start, --no-learn skips the learners (faster, for scanning variants), --seeds N repeats the skill ladder over N splits (default 5; the score is the middle one), --split N shows split N's ladder, rule and mistakes in full (default 1), --rule-depth N prints N levels of each learnt rule
   gfl rules designreport <dir> [--out f] [--round 1]  score every <name>-gfl and <name>-py design
   gfl rules guess <game.gfl> n=2..12 [m=2..6] [--what reachable|shortest] [--at n=40,m=7 ...]
                                           suggest a formula from the counts at every size: the shortest closed form
@@ -82,7 +82,7 @@ export const RULES_USAGE = `Usage:
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number | Promise<number> {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, seeds: { type: 'string' }, 'rule-depth': { type: 'string' }, workers: { type: 'string' }, wrong: { type: 'string' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, seeds: { type: 'string' }, 'rule-depth': { type: 'string' }, workers: { type: 'string' }, wrong: { type: 'string' }, split: { type: 'string' } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -157,6 +157,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     const round = parseRound(values.round);
     depthSettings.learn = !values['no-learn'];
     depthSettings.seeds = Math.max(1, Math.min(20, Number(values.seeds ?? 5) || 5));
+    depthSettings.split = Math.max(1, Math.min(depthSettings.seeds, Number(values.split ?? 1) || 1));
     learnSettings.ruleDepth = Math.max(1, Math.min(8, Number(values['rule-depth'] ?? 2) || 2));
     if (positionals.length > 1 || values.workers) return depthMany(positionals, round, Number(values.workers ?? 0) || availableParallelism(), cli, log);
     const show = (d: Depth): number => {
@@ -200,7 +201,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
           const sk = d.skill;
           const ss = d.skillSeeds;
           if (ss) { const sorted = [...ss].sort((a, b) => a - b); log(`skill depth over ${ss.length} different splits into studied and tested positions: ${ss.map((x) => x.toFixed(2)).join(' ')} (lowest ${sorted[0].toFixed(2)}, middle ${sorted[sorted.length >> 1].toFixed(2)}, highest ${sorted[sorted.length - 1].toFixed(2)}); the score uses the middle one`); }
-          if (sk) log(`skill ladder of split 1 (gain / questions by tree depth): ${sk.steps.map((x) => `${x.depth}: ${x.gain.toFixed(2)} / ${x.splits}`).join(', ')}; the shortest rule within 90% of the best asks ${sk.questions} question${sk.questions === 1 ? '' : 's'}, skill depth ${sk.bits.toFixed(2)} bits`);
+          if (sk) log(`skill ladder of split ${depthSettings.split} (gain / questions by tree depth): ${sk.steps.map((x) => `${x.depth}: ${x.gain.toFixed(2)} / ${x.splits}`).join(', ')}; the shortest rule within 90% of the best asks ${sk.questions} question${sk.questions === 1 ? '' : 's'}, skill depth ${sk.bits.toFixed(2)} bits`);
           if (d.skillSplits && d.skillSplits.length > 1) for (const line of splitLines(d.skillSplits)) log(line);
           const nWrong = Number(values.wrong ?? 0);
           if (sk && nWrong > 0) {
@@ -208,7 +209,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
             // day 38: name each value by its state, as a designer wrote it
             let names: string[] | null = null;
             try { if (file.endsWith('.gfl')) names = parseRuleGame(readFileSync(file, 'utf8'), provided).names; } catch { names = null; }
-            log(`tested positions the ${sk.questions}-question rule plays wrongly (first split): ${ws.length ? '' : 'none'}`);
+            log(`tested positions the ${sk.questions}-question rule plays wrongly (split ${depthSettings.split}): ${ws.length ? '' : 'none'}`);
             for (const w of ws) log(`  ${w.values.map((v, i) => (names?.[i] ? `${names[i]}=${v}` : String(v))).join(' ')}: it chose ${w.chose}; best ${w.best.join(' ')}`);
             const mix = sk.mix;
             if (mix && mix.wrong) {
@@ -533,7 +534,7 @@ const SCORE_MEANING: Record<DesignRules, string> = {
 /** One .gfl game measured with its splits on worker threads (day 31). */
 async function depthSplitsParallel(file: string, provided: Provided, cli: string): Promise<Depth> {
   const { depthBatch } = await import('./batch');
-  const spec = { games: [{ name: file, source: readFileSync(file, 'utf8'), provided }], seeds: depthSettings.seeds, learn: true, ruleDepth: learnSettings.ruleDepth };
+  const spec = { games: [{ name: file, source: readFileSync(file, 'utf8'), provided }], seeds: depthSettings.seeds, split: depthSettings.split, learn: true, ruleDepth: learnSettings.ruleDepth };
   const workers = Math.min(depthSettings.seeds, availableParallelism());
   const say = (line: string) => process.stderr.write(`${line}\n`);
   say(`measuring ${depthSettings.seeds} splits on ${workers} workers (--seeds 1 measures one, a fifth of the work, for trying many variants side by side)...`);

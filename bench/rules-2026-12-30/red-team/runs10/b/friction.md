@@ -1,0 +1,13 @@
+# What let it through
+- The answer is the parity of the number of 1-bits in one byte of a single packed number. The learner reads single bits (floor(g/2^k) mod 2) and base-3 digits, but nothing it can build gives the popcount or its parity: count / "cells as in the won position" / sums only run over separate cells, never over the bits of one cell.
+- A decision tree with greedy splits cannot find a parity: no single bit tells you anything about the parity of 8 bits, so every split looks useless until the tree is already deep. The tree crawls up by luck (base-3 digit correlations), and its gain is still rising between depth 6 and 8. So the 90% cut lands at depth 8, and the score comes out near log2(1 + about 140).
+- "90% of the best learnt rule" is relative. A best gain of only 0.24–0.38 (the learner never comes near perfect play) still scores 7 bits. The measure rewards a game where the learner fails slowly, not one that needs a long rule.
+- Two puzzles in one number give each low-byte value 256 positions with the same answer, so the tree has plenty of examples per value and its gain keeps growing with depth (one 16-ring puzzle alone is a single path: it fails the blind-search check and its tested values are never seen in study).
+- Fixes: (1) give the learner bit-count features of every number that a move changes by powers of two: popcount, popcount mod 2, lowest and highest set bit, and the same over the bit fields between bits the rules touch (here bit 8). More generally, give it XOR/parity of any group of the bits it can already read. (2) Measure the cut against perfect play (gain 1), not against the best learnt gain, or count a game whose best gain is below about 0.6 as "not learnt" rather than "deep". (3) Let the tree look ahead two levels when one split gains nothing (that finds parity of small groups).
+# Language / tool friction
+- No bitwise operators (xor, and, lowbit, popcount), so g xor s takes (+ (- g (mod g t)) (mod (+ g (/ t 2)) t)) and lowbit needs a 20-token max-reduction: about 45 of the 80 tokens.
+- % is not pow (I hoped (% 2 k) would be shorter); pow costs a token more each time it is used.
+- A position-built name that points at a missing cell is an error even when its move's guard is 0 (d<u1> -> d10), so a sentinel cell or a clamp was needed in the Hanoi drafts.
+- An empty min/max with no :else is an error; I would like a default of +/-infinity.
+- :mod applies to a whole (state ...) form, so a dummy cell that needs wrapping forces every cell to wrap.
+- Splits whose depth-6 share is about 89–91% swing a single split between 5.5 and 7.2 bits. The score is the median of five, so it is fragile to tiny changes.
