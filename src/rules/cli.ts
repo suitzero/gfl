@@ -28,7 +28,7 @@ function trainingRuns(g: Game): string[][] {
   const probes: Trace[] = existsSync('probes.log') ? readFileSync('probes.log', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
   return [...traces(g, TRAIN.runs, TRAIN.length, TRAIN.seed), ...probes].map((t) => t.moves);
 }
-import { gflRuleText, reportRuns, reportTable, ruleParts } from './report';
+import { gflRuleText, gflDesignText, reportRuns, reportTable, ruleParts } from './report';
 import { expandMoves, gaps, shortMoves } from './gaps';
 import { lengthOf, stripPython } from './measure';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -246,8 +246,8 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
       for (const line of text.split('\n').filter((l) => l.trim())) log(`${String(lengthOf(line).tokens).padStart(4)}  ${line}`);
     } else {
       const text = gflRuleText(src);
-      log(`${lengthOf(text).tokens} tokens in all (comments and layout removed); by form:`);
-      for (const part of ruleParts(src)) log(`${String(lengthOf(part).tokens).padStart(4)}  ${part}`);
+      log(`${lengthOf(gflDesignText(src)).tokens} tokens count toward a design's limit (start values are free; ${lengthOf(text).tokens} in all, comments and layout removed); by form:`);
+      for (const part of ruleParts(src)) log(`${String(lengthOf(part.startsWith('(state') ? gflDesignText(part) : part).tokens).padStart(4)}  ${part}`);
     }
     return 0;
   }

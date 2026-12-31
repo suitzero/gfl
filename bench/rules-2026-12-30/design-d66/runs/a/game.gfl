@@ -1,0 +1,10 @@
+; Short-order stack: seven pancakes, sizes 0 (top when done) to 6 (bottom).
+; Pancakes 0, 1, 2 and 6 are browned on one side only: value v+7 means that
+; pancake lies browned side up. Pancakes 3, 4, 5 look the same either way.
+; f<n> slides the spatula under the top n+1 pancakes and turns them over:
+; their order reverses and every one-sided pancake among them changes side.
+; Win: sizes in order, every browned side down. Start: 4 2^ 6 1 3 0^ 5 (^ = browned side up).
+(game mixed
+  (state p<k> [4 9 6 1 3 7 5] :for k 0 6 :mod 14)
+  (move f<n> :for n 0 6 (for i 0 n p<i> (+ p<n-i> (* 7 (< (mod (+ 1 p<n-i>) 7) 4)))))
+  (won (all (= p<k> k) :for k 0 6)))

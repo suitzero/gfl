@@ -20,7 +20,6 @@
  * high only when blind search is expensive AND experience pays.
  */
 import { bisimulation, type CheapGraph } from './cheap';
-import { mulberry } from './judge';
 import { pulse } from './beat';
 
 const SAMPLE = 20000;
@@ -359,6 +358,8 @@ function distanceToWin(g: CheapGraph): Int32Array {
   return toGo;
 }
 
+const cmpValues = (x: readonly number[], y: readonly number[]) => { for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] - y[k]; return 0; };
+
 export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 'gfl2' | 'own' | 'skill' = 'raw', treeDepth = DEPTH): Learnt | null {
   const vecs = g.vecs;
   if (!vecs || vecs.some((v) => !v)) return null;
@@ -366,8 +367,17 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
   const toGo = distanceToWin(g);
   let pool: number[] = [];
   for (let s = 0; s < n; s++) if (toGo[s] > 0) pool.push(s);
-  const rand = mulberry(seed);
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  // Day 50: positions are put in an order made from their own values and the seed, not from where the
+  // search happened to number them. A designer measured one game from six start positions with the same
+  // 80,640 reachable positions and got 5.93 to 7.25: a new start was a new shuffle of the same split.
+  const key = new Uint32Array(n);
+  for (const s of pool) {
+    let h = (2166136261 ^ Math.imul(seed, 0x9e3779b1)) >>> 0;
+    for (const v of vecs[s]!) { h = Math.imul(h ^ (v & 0xffff), 16777619); h = Math.imul(h ^ (v >>> 16), 16777619); }
+    h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12;
+    key[s] = h >>> 0;
+  }
+  pool.sort((a, b) => key[a] - key[b] || cmpValues(vecs[a]!, vecs[b]!));
   if (features === 'skill') {
     // Day 25: one position per class of positions no player can tell apart. Two red-team games padded
     // the position with values nothing reads, so every real position showed up many times and a

@@ -200,7 +200,7 @@ The tree is then cut at depths 0, 1, 2, 3, 4, 6 and 8. The skill is the shortest
 The game counts only if:
 - at most ${limit.toLocaleString('en-US')} positions can be reached from the start without passing through a won position;
 - a won position can be reached, and the start is not won;
-- it has at least two moves, and its rules are at most ${DESIGN_MAX_TOKENS} tokens (comments and layout are free);
+- it has at least two moves, and its rules are at most ${DESIGN_MAX_TOKENS} tokens (comments, layout and the start values in (state ...) are free);
 - blind search is not trivial: the smallest number of positions that three cheap players (breadth-first, depth-first in random move order, greedy by the sum of absolute differences to the won position) look at before they hold a win is at least twice the positions on the best solution;
 - it follows the theme.
 
@@ -228,7 +228,7 @@ score = log2(depth ratio) x gain. Noise is shallow: a game whose best moves foll
 The game counts only if:
 - at most ${limit.toLocaleString('en-US')} positions can be reached from the start without passing through a won position (every such position is counted, not only those found before the first win);
 - a won position can be reached, and the start is not won;
-- it has at least two moves, and its rules are at most ${DESIGN_MAX_TOKENS} tokens (comments and layout are free);
+- it has at least two moves, and its rules are at most ${DESIGN_MAX_TOKENS} tokens (comments, layout and the start values in (state ...) are free);
 - it follows the theme.
 
 Measure your game with:
@@ -249,7 +249,7 @@ Three cheap players try your game, and each counts the positions it looks at bef
 The game counts only if:
 - a breadth-first search from the start reaches at most ${limit.toLocaleString('en-US')} positions, so the whole game can be searched (the search does not go past a won position: the game ends there);
 - a won position can be reached, and the start is not won;
-- it has at least two moves, and its rules are at most ${DESIGN_MAX_TOKENS} tokens (comments and layout are free);
+- it has at least two moves, and its rules are at most ${DESIGN_MAX_TOKENS} tokens (comments, layout and the start values in (state ...) are free);
 - it follows the theme.
 
 Measure your game with:

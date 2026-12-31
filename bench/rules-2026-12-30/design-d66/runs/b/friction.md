@@ -1,0 +1,10 @@
+- A plain name cannot sit in a (state ...) form that has :for, so a one-value mode needs its own (state m 0) form, about 5 tokens of an 80-token budget.
+- When the start values hold a different multiset from the won pattern, the tool only says "no won position is reachable"; a hint that start and target values differ would have saved me four wasted runs.
+- (won a b) fails with "(won ...) takes name expression pairs", which reads as if won took pairs; a message saying won takes one expression would be clearer.
+- The precedence of * and % inside <...> is not documented; I had to test that p<m*i%12> means (m*i)%12 before using it to save tokens.
+- There is no cheap mirror/ring index inside <...> (no abs, no min); a reflection costs a multiply-and-remainder trick or an extra mode state.
+- The learnt rule calls state values p1, p2, ... in declaration order, which clashes with my own cells p0..p8 (the rule's p1 is my p0), so reading rules and --wrong output needed constant translation.
+- Only split 1's ladder is printed although the score is the median split; with --seeds 1 measuring split 1 alone, a quick check (7.07) was far from the real median (5.93).
+- Scores swing by about 1.5 bits when one split's depth-6 cut lands just above or below 90% of depth 8; seeing each split's depth-6/depth-8 gain ratio would show how close a design is to that cliff.
+- The rule that stops the depth-8 tree at about 150-210 of 255 questions is not described, so I could not aim a design at filling the tree.
+- Token cost of the state forms' names and ":for k 0 8" counts although start values are free, so a second family costs about 13 tokens before it does anything.
