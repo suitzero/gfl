@@ -122,16 +122,42 @@ function gflFeatures(vecs: number[][], goal?: number[], level: 1 | 2 = 1): Featu
 /** The pointer leaf over features `ptr` that is right most often here, with how often. */
 function bestPointer(X: number[][], best: number[][], idx: number[], ptr: readonly number[]): { node: Node; right: number } | null {
   let out: { node: Node; right: number } | null = null;
-  for (const f of ptr) for (const a of [1, 2, -1, -2]) {
-    // b = the most common (move - a * feature) among best moves
-    const count = new Map<number, number>();
-    for (const i of idx) { const v = a * X[i][f]; for (const m of best[i]) count.set(m - v, (count.get(m - v) ?? 0) + 1); }
-    // For one position, different best moves give different b, so count[b] is exactly how many
-    // positions the pointer gets right (day 21: recounting every b took minutes with 360 moves).
-    for (const [b, right] of count) if (!out || right > out.right) out = { node: { ptr: { f, a, b } }, right };
+  const { start: bs, list: bl } = bestCSR(best), top = maxMove(best, idx);
+  for (const f of ptr) {
+    // Whole values in a small range count in typed arrays (day 53: the Map made this a fifth of a
+    // measurement, and most of the garbage); anything else falls back to the Map.
+    let lo = Infinity, hi = -Infinity, whole = true;
+    for (const i of idx) { const v = X[i][f]; if (!Number.isInteger(v)) { whole = false; break; } if (v < lo) lo = v; if (v > hi) hi = v; }
+    for (const a of [1, 2, -1, -2]) {
+      // b = the most common (move - a * feature) among best moves. For one position, different best
+      // moves give different b, so count[b] is exactly how many positions the pointer gets right (day 21).
+      // Ties go to the b seen first, as the Map's insertion order did.
+      const span = whole ? Math.abs(a) * (hi - lo) + top + 1 : Infinity;
+      if (span <= COUNT_MAX) {
+        const base = -(a > 0 ? a * hi : a * lo); // smallest m - a*v is 0 - a*max(a*v)
+        const count = counts.length >= span ? counts : (counts = new Int32Array(span));
+        const seen = firsts.length >= span ? firsts : (firsts = new Int32Array(span));
+        const touched: number[] = [];
+        for (const i of idx) {
+          const off = -a * X[i][f] - base;
+          for (let q = bs[i], e = bs[i + 1]; q < e; q++) { const k = bl[q] + off; if (count[k]++ === 0) { seen[k] = touched.length; touched.push(k); } }
+        }
+        let bestK = -1;
+        for (const k of touched) if (bestK < 0 || count[k] > count[bestK] || (count[k] === count[bestK] && seen[k] < seen[bestK])) bestK = k;
+        if (bestK >= 0 && (!out || count[bestK] > out.right)) out = { node: { ptr: { f, a, b: bestK + base } }, right: count[bestK] };
+        for (const k of touched) count[k] = 0;
+        continue;
+      }
+      const count = new Map<number, number>();
+      for (const i of idx) { const v = a * X[i][f]; for (const m of best[i]) count.set(m - v, (count.get(m - v) ?? 0) + 1); }
+      for (const [b, right] of count) if (!out || right > out.right) out = { node: { ptr: { f, a, b } }, right };
+    }
   }
   return out;
 }
+const COUNT_MAX = 1 << 16;
+let counts = new Int32Array(0), firsts = new Int32Array(0);
+const maxMove = (best: number[][], idx: number[]) => { let m = 0; for (const i of idx) for (const x of best[i]) if (x > m) m = x; return m; };
 
 /**
  * Columns of X as ranks of their distinct values, made once per X (day 27: building a Set and
@@ -183,6 +209,20 @@ function dropColumns(X: number[][], width: number): void {
   for (const [h, fs] of c.seen) { const keep = fs.filter((f) => f < width); if (keep.length) c.seen.set(h, keep); else c.seen.delete(h); }
 }
 
+/** Each position's best moves in two flat arrays, once per labelling (day 53: walking the arrays of arrays was most of grow). */
+const csrCache = new WeakMap<number[][], { start: Int32Array; list: Int32Array }>();
+function bestCSR(best: number[][]): { start: Int32Array; list: Int32Array } {
+  let c = csrCache.get(best);
+  if (c) return c;
+  const start = new Int32Array(best.length + 1);
+  best.forEach((b, i) => { start[i + 1] = start[i] + b.length; });
+  const list = new Int32Array(start[best.length]);
+  best.forEach((b, i) => list.set(b, start[i]));
+  c = { start, list };
+  csrCache.set(best, c);
+  return c;
+}
+
 function grow(X: number[][], best: number[][], idx: number[], M: number, depth: number, ptr: readonly number[] = []): Node {
   pulse();
   // X holds feature values, one row per position.
@@ -198,9 +238,13 @@ function grow(X: number[][], best: number[][], idx: number[], M: number, depth: 
   }
   if (depth === 0 || idx.length < 2 * MIN_LEAF || right === idx.length) return leafNode;
   const majorRight = votes[major];
+  // only moves that are best somewhere here can win a side (day 53: the loops over every move were most of grow)
+  const present: number[] = [];
+  for (let m = 0; m < M; m++) if (votes[m]) present.push(m);
   let bestSplit: { f: number; t: number; score: number } | null = null;
   const F = X[idx[0]].length;
   const cols = columns(X), buf = new Int32Array(idx.length);
+  const { start: bs, list: bl } = bestCSR(best);
   for (let f = 0; f < F; f++) {
     if (cols.skip[f]) continue;
     const rank = cols.rank[f];
@@ -230,19 +274,20 @@ function grow(X: number[][], best: number[][], idx: number[], M: number, depth: 
       let lo = 0, hi = ts.length; // first threshold above v
       while (lo < hi) { const mid = (lo + hi) >> 1; if (v < ts[mid]) hi = mid; else lo = mid + 1; }
       binCount[lo]++;
-      for (const m of best[i]) bins[lo * M + m]++;
+      const row = lo * M;
+      for (let q = bs[i], e = bs[i + 1]; q < e; q++) bins[row + bl[q]]++;
     }
     const below = new Int32Array(M), total = new Int32Array(M);
-    for (let b = 0; b < B; b++) for (let m = 0; m < M; m++) total[m] += bins[b * M + m];
+    for (let b = 0; b < B; b++) for (const m of present) total[m] += bins[b * M + m];
     let nlo = 0;
     for (let k = 0; k < ts.length; k++) {
       // positions below ts[k] are bins 0..k
       nlo += binCount[k];
-      for (let m = 0; m < M; m++) below[m] += bins[k * M + m];
+      for (const m of present) below[m] += bins[k * M + m];
       const nhi = idx.length - nlo;
       if (nlo < MIN_LEAF || nhi < MIN_LEAF) continue;
       let maxLo = 0, maxHi = 0;
-      for (let m = 0; m < M; m++) { if (below[m] > maxLo) maxLo = below[m]; if (total[m] - below[m] > maxHi) maxHi = total[m] - below[m]; }
+      for (const m of present) { if (below[m] > maxLo) maxLo = below[m]; if (total[m] - below[m] > maxHi) maxHi = total[m] - below[m]; }
       const score = maxLo + maxHi;
       if (!bestSplit || score > bestSplit.score) bestSplit = { f, t: cols.vals[f][ts[k]], score };
     }
