@@ -1,0 +1,8 @@
+- A validity rule missing from task.md ("no shortest win uses v7 v8" = every move must be in some shortest win) depends on the start values, so I had to shuffle starts in a shell loop until one passed; a command that finds a start passing it, or the rule listed in the task, would help.
+- Neighbour access is expensive: h<k+1> or h<b+d> costs 6 tokens, so a gravity flow (one unit from the higher chamber to the lower) costs about 50 tokens; my real water-flow lock game scored 4.3 but took 150 tokens and could not be squeezed under 80, which pushed me to a swap mechanic.
+- No sign function: (- (> a b) (< a b)) costs about 16 tokens for a basic "flow toward the lower side".
+- A two-index move family header with :where (!= i j) costs 26 tokens before any body, so a pour-between-any-two-tubes game (water sort) came to 121 tokens.
+- `rules ask reachable` does not stop at won positions (unlike `rules depth`) and fails with "h<b+1> names 'h11', which is not a state" instead of counting; I had to use `depth --no-learn` to count positions.
+- `:mod 4` on a state form was priced at 9 tokens, surprisingly more than the guard it would replace.
+- The same game's splits are often bimodal (about 4.8 vs 6.0) depending on whether depth 6 crosses 90% of the best gain, so a variant can look a bit or more better or worse than it is; I chose the variant whose five splits agreed rather than the one with the highest median.
+- No way to try several start values or multisets in one command (e.g. a param for the start list), so comparing multisets meant one file per variant.

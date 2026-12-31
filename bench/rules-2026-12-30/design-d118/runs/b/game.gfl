@@ -1,0 +1,10 @@
+; Lock Flight: a canal of 11 chambers, each holding water at level 0, 1 or 2.
+; Your boat starts in chamber 1 and must reach chamber 11.
+; A pump v<k> swaps the water of chambers k and k+1 (the boat stays where it is).
+; The boat may pass the gate ahead (go) only when the water on both sides is level.
+(game locks
+  (state h<k> [0 0 2 2 0 1 0 1 0 1 2] :for k 1 11)   ; water levels
+  (state b 1)                                       ; the boat's chamber
+  (move v<k> :for k 1 10 h<k> h<k+1> h<k+1> h<k>)   ; pump: swap two neighbours' water
+  (move go :if (= h<b> h<b+1>) b (+ b 1))           ; pass a level gate
+  (won (= b 11)))

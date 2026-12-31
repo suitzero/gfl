@@ -1,0 +1,10 @@
+; Two-sided cards: a pile of six numbered cards, each face up (positive) or face down (negative).
+; p1 is the top card, p6 the bottom one. A move lifts a block off the top (cards 1..b)
+; or off the bottom (cards a..6), turns the whole block over as one and puts it back:
+; the block's order reverses and every card in it changes face.
+; Win: cards 1..6 in order from the top, all face up.
+(game pile
+  (state p<k> [3 -6 1 -4 2 5] :for k 1 6)
+  (move f<a><b> :for a 1 6 b a 6 :where (or (= a 1) (= b 6))
+     (for i a b p<i> (- p<a+b-i>)))
+  (won (all (= p<k> k) :for k 1 6)))

@@ -1,0 +1,8 @@
+- Built names cost about 6 tokens each, so a cursor game (crane at c touching p<c>, p<c+1>, p<c+2>) with only four moves came to 127 tokens; cursor-based rail-yard ideas were out of budget.
+- Top flips and bottom flips share one body, but I had to write one family over all blocks plus :where (or (= a 1) (= b 6)) (about 10 tokens); I wanted two :for ranges for one move body, or a union of :each rows and a :for.
+- Keeping each card's face in its own state (o<k>) is the clearer model but costs about 30 tokens more (110 vs 79), so faces had to be signs on the card numbers.
+- The two encodings measure differently (block reversals: 5.6 bits with o<k> vs 5.9 with signs), so the encoding choice moves the score.
+- The score sits on a knife edge: depth-6 share of 87-91% across splits means the middle can flip between about 6 and 7.4 bits; a confidence figure would help.
+- The 300,000-position cap rules out seven two-sided cards (645,120 positions) and there is no way to measure on a sample of positions instead.
+- "Cards 1..n in order" costs 17 tokens ((all (= p<k> k) :for k 1 6)); a built-in sorted or identity test would save a lot in rearrangement games.
+- I found no query for the hardest start (largest fewest-moves over all positions), so the start position was chosen by hand.
