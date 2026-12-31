@@ -158,6 +158,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     depthSettings.learn = !values['no-learn'];
     depthSettings.seeds = Math.max(1, Math.min(20, Number(values.seeds ?? 5) || 5));
     depthSettings.split = Math.max(1, Math.min(depthSettings.seeds, Number(values.split ?? 1) || 1));
+    depthSettings.oldLearners = round >= 5 && round <= 8;
     learnSettings.ruleDepth = Math.max(1, Math.min(8, Number(values['rule-depth'] ?? 2) || 2));
     if (positionals.length > 1 || values.workers) return depthMany(positionals, round, Number(values.workers ?? 0) || availableParallelism(), cli, log);
     const show = (d: Depth): number => {
@@ -193,7 +194,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
           log(`  greedy, nearest values to the won position first (ties: the one seen first), on unmerged positions: ${c.greedy ?? 'n/a (positions are not lists of numbers)'}`);
           log(`  the best win: ${d.shortest! + 1} positions; ${c.best} looked at the fewest, so the depth ratio is ${c.ratio.toFixed(2)}`);
         }
-        if (d.learnt) {
+        if (d.learnt || d.skill) {
           const l = d.learnt;
           const lg = d.learntGfl;
           const lg2 = d.learntGfl2;
@@ -220,7 +221,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
           if (own) log(`what experience buys, building its own lets: right on ${(100 * own.tree).toFixed(1)}% (fixed move ${(100 * own.fixed).toFixed(1)}%), gain ${own.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, own).toFixed(2)}; the rule starts ${own.rule}`);
           if (lg2) log(`what experience buys, with whole-board GFL reductions too: right on ${(100 * lg2.tree).toFixed(1)}% (fixed move ${(100 * lg2.fixed).toFixed(1)}%), gain ${lg2.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg2).toFixed(2)}; the rule starts ${lg2.rule}`);
           if (lg) log(`what experience buys, learning in GFL expressions: right on ${(100 * lg.tree).toFixed(1)}% (fixed move ${(100 * lg.fixed).toFixed(1)}%), gain ${lg.gain.toFixed(3)}, learnt depth ${learntDepth(d.cheap?.ratio ?? 1, lg).toFixed(2)}; the rule starts ${lg.rule}`);
-          log(`what experience buys: a small decision tree studied ${Math.floor(l.positions / 2)} positions' best moves and picked a best move on ${(100 * l.tree).toFixed(1)}% of ${l.positions - Math.floor(l.positions / 2)} others; the best fixed move did ${(100 * l.fixed).toFixed(1)}%; gain ${l.gain.toFixed(3)}; learnt depth (log2 of the depth ratio x gain) ${learntDepth(d.cheap?.ratio ?? 1, l).toFixed(2)}`);
+          if (l) log(`what experience buys: a small decision tree studied ${Math.floor(l.positions / 2)} positions' best moves and picked a best move on ${(100 * l.tree).toFixed(1)}% of ${l.positions - Math.floor(l.positions / 2)} others; the best fixed move did ${(100 * l.fixed).toFixed(1)}%; gain ${l.gain.toFixed(3)}; learnt depth (log2 of the depth ratio x gain) ${learntDepth(d.cheap?.ratio ?? 1, l).toFixed(2)}`);
         }
         const nFar = values.far ? Number(values.far) : 0;
         if (nFar && d.far) {
@@ -502,7 +503,7 @@ async function depthMany(files: string[], round: DesignRules, workers: number, c
   for (const f of files) if (!f.endsWith('.gfl')) throw new Error(`rules depth with several games measures .gfl games only: ${f}`);
   const { depthBatch } = await import('./batch');
   const t0 = Date.now();
-  const spec = { games: files.map((name) => ({ name, source: readFileSync(name, 'utf8') })), seeds: depthSettings.seeds, learn: depthSettings.learn, ruleDepth: learnSettings.ruleDepth };
+  const spec = { games: files.map((name) => ({ name, source: readFileSync(name, 'utf8') })), seeds: depthSettings.seeds, oldLearners: depthSettings.oldLearners, learn: depthSettings.learn, ruleDepth: learnSettings.ruleDepth };
   const { rows, stats } = await depthBatch(spec, Math.max(1, Math.min(workers, files.length * spec.seeds)), await depthWorkers(cli), undefined, (line) => process.stderr.write(`${line}\n`));
   let bad = 0;
   for (const r of rows) {
@@ -534,7 +535,7 @@ const SCORE_MEANING: Record<DesignRules, string> = {
 /** One .gfl game measured with its splits on worker threads (day 31). */
 async function depthSplitsParallel(file: string, provided: Provided, cli: string): Promise<Depth> {
   const { depthBatch } = await import('./batch');
-  const spec = { games: [{ name: file, source: readFileSync(file, 'utf8'), provided }], seeds: depthSettings.seeds, split: depthSettings.split, learn: true, ruleDepth: learnSettings.ruleDepth };
+  const spec = { games: [{ name: file, source: readFileSync(file, 'utf8'), provided }], seeds: depthSettings.seeds, split: depthSettings.split, oldLearners: depthSettings.oldLearners, learn: true, ruleDepth: learnSettings.ruleDepth };
   const workers = Math.min(depthSettings.seeds, availableParallelism());
   const say = (line: string) => process.stderr.write(`${line}\n`);
   say(`measuring ${depthSettings.seeds} splits on ${workers} workers (--seeds 1 measures one, a fifth of the work, for trying many variants side by side)...`);
