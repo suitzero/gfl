@@ -280,3 +280,12 @@ describe('day 69: red team 16', () => {
     for (const src of [bars, loops]) expect(depthGFL(src).skill!.bits).toBeLessThan(1.1);
   }, 60_000);
 });
+
+describe('day 71: red team 17', () => {
+  it('reads how far each cell is from its values in won positions (5.78 and 5.62 before)', async () => {
+    const { depthGFL } = await import('./depth');
+    const primes = `(game primes (state a 40 b 37 :mod 97) (move m<i><j> :for i 0 2 j 0 2 :where (not (= i j 1)) a (+ a i -1) b (+ b j -1)) (won (all (* (mod a d) (mod b d)) :for d 2 7)))`;
+    const zone = `(game zone (state n 200 t 1) (state f<k> [0 1 2 3 5 8 13 21 34 55 89 144 -1 -2 -3 -5 -8 -13 -21 -34 -55 -89 -144] :for k 0 22) (move j<k> :for k 0 22 :if (<= (* (+ t 1) (abs (+ n f<k>))) 1600) n (+ n f<k>) t (+ t 1)) (won (= n 0)))`;
+    for (const src of [primes, zone]) expect(depthGFL(src).skill!.bits).toBeLessThan(1.1);
+  }, 120_000);
+});

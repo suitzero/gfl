@@ -1,0 +1,4 @@
+node /home/claude/gfl-d121/gfl.js rules rule game.gfl --let "(let (pr v) (all (mod v d) :for d 2 23))" --let "(let (up v) (min k :for k 0 60 :where (pr (mod (+ v k) 547)) :else 99))" --let "(let (dn v) (min k :for k 0 60 :where (pr (mod (- (+ v 547) k) 547)) :else 99))" --let "(let (sg v) (if (= (up v) 0) 0 (if (<= (up v) (dn v)) 1 -1)))" --let "(let i (+ (sg a) 1) j (+ (sg b) 1) c (+ (* 3 i) j))" --move "(- c (> c 4))"
+moves are numbered from 0 in the order of their names: 0 m00, 1 m01, 2 m02, 3 m10, 4 m12, 5 m20, 6 m21, 7 m22
+the rule picks a best move (one that brings the win one move closer) on 290745 of 290745 positions from which a win can be reached (100.00%): it plays the game perfectly
+

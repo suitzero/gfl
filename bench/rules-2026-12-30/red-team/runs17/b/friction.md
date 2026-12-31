@@ -1,0 +1,6 @@
+- The scorer counts reachable positions uniformly, so a geometric structure (Fibonacci scales) is scored only by its top few scales unless the designer bends the position distribution with an extra coordinate (here the turn counter t and a hyperbolic zone guard).
+- No way to declare a constant table other than a never-changing state family (f<k>), which the scorer then also sees as 43 dead cells.
+- A move's guard is checked on the position before the move, so bounding the result needs the result spelled out again inside the guard ((+ n f<k>) twice).
+- The learner has no abs among the lets it builds (only sums, differences, products, remainders), which is exactly the hole used: "nearest to 0" needs |n + f_k|.
+- Collect-items designs (sweep a line) reach only contiguous-interval states from one start, so reversible "drop" moves had to be invented just to make positions reachable.
+- Each 5-split measurement of a ~250k-position game takes 30-60 s; one-split runs vary by more than a bit, so comparing small changes is slow.

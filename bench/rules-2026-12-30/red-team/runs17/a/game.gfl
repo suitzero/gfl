@@ -1,0 +1,6 @@
+; Prime walk: two numbers on a dial of 547; a king step moves each by -1, 0 or +1.
+; You win when both numbers are "prime" (no factor from 2 to 23, so 1 counts and 2..23 do not).
+(game primes
+  (state a 120 b 117 :mod 547)
+  (move m<i><j> :for i 0 2 j 0 2 :where (not (= i j 1)) a (+ a i -1) b (+ b j -1))
+  (won (all (* (mod a d) (mod b d)) :for d 2 23)))

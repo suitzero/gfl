@@ -1,0 +1,3 @@
+Shrinking zone: a runner at n on a line jumps a Fibonacci length (1..17711) left or right each turn to reach home 0, while the safe zone shrinks to |n| <= 16000/t after turn t (waiting is allowed but useless).
+A skilled player needs one fact: jump the Fibonacci length that lands nearest home (signed Fibonacci / far-difference greedy is optimal); the shrinking zone only makes positions log-uniform in distance, so every Fibonacci scale weighs the same.
+Score 7.02 (splits 7.22 7.02 6.23 7.17 5.98, 70 tokens); rule: "always make the jump that lands closest to home" — argmin over moves of |n + f_k|, checked perfect on 249,689 positions with `rules rule`.

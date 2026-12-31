@@ -88,6 +88,10 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
   for (const f of markerFeatures(g, sample, raw)) add(f, true, cap + 4);
   // Day 68: several won positions: cells as in the nearest one, and the move that adds the most of them
   for (const f of wonSetFeatures(g, sample, raw)) add(f, true, cap + 6);
+  // Day 71: how far each cell is from the values it holds in won positions, and the move that brings them nearest
+  // (only the move points: as pointers the distances pushed later pointer questions past their cap, and day 52's
+  // runs stopped closing red team 9's ring of beads)
+  for (const f of wonValueFeatures(g, sample, raw)) add(f, f.text.startsWith('(the first move'), Infinity);
   const runs = runFeatures(L, goal);
   for (const f of runs.point) add(f, true, cap + 4);
   for (const f of runs.plain) add(f, false);
@@ -196,6 +200,71 @@ function wonSetFeatures(g: CheapGraph, sample: number[], raw: number[][]): Featu
     { text: '(the most cells as in any one won position)', at: (x) => nearOf.get(x) ?? -1 },
     { text: '(the first move that adds the most cells as in a won position)', at: (x) => move.get(x) ?? -1 },
   ];
+}
+
+/**
+ * Day 71: the values each cell holds in won positions, read from the rules as a player reads "won when both numbers
+ * are prime" or "won when the runner is home": how far the cell is from the nearest of them (around a dial, where its
+ * moves wrap), the sum of those distances, and the first move that lowers the sum the most. Two red teams scored 7.34
+ * with "step each number toward its nearest prime" and 7.02 with "make the Fibonacci jump that lands nearest home".
+ */
+function wonValueFeatures(g: CheapGraph, sample: number[], raw: number[][]): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
+  if (!vecs || L === 0 || M < 2) return [];
+  const wonVals: Set<number>[] = Array.from({ length: L }, () => new Set()), seen: Set<number>[] = Array.from({ length: L }, () => new Set());
+  let wins = 0;
+  for (let s = 0; s < g.count; s++) {
+    const x = vecs[s];
+    if (!x) continue;
+    for (let k = 0; k < L; k++) { seen[k].add(x[k]); if (g.won[s]) wonVals[k].add(x[k]); }
+    if (g.won[s]) wins++;
+  }
+  if (!wins) return [];
+  const cells: { k: number; won: number[]; ring: number }[] = [];
+  for (let k = 0; k < L; k++) {
+    const w = [...wonVals[k]];
+    if (!w.length || w.length >= seen[k].size || w.length > 1024 || ![...seen[k]].every(Number.isInteger)) continue;
+    // a dial: values 0..m-1, and some move wraps from one end to the other
+    const vals = [...seen[k]], lo = Math.min(...vals), hi = Math.max(...vals);
+    let ring = 0;
+    if (lo === 0 && vals.length === hi + 1 && hi >= 3) {
+      for (const st of sample.slice(0, 2000)) {
+        for (let m = 0; m < M && !ring; m++) { const t = g.edges[st * M + m]; if (t >= 0 && Math.abs(vecs[t]![k] - vecs[st]![k]) > hi / 2) ring = hi + 1; }
+        if (ring) break;
+      }
+    }
+    cells.push({ k, won: w.sort((a, b) => a - b), ring });
+  }
+  if (!cells.length) return [];
+  const memo = cells.map(() => new Map<number, number>());
+  const dist = (c: number, v: number) => {
+    let d = memo[c].get(v);
+    if (d !== undefined) return d;
+    const { won, ring } = cells[c];
+    d = Infinity;
+    for (const w of won) { const a = Math.abs(v - w); const e = ring ? Math.min(a, ring - a) : a; if (e < d) d = e; }
+    memo[c].set(v, d);
+    return d;
+  };
+  const total = (x: readonly number[]) => { let t = 0; for (let c = 0; c < cells.length; c++) t += dist(c, x[cells[c].k]); return t; };
+  const { rank } = moveRanks(g.moves);
+  const move = new Map<number[], number>();
+  sample.forEach((st, i) => {
+    if ((i & 1023) === 0) pulse();
+    const x = raw[i], base = total(x);
+    let r = -1, best = 0;
+    for (let m = 0; m < M; m++) {
+      const t = g.edges[st * M + m];
+      if (t < 0) continue;
+      const gain = base - total(vecs[t]!);
+      if (gain > best || (gain === best && gain > 0 && rank[m] < r)) { best = gain; r = rank[m]; }
+    }
+    move.set(x, r);
+  });
+  const out: Feature[] = cells.map((c, j) => ({ text: `(how far p${c.k + 1} is from its nearest value in a won position)`, at: (x: number[]) => dist(j, x[c.k]) }));
+  out.push({ text: '(how far the cells are, in all, from their nearest values in won positions)', at: total });
+  out.push({ text: '(the first move that brings the cells nearest their values in won positions)', at: (x) => move.get(x) ?? -1 });
+  return out;
 }
 
 /**
