@@ -1,0 +1,8 @@
+- `%` is accepted only inside built names; in a plain expression `(d<k>%4+1)` fails with "Unknown operator 'd1%4+1'", so I had to spell out `(+ 1 (mod d<k> 4))`.
+- A built name can't hold a function call (`d<(top a)>`), so "top of a stack" needs a whole let family (`t<a>`, about 30 tokens), which nearly uses up the 80-token budget alone.
+- An empty `min` with no `:else` is an error rather than a value, so every "top of peg" read pays for a sentinel (`:else 9`).
+- `:for` has no step, and a padding/sentinel cell (e.g. index 0 always 0) can't be declared without paying for extra `:for` bounds, even though start values are otherwise free.
+- Leaving out no-op moves (carry a crate to its own bay) costs a `:where (!= ...)` of about 6 tokens, so the game carries 7 dead moves only to save tokens.
+- `rules tokens` works only on whole files; I wanted the token cost of one expression to compare alternatives (e.g. `(all (not ...))` vs `(= 1 (count ...))` turned out 47 vs 46).
+- The 80-token limit pushes every design towards games whose order is implicit (like nested sizes); stack/queue games where order must be stored (ball sort, shunting) don't fit.
+- The score is capped by the depth-8 tree (log2 256 = 8), so every strong variant clustered at 7.2–7.4 and split-to-split noise (up to ±1.5 bits when the depth-6 share is near 90%) was as large as the differences between designs.

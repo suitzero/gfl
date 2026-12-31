@@ -1,0 +1,6 @@
+; Ring of Five: 18 lamps sit in a circle. Button k flips the five lamps
+; k, k+1, k+2, k+3, k+4 (around the ring). Turn every lamp off.
+(game lo
+  (state l<k> [1 0 1 1 0 0 1 0 1 1 1 0 0 1 0 1 1 0] :for k 0 17)   ; 1 = lit
+  (move t<k> :for k 0 17 (for j 0 4 l<(k+j)%18> (- 1 l<(k+j)%18>)))
+  (won (= 0 (sum l<k> :for k 0 17))))

@@ -84,6 +84,7 @@ describe('the skill ladder (day 21)', () => {
     const sk = skillLadder(lamps)!;
     expect(sk.questions).toBe(0);
     expect(sk.bits).toBe(0);
+    expect(sk.rule).toContain('move number'); // day 56: the scoring rule is written out for round 9 too
   });
   it('gives noise no depth', async () => {
     const { skillLadder } = await import('./learn');
