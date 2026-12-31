@@ -244,3 +244,38 @@ describe('long sums in blocks on the GPU', () => {
     expect(g.passes[0].fragment).not.toContain('block#');
   });
 });
+
+describe('views (another shape of the same elements)', () => {
+  const viewed = `(dim T 8) (dim D 16) (dim H 2) (dim E 8)
+(input q [T D]) (input k [T D]) (input v [T D])
+(view qh [T H E] q) (view kh [T H E] k) (view vh [T H E] v)
+(tensor s [h H] [i T] [j T] (if (<= j i) (/ (sum [c E] (* (qh i h c) (kh j h c))) (sqrt E)) (- inf)))
+(tensor m [h H] [i T] (max [j T] (s h i j)))
+(tensor p [h H] [i T] [j T] (if (<= j i) (exp (- (s h i j) (m h i))) 0))
+(tensor z [h H] [i T] (sum [j T] (p h i j)))
+(tensor yh [i T] [h H] [c E] (/ (sum [j T] (* (p h i j) (vh j h c))) (z h i)))
+(view y [T D] yh)
+(output y)`;
+  const written = `(dim T 8) (dim D 16) (dim H 2) (dim E 8)
+(input q [T D]) (input k [T D]) (input v [T D])
+(tensor s [h H] [i T] [j T] (if (<= j i) (/ (sum [c E] (* (q i (+ (* h E) c)) (k j (+ (* h E) c)))) (sqrt E)) (- inf)))
+(tensor m [h H] [i T] (max [j T] (s h i j)))
+(tensor p [h H] [i T] [j T] (if (<= j i) (exp (- (s h i j) (m h i))) 0))
+(tensor z [h H] [i T] (sum [j T] (p h i j)))
+(tensor y [i T] [d D] (/ (sum [j T] (* (p (floor (/ d E)) i j) (v j d))) (z (floor (/ d E)) i)))
+(output y)`;
+  const task = findTask('attention');
+  it('reads through a view with the same bits as the index arithmetic written out', () => {
+    for (const [dims, seed] of [[task.dims, 4], [{ ...task.dims, H: 4, E: 4 }, 5]] as const) {
+      const inputs = makeInputs(task, dims, seed);
+      expect(evaluate(compile(viewed, dims), inputs).y.data).toEqual(evaluate(compile(written, dims), inputs).y.data);
+    }
+  });
+  it('says when a view and its array differ in size', () => {
+    expect(() => compile('(dim T 4) (input x [T T]) (view y [T] x) (tensor z [i T] (y i)) (output z)')).toThrow(/View 'y' has 4 elements but 'x' has 16/);
+  });
+  it('compiles to GLSL', async () => {
+    const { compileTensorGLSL } = await import('./glsl');
+    expect(compileTensorGLSL(viewed, task.dims).passes.map((p) => p.name)).toEqual(['s', 'm', 'p', 'z', 'yh', 'y']);
+  });
+});

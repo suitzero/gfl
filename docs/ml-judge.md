@@ -357,6 +357,26 @@ The sum of x(k)² over 4,194,304 float32 values, 4 vCPUs, worker threads under B
 
 NumPy's own table in section 4 shows the other side: splitting a reduction in two changes most elements' last bits (57,567 of 65,536 at n = 256), so a NumPy program that shards a sum across processes has to fix the blocking itself to stay reproducible.
 
+## 11. Views: heads without floor
+
+Every agent that wrote attention, the block or tiny-lm reached a head's columns with index arithmetic, `(q i (+ (* h E) c))`, and put the heads back together with `(floor (/ d E))` (six solutions over 2026-12-27 and 2026-12-30). Since 2026-12-31 a view names an array's elements in another shape, in the same order:
+
+    (view qh [T H E] q)                 ; (qh t h c) reads (q t (+ (* h E) c))
+    (tensor yh [i T] [h H] [c E] ...)
+    (view y [T D] yh)                   ; a view can be the output
+    (output y)
+
+Reads of a view are rewritten into reads of the array while the program is parsed, with the dims kept as names, so the judge's `sizes` clause, StreetVM's workers and the GPU all see an ordinary program; an output view becomes a tensor that copies the elements. Attention written with views gives the same bits as the agent's floor version (a test checks it at two sets of sizes), and a view whose size differs from its array is an error that names both sizes.
+
+The guide gained three lines. Two fresh agents redid the tasks with heads:
+
+| task | before | with views |
+|---|---|---|
+| attention | 16 lines, 2 floors, passed on check 1 (2026-12-27) | 19 lines, 4 views, no floor, passed on check 1 |
+| tiny-lm | 47 lines, 2 floors, passed on check 1 (2026-12-30) | 48 lines, 1 view, no floor, passed on check 1 |
+
+Both picked views up from the guide alone and no answer has index arithmetic left, but neither got shorter: a view is a line of its own. One run per task (bench/ml-2026-12-31/views/). Transposes are not views (the order changes), and are still written as a tensor.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
@@ -387,7 +407,8 @@ NumPy's own table in section 4 shows the other side: splitting a reduction in tw
    section 9. One element's sum shared by workers with fixed bits: done,
    section 10. A task that grades sharded NumPy answers is next.
 3. Tensor-level functions and views in the language, so a block is a few
-   lines. Functions done: blocks, section 8. Views (heads without `floor`, transposes) are next.
+   lines. Functions done: blocks, section 8. Views (heads without `floor`): done, section 11.
+   Transposes are still written as tensors.
 4. ~~Run `gfl ml adversary` in CI next to the picture judge's.~~ Done (2026-12-30): CI runs `gfl ml adversary --check --stacks gfl`, which fails if the full spec accepts a wrong answer or rejects a right one (the NumPy stack needs NumPy, which CI does not install).
 
 ## Reproduce

@@ -14,6 +14,9 @@ element is computed on its own, like a pixel of a shader, in float32.
       (tensor mu [t T] ...)      defines y, and names its other tensors y_mu ...;
       (tensor out [t T] [d D] ...))  arguments may be arrays, dims or numbers
     (tensor y [i T] [j D] EXPR)  y has shape [T D]; i and j are its indices
+    (view xh [T H E] x)          x's elements in another shape, same order (last index
+                                 fastest): (xh t h c) is (x t (+ (* h E) c)); a view can
+                                 also be the output, so a tensor of shape [T H E] gives [T D]
     (output y)                   the result
 
 Arrays must be defined before they are used. There are no loops or

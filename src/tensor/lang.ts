@@ -26,6 +26,8 @@
  *   (define (f out a ...) (tensor ...) ...)  a block of tensors, used as a form: (f y x ...)
  *                                    defines y; its other tensors are named y_<name>
  *   (tensor NAME [i D1] [j D2] ... EXPR)
+ *   (view NAME [D1 D2 ...] ARRAY)    ARRAY's elements in another shape, same order (last index fastest);
+ *                                    reads of it are rewritten into reads of ARRAY
  *   (output NAME ...)
  *
  * Expressions: numbers, `inf`, index names (their value as a number), consts,
@@ -75,13 +77,15 @@ export interface TensorProgram {
   outputs: string[];
   /** Non-blank, non-comment source lines. */
   lines: number;
+  /** Views (another shape of an array's elements, in the same order); reads of them are already rewritten. */
+  views?: { name: string; shape: DimRef[]; src: string; line: number; column: number }[];
 }
 
 const UNARY = new Set(['neg', 'exp', 'log', 'sqrt', 'tanh', 'abs', 'floor']);
 const BINARY = new Set(['/', 'pow', 'mod', '<', '<=', '>', '>=', '==']);
 const VARIADIC = new Set(['+', '*', 'max', 'min', '-']);
 const REDUCE = new Set(['sum', 'max', 'min']);
-const RESERVED = new Set([...UNARY, ...BINARY, ...VARIADIC, 'if', 'inf', 'sum', 'dim', 'const', 'input', 'tensor', 'output', 'define']);
+const RESERVED = new Set([...UNARY, ...BINARY, ...VARIADIC, 'if', 'inf', 'sum', 'dim', 'const', 'input', 'tensor', 'output', 'define', 'view']);
 
 function err(msg: string, at: { line: number; column: number }): never {
   throw new ParseError(msg, at.line, at.column);
@@ -164,6 +168,29 @@ export function parseTensorProgram(source: string): TensorProgram {
   const blocks = new Map<string, Block>();
   // name -> rank, for inputs and tensors defined so far
   const arrays = new Map<string, number>();
+  // Views: name -> its shape and the array it shows; and every array's shape, so a view can be read through
+  const views = new Map<string, { shape: DimRef[]; src: string }>();
+  const shapeOf = new Map<string, DimRef[]>();
+  const dimExpr = (d: DimRef, at: { line: number; column: number }): Expr => ('size' in d ? { k: 'num', v: d.size } : { k: 'var', name: `#${d.name}`, ...at });
+  /**
+   * A read of a view, as a read of the array it shows: the view's indices make one element number (last
+   * index fastest), and that number gives the array's indices. (view qh [T H E] q) reads (qh t h c) as
+   * (q t (+ (* h E) c)) in effect, without the agent writing floor.
+   */
+  const viewRef = (name: string, args: Expr[], at: { line: number; column: number }): Expr => {
+    const v = views.get(name)!;
+    const op = (o: string, xs: Expr[]): Expr => ({ k: 'op', op: o, args: xs, ...at });
+    let flat = args[0] ?? { k: 'num', v: 0 } as Expr;
+    for (let j = 1; j < args.length; j++) flat = op('+', [op('*', [flat, dimExpr(v.shape[j], at)]), args[j]]);
+    const S = shapeOf.get(v.src)!;
+    const out: Expr[] = S.map((d, j) => {
+      const rest = S.slice(j + 1);
+      let x = rest.length ? op('floor', [op('/', [flat, rest.length === 1 ? dimExpr(rest[0], at) : op('*', rest.map((r) => dimExpr(r, at)))])]) : flat;
+      if (j > 0) x = op('mod', [x, dimExpr(d, at)]);
+      return x;
+    });
+    return views.has(v.src) ? viewRef(v.src, out, at) : { k: 'ref', name: v.src, args: out, ...at };
+  };
   const taken = (name: string, at: SExpr) => {
     if (RESERVED.has(name)) err(`'${name}' is a reserved word`, at);
     if (name in prog.dims || name in prog.consts || arrays.has(name) || macros.has(name) || blocks.has(name)) err(`'${name}' is already defined`, at);
@@ -177,7 +204,7 @@ export function parseTensorProgram(source: string): TensorProgram {
       if (scope.has(e.value)) return { k: 'var', name: e.value, line: e.line, column: e.column };
       if (e.value in prog.consts) return { k: 'num', v: prog.consts[e.value] };
       if (e.value in prog.dims) return { k: 'var', name: `#${e.value}`, line: e.line, column: e.column };
-      if (arrays.get(e.value) === 0) return { k: 'ref', name: e.value, args: [], line: e.line, column: e.column };
+      if (arrays.get(e.value) === 0) return views.has(e.value) ? viewRef(e.value, [], e) : { k: 'ref', name: e.value, args: [], line: e.line, column: e.column };
       if (arrays.has(e.value)) err(`'${e.value}' is an array of rank ${arrays.get(e.value)}; read an element like (${e.value} i ...)`, e);
       err(`Unknown name '${e.value}'`, e);
     }
@@ -218,6 +245,7 @@ export function parseTensorProgram(source: string): TensorProgram {
     if (arrays.has(op)) {
       const rank = arrays.get(op)!;
       if (args.length !== rank) err(`'${op}' has ${rank} indices, got ${args.length}`, e);
+      if (views.has(op)) return viewRef(op, args, at);
       return { k: 'ref', name: op, args, ...at };
     }
     if (op in prog.dims || op in prog.consts) err(`'${op}' is a number, not something to call`, head);
@@ -287,6 +315,7 @@ export function parseTensorProgram(source: string): TensorProgram {
         if (!shape || !isList(shape)) err(`(input ${name} [D1 D2 ...]) needs a shape`, form);
         prog.inputs.push({ name, shape: shape.items.map((d) => dimRef(d, prog.dims, shape)) });
         arrays.set(name, shape.items.length);
+        shapeOf.set(name, prog.inputs[prog.inputs.length - 1].shape);
         break;
       }
       case 'tensor': {
@@ -305,18 +334,39 @@ export function parseTensorProgram(source: string): TensorProgram {
         });
         prog.tensors.push({ name, indices, body: expr(bodySrc, scope), line: form.line });
         arrays.set(name, indices.length);
+        shapeOf.set(name, indices.map((ix) => ix.dim));
+        break;
+      }
+      case 'view': {
+        const name = symbolName(items[1], 'a view name', form);
+        taken(name, items[1]);
+        const shape = items[2];
+        if (!shape || !isList(shape) || shape.open !== '[') err(`(view ${name} [D1 D2 ...] array) needs a shape`, form);
+        const src = symbolName(items[3], 'the array it shows', form);
+        if (!arrays.has(src)) err(`Unknown array '${src}'`, items[3]);
+        if (items.length !== 4) err(`(view ${name} [D1 D2 ...] array) takes a shape and one array`, form);
+        const dims = shape.items.map((d) => dimRef(d, prog.dims, shape));
+        views.set(name, { shape: dims, src });
+        shapeOf.set(name, dims);
+        arrays.set(name, dims.length);
+        (prog.views ??= []).push({ name, shape: dims, src, line: form.line, column: form.column });
         break;
       }
       case 'output': {
         for (const o of items.slice(1)) {
           const name = symbolName(o, 'an array name', form);
           if (!arrays.has(name)) err(`Unknown output '${name}'`, o);
+          // an output view becomes a tensor of its own that copies the elements, in the view's shape
+          if (views.has(name) && !prog.tensors.some((t) => t.name === name)) {
+            const indices = views.get(name)!.shape.map((dim, j) => ({ index: `v#${j}`, dim }));
+            prog.tensors.push({ name, indices, body: viewRef(name, indices.map((ix) => ({ k: 'var', name: ix.index, line: o.line, column: o.column })), o), line: o.line });
+          }
           prog.outputs.push(name);
         }
         break;
       }
       default:
-        err(`Unknown form '${kind}'; expected dim, const, input, define, tensor, output or a block defined with (define ...)`, raw.items[0]);
+        err(`Unknown form '${kind}'; expected dim, const, input, define, tensor, view, output or a block defined with (define ...)`, raw.items[0]);
     }
   }
   if (prog.outputs.length === 0) err('The program has no (output ...)', { line: 1, column: 1 });
