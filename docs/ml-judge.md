@@ -377,6 +377,21 @@ The guide gained three lines. Two fresh agents redid the tasks with heads:
 
 Both picked views up from the guide alone and no answer has index arithmetic left, but neither got shorter: a view is a line of its own. One run per task (bench/ml-2026-12-31/views/). Transposes are not views (the order changes), and are still written as a tensor.
 
+## 12. Sharding: the same loss on any number of workers
+
+`shard` asks for the mean squared error of each column of p and t [N C], where N is large and the rows are shared between workers. A new clause, `shards`, requires the same bits for 1, 2, 3, 4 and 7 of them. A NumPy answer is called with `shards` set to each count and has to split the work itself; a GFL answer runs on that many StreetVM workers, one element a grain, so the blocks of its long sum (section 10) spread over them. The natural NumPy answer, each worker summing its own slice of rows, fails only this clause (`gfl ml adversary` keeps it as a wrong answer), because where the rows are cut changes the order of the additions.
+
+Fresh agents, told the requirement in the task statement:
+
+| stack | result | lines | how |
+|---|---|---|---|
+| GFL | passed on check 1 | 5 | the formula as written; the runtime fixes the blocks |
+| NumPy | passed on check 2 (the first ran on the unchanged placeholder) | 31 | blocks of 256 rows that do not depend on the shard count, each summed row by row in float64, block totals added in block order |
+
+The NumPy agent found the right design, but paid for it in speed: at N = 1,000,000, C = 4 its answer takes 329 ms against 20 ms for the one-line sum that ignores shards, because it adds rows in a Python loop. The same design written with a vectorized sum per block (the reference answer in `tasks.ts`) takes 21 ms, so fixed blocking itself is nearly free; the agent did not find that version.
+
+GFL is reproducible here without any design work, but it is not fast: the interpreter takes 238 ms on one thread for the same sum, and 249 ms on 4 VM workers, where sending 32 MB of inputs to each worker costs about as much as the work it saves. What this task shows is the same as `serve`: the conventional stack can meet the requirement, but only by designing for it, and the first design an agent finds can cost an order of magnitude in speed (bench/ml-2026-12-31/shard/). The NumPy check cannot see whether `solve` really splits the work; it only refuses an answer that takes no `shards` argument.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
@@ -405,7 +420,8 @@ Both picked views up from the guide alone and no answer has index arithmetic lef
    fault-tolerant and batched versions of the same kernels, graded on the
    same clauses, to measure what "simpler" saves. Batched: done, `serve`,
    section 9. One element's sum shared by workers with fixed bits: done,
-   section 10. A task that grades sharded NumPy answers is next.
+   section 10. Sharded answers graded on the same bits for any worker count:
+   done, `shard`, section 12. A fault-tolerant NumPy version is next.
 3. Tensor-level functions and views in the language, so a block is a few
    lines. Functions done: blocks, section 8. Views (heads without `floor`): done, section 11.
    Transposes are still written as tensors.

@@ -115,6 +115,7 @@ export function adversaryTable(rows: AdversaryRow[]): string {
 function pySignature(task: MLTask): string {
   const args = task.inputs.map((i) => i.name);
   if ('H' in task.dims) args.push('heads');
+  args.push(...Object.keys(task.extra ?? {}));
   return `def solve(${args.join(', ')}):`;
 }
 
@@ -134,7 +135,7 @@ function setupTrials(run: string, stack: 'gfl' | 'numpy', tasks: MLTask[], cli: 
     const sizes = Object.entries(task.dims).map(([k, v]) => `${k} = ${v}`).join(', ');
     const how = stack === 'gfl'
       ? `Write the answer in \`solution.gfl\` as GFL tensor fields; \`GUIDE.md\` is the language reference. The file already declares the dims and inputs. Define the output tensor \`${task.output.name}\` and end with \`(output ${task.output.name})\`. Use the dim names, not numbers, wherever a size is meant: the check also runs your program with the dims set to other sizes.`
-      : `Write the answer in \`solution.py\`: \`${pySignature(task)}\` returning a NumPy array.${'H' in task.dims ? ' `heads` is the number of heads H.' : ''} The inputs are float32 NumPy arrays. Take sizes from the input shapes: the check also runs your function at other sizes.`;
+      : `Write the answer in \`solution.py\`: \`${pySignature(task)}\` returning a NumPy array.${'H' in task.dims ? ' `heads` is the number of heads H.' : ''}${task.extra && 'shards' in task.extra ? ' `shards` is the number of workers that share the rows: split the work into that many parts, as the workers would.' : ''} The inputs are float32 NumPy arrays. Take sizes from the input shapes: the check also runs your function at other sizes.`;
     writeFileSync(join(dir, 'TASK.md'), `# ${task.title}
 
 ${task.instruction}
