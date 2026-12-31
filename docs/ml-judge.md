@@ -392,6 +392,21 @@ The NumPy agent found the right design, but paid for it in speed: at N = 1,000,0
 
 GFL is reproducible here without any design work, but it is not fast: the interpreter takes 238 ms on one thread for the same sum, and 249 ms on 4 VM workers, where sending 32 MB of inputs to each worker costs about as much as the work it saves. What this task shows is the same as `serve`: the conventional stack can meet the requirement, but only by designing for it, and the first design an agent finds can cost an order of magnitude in speed (bench/ml-2026-12-31/shard/). The NumPy check cannot see whether `solve` really splits the work; it only refuses an answer that takes no `shards` argument.
 
+## 13. The interpreter compiled to JavaScript
+
+Section 12 found the reference interpreter about twelve times slower than NumPy on a loss over a million rows: it called a closure for every operation of every element. Since 2026-12-31 each tensor's body is written out as JavaScript source, a loop over its elements with the arithmetic inline and every index check in place (`src/tensor/jit.ts`), and the engine compiles that like a hand-written kernel. Each operation rounds to float32 exactly where the closures did, so the bits do not change: a test runs every task's right and wrong programs both ways and compares every element's bits. Where code generation is forbidden, as on a page whose security policy disallows it, the closures are still there.
+
+One thread, Bun, median of several runs:
+
+| program | closures | compiled |
+|---|---|---|
+| `shard` loss, N = 1,000,000, C = 4 | 238 ms | 47 ms |
+| sum of 4,194,304 squares | 59 ms | 18 ms |
+| `serve` at its task sizes | 11.4 ms | 1.1 ms |
+| `tiny-lm` at its task sizes | 2.7 ms | 0.8 ms |
+
+NumPy takes 20 ms for the same loss, so GFL is now within about two and a half times of it on one thread, against twelve before. On StreetVM's workers the loss is now dominated by sending 32 MB of inputs to each worker (350 ms on one worker, 164 ms on four), which the next step for the VM would be to avoid by giving each worker only the rows its grains read.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is

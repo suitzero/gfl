@@ -1,9 +1,11 @@
 /**
- * The reference interpreter for tensor fields: compiles each tensor's body to a
- * closure over float32 arithmetic and evaluates elements. One element is one
- * call with no shared state, so any split of the elements gives the same bits.
+ * The reference interpreter for tensor fields: compiles each tensor's body to
+ * JavaScript source (jit.ts), or where that is not allowed to a closure over
+ * float32 arithmetic, and evaluates elements. One element has no shared state
+ * with another, so any split of the elements gives the same bits.
  */
 import { splitSums } from './split';
+import { compileFill, fillSource } from './jit';
 import { parseTensorProgram, type DimRef, type Expr, type TensorProgram } from './lang';
 
 export class TensorError extends Error {
@@ -23,6 +25,9 @@ export type Values = Record<string, Array32>;
 type Fn = (iv: Float64Array, vals: Map<string, Float32Array>) => number;
 
 const f = Math.fround;
+const BAD = (i: unknown, name: unknown, x: unknown, size: unknown, line: unknown, column: unknown): never => {
+  throw new TensorError(`Index ${i} of '${name}' is ${x}, outside 0..${(size as number) - 1}`, line as number, column as number);
+};
 
 export interface CompiledTensor {
   name: string;
@@ -183,20 +188,26 @@ export function compile(program: TensorProgram | string, dimOverrides: Record<st
       let r = flat;
       for (let d = rank - 1; d >= 0; d--) { iv[d] = r % shape[d]; r = Math.floor(r / shape[d]); }
     };
+    const readList = [...reads(t.body, new Set())];
+    // straight-line JavaScript for the body where code generation is allowed (jit.ts); the closures otherwise
+    const jit = typeof process !== 'undefined' && process.env?.GFL_TENSOR_CLOSURES ? null : compileFill(fillSource(t, shape, dims, shapes, readList), BAD);
+    const closureFill = (start: number, end: number, vals: Map<string, Float32Array>, out: Float32Array, offset = 0) => {
+      const iv = new Float64Array(slotCount + 1);
+      for (let flat = start; flat < end; flat++) { set(flat, iv); out[flat - offset] = body(iv, vals); }
+    };
+    const fill = jit ? (start: number, end: number, vals: Map<string, Float32Array>, out: Float32Array, offset = 0) => jit(start, end, readList.map((n) => vals.get(n)!), out, offset) : closureFill;
+    const one = new Float32Array(1);
     return {
       name: t.name,
       shape,
       size,
       ops: size * cost(t.body, dims),
-      reads: [...reads(t.body, new Set())],
-      fill(start, end, vals, out, offset = 0) {
-        const iv = new Float64Array(slotCount + 1);
-        for (let flat = start; flat < end; flat++) { set(flat, iv); out[flat - offset] = body(iv, vals); }
-      },
+      reads: readList,
+      fill,
       at(flat, vals) {
-        const iv = new Float64Array(slotCount + 1);
-        set(flat, iv);
-        return body(iv, vals);
+        if (!jit) { const iv = new Float64Array(slotCount + 1); set(flat, iv); return body(iv, vals); }
+        fill(flat, flat + 1, vals, one, flat);
+        return one[0];
       },
     };
   });
