@@ -1,0 +1,4 @@
+- (!= i j 1) is refused (!= takes exactly two arguments) while (= i j 1) takes many; had to write (not (= i j 1)).
+- `rules rule` with reductions inside function lets (nearest prime by min over k) took about 5 minutes on 300k positions with no progress output; a progress line or a cache of let values per position would help.
+- One :mod applies to every name in a (state ...) form, so giving two counters different ranges costs a second state form and ~5 tokens.
+- No direct way to ask the scorer which built features it tried (e.g. which remainders by which constants), so guessing what it "sees" is trial and error.
