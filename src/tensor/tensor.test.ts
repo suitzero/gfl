@@ -199,3 +199,48 @@ describe('blocks: tensors written once, used as a form (day 48)', () => {
     expect(() => parseTensorProgram('(dim T 3) (dim D 4) (input x [T D]) (input g [D]) (input b [D])\n' + ln + '\n(layernorm a x g)\n(output a)')).toThrow(/takes 4 arguments/);
   });
 });
+
+describe('long sums in blocks (split.ts)', () => {
+  const src = '(dim N 3000) (dim R 3) (input x [R N]) (tensor s [r R] (sum [k N] (* (x r k) (x r k)))) (output s)';
+  const x = new Float32Array(3 * 3000).map((_, i) => Math.sin(i * 0.37) * (1 + (i % 7)));
+  const inputs = { x: { shape: [3, 3000], data: x } };
+  it('adds each block of SUM_BLOCK terms going up, then the blocks', async () => {
+    const { SUM_BLOCK } = await import('./split');
+    const c = compile(src);
+    expect(c.tensors.map((t) => t.name)).toEqual(['s_sum1', 's']);
+    const got = evaluate(c, inputs).s.data;
+    const f = Math.fround;
+    for (let r = 0; r < 3; r++) {
+      let total = 0;
+      for (let b = 0; b * SUM_BLOCK < 3000; b++) {
+        let part = 0;
+        for (let j = 0; j < SUM_BLOCK; j++) { const k = b * SUM_BLOCK + j; part = f(part + (k < 3000 ? f(x[r * 3000 + k] * x[r * 3000 + k]) : 0)); }
+        total = f(total + part);
+      }
+      expect(got[r]).toBe(total);
+    }
+  });
+  it('shares one element’s sum between workers with the same bits', async () => {
+    const single = evaluate(compile(src), inputs).s.data;
+    for (const workers of [1, 3]) {
+      const { outputs, stats } = await runTensorVM({ source: src, inputs, workers, spawn: () => localTensorPort(), grain: 1, timeoutMs: 30_000 });
+      expect(outputs.s.data).toEqual(single);
+      expect(stats.grains).toBeGreaterThan(3);
+    }
+  }, 60_000);
+  it('leaves short sums as written', () => {
+    const c = compile('(dim N 1024) (input x [N]) (tensor s (sum [k N] (x k))) (output s)');
+    expect(c.tensors.map((t) => t.name)).toEqual(['s']);
+  });
+});
+
+describe('long sums in blocks on the GPU', () => {
+  it('compiles a block to a loop from its block index that stops at the total', async () => {
+    const { compileTensorGLSL } = await import('./glsl');
+    const g = compileTensorGLSL('(dim N 3000) (input x [N]) (tensor s (sum [k N] (x k))) (output s)');
+    expect(g.passes.map((p) => p.name)).toEqual(['s_sum1', 's']);
+    expect(g.passes[0].fragment).toMatch(/\* 1024;/);
+    expect(g.passes[0].fragment).toContain(', 3000)');
+    expect(g.passes[0].fragment).not.toContain('block#');
+  });
+});

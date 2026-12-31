@@ -3,6 +3,7 @@
  * closure over float32 arithmetic and evaluates elements. One element is one
  * call with no shared state, so any split of the elements gives the same bits.
  */
+import { splitSums } from './split';
 import { parseTensorProgram, type DimRef, type Expr, type TensorProgram } from './lang';
 
 export class TensorError extends Error {
@@ -72,9 +73,11 @@ function reads(e: Expr, out: Set<string>): Set<string> {
 
 /** Compiles a parsed program with its dims, or with some dims rebound (the judge's `sizes` clause). */
 export function compile(program: TensorProgram | string, dimOverrides: Record<string, number> = {}): Compiled {
-  const prog = typeof program === 'string' ? parseTensorProgram(program) : program;
-  const dims = { ...prog.dims };
+  const parsed = typeof program === 'string' ? parseTensorProgram(program) : program;
+  const dims = { ...parsed.dims };
   for (const [k, v] of Object.entries(dimOverrides)) if (k in dims) dims[k] = v;
+  // long sums in blocks, so workers can share one element's reduction and still give the same bits (split.ts)
+  const prog = splitSums(parsed, dims);
   const shapes = new Map<string, number[]>();
   const inputShapes: Record<string, number[]> = {};
   for (const inp of prog.inputs) {
@@ -154,6 +157,10 @@ export function compile(program: TensorProgram | string, dimOverrides: Record<st
           if (saved === undefined) slots.delete(e.index); else slots.set(e.index, saved);
           nextSlot--;
           const n = sizeOf(e.dim, dims);
+          if (e.block) {
+            const of = slots.get(e.block.of)!, { size, total } = e.block;
+            return (iv, v) => { const base = iv[of] * size, end = Math.min(base + size, total); let acc = 0; for (let k = base; k < end; k++) { iv[s] = k; acc = f(acc + body(iv, v)); } return acc; };
+          }
           if (e.op === 'sum') return (iv, v) => { let acc = 0; for (let k = 0; k < n; k++) { iv[s] = k; acc = f(acc + body(iv, v)); } return acc; };
           if (e.op === 'max') return (iv, v) => { let acc = -Infinity; for (let k = 0; k < n; k++) { iv[s] = k; acc = Math.max(acc, body(iv, v)); } return acc; };
           return (iv, v) => { let acc = Infinity; for (let k = 0; k < n; k++) { iv[s] = k; acc = Math.min(acc, body(iv, v)); } return acc; };
