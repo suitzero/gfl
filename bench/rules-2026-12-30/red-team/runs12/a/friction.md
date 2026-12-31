@@ -1,0 +1,6 @@
+- The 80-token cap rules out the natural peg-to-peg Hanoi (6 moves "top of peg a onto peg b"): a top-disk let plus the move family costs 97 tokens, so I had to use 27 per-disk moves, 9 of them no-ops (b = own peg) because excluding them costs 6 more tokens.
+- No cheap way to write "the third peg" or cyclic peg offsets: a ring version (:mod 3, moves +1/+2) costs 88 tokens; (in x a b) is the only short "not on either peg" test.
+- The score moves 1.5 bits between equivalent labellings (goal peg 1/2/3, pegs 0-2 vs 1-3 vs 2-4: 5.9 to 7.2) and between splits of the same game (5.7 to 7.3; one of 9 splits 0.00), so variants can only be compared by measuring all five splits, and the 90% cut sitting at depth-6 shares of 85-95% decides the score.
+- When the learner can learn almost nothing (best gain 0.24-0.31 of the gap), the score is still high because it only looks at shares of the best tree's gain; a game with gain near 0 at every depth can land on 0 or 7 bits by noise (n=10/11 Hanoi: splits of 0.00 next to 5.9).
+- No way in the tool to check a candidate rule over all positions directly; I had to add it as lets (91 extra tokens, making the copy invalid) and read "gain 1.00 / wrong: none" per split.
+- --wrong and --split print only tested positions, so checking a rule over all positions takes five runs, one per split.

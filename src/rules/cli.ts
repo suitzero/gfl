@@ -28,6 +28,7 @@ function trainingRuns(g: Game): string[][] {
   const probes: Trace[] = existsSync('probes.log') ? readFileSync('probes.log', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
   return [...traces(g, TRAIN.runs, TRAIN.length, TRAIN.seed), ...probes].map((t) => t.moves);
 }
+import { checkRule } from './rulecheck';
 import { exprText, gflRuleText, gflDesignText, reportRuns, reportTable, ruleParts } from './report';
 import { expandMoves, gaps, shortMoves } from './gaps';
 import { lengthOf, stripPython } from './measure';
@@ -77,12 +78,13 @@ export const RULES_USAGE = `Usage:
                                           on the smaller sizes and checked on the largest; --at predicts other sizes.
                                           --from sweep.json reads a saved sweep (--out) instead of running one
   gfl rules eval "<formula>" n=40,45,60 [m=3]   a formula's exact value at each size (Python style or GFL prefix)
+  gfl rules rule <game.gfl> --move "<expr>" [--let "(let n e)" ...]   does a rule (its value a move number, from 0 in name order) play perfectly?
   gfl rules tokens <game.gfl|game.py> [--expr "(...)"]   the rules' length in tokens, form by form (line by line for Python); --expr prices one expression
   gfl rules report <dir> [--out results.json]   grade every <game>-gfl and <game>-py folder in <dir>`;
 
 export function rulesCommand(args: string[], log: (line: string) => void, cli: string): number | Promise<number> {
   const [sub, ...rest] = args;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, seeds: { type: 'string' }, 'rule-depth': { type: 'string' }, workers: { type: 'string' }, wrong: { type: 'string' }, split: { type: 'string' }, expr: { type: 'string', multiple: true } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { lang: { type: 'string' }, table: { type: 'string' }, moves: { type: 'string' }, out: { type: 'string' }, limit: { type: 'string' }, guide: { type: 'string' }, set: { type: 'string', multiple: true }, ask: { type: 'string' }, expect: { type: 'string', multiple: true }, steps: { type: 'boolean' }, gaps: { type: 'boolean' }, theme: { type: 'string' }, round: { type: 'string' }, solution: { type: 'boolean' }, what: { type: 'string' }, at: { type: 'string', multiple: true }, from: { type: 'string' }, brief: { type: 'boolean' }, far: { type: 'string' }, 'no-cache': { type: 'boolean' }, 'no-learn': { type: 'boolean' }, seeds: { type: 'string' }, 'rule-depth': { type: 'string' }, workers: { type: 'string' }, wrong: { type: 'string' }, split: { type: 'string' }, expr: { type: 'string', multiple: true }, move: { type: 'string' }, let: { type: 'string', multiple: true } } });
   const game = (id: string | undefined) => {
     const g = id ? gameById(id) : undefined;
     if (!g) throw new Error(`Unknown game '${id}'. Games: ${GAMES.map((x) => x.id).join(' ')}`);
@@ -346,6 +348,18 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     if (existsSync(join(dir, 'answers.json'))) out.answers = scoreAnswers(g, json(join(dir, 'answers.json')));
     log(JSON.stringify(out, null, 1));
     return 0;
+  }
+  if (sub === 'rule') {
+    // Day 60: check a candidate strategy over every position, without writing it into a copy of the game
+    const file = positionals[0];
+    if (!file || !values.move) throw new Error('gfl rules rule <game.gfl> --move "<expression giving a move number>" [--let "(let name expr)" ...] [--wrong 10]');
+    const r = checkRule(readFileSync(file, 'utf8'), values.move, values.let ?? [], Number(values.wrong ?? 10), provided);
+    if (r.error) { log(r.error); return 1; }
+    const shown = r.order.slice(0, 8).map((m, i) => `${i} ${m}`).join(', ');
+    log(`moves are numbered from 0 in the order of their names: ${shown}${r.order.length > 8 ? ', ...' : ''}`);
+    log(`the rule picks a best move (one that brings the win one move closer) on ${r.right} of ${r.positions} positions from which a win can be reached (${(100 * r.right / Math.max(1, r.positions)).toFixed(2)}%)${r.right === r.positions ? ': it plays the game perfectly' : ''}`);
+    for (const w of r.wrong) log(`  ${w.values.map((v, i) => (r.names[i] ? `${r.names[i]}=${v}` : String(v))).join(' ')}: it chose ${w.chose}; best ${w.best.join(' ')}`);
+    return r.right === r.positions ? 0 : 1;
   }
   if (sub === 'play') {
     if (!positionals[0]) throw new Error(RULES_USAGE);
