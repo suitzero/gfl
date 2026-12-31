@@ -322,6 +322,17 @@ function usedFeatures(n: Node, depth: number, out: number[] = []): number[] {
  * differences, products and remainders of pairs. Only what the tree chose on the studied half is
  * combined, so nothing about the tested half leaks in.
  */
+/** Day 55: abs and remainders of each feature in `used`, without the pairs. */
+function unaryFeatures(feats: Feature[], used: number[]): Feature[] {
+  const out: Feature[] = [];
+  for (const i of used) {
+    const a = feats[i];
+    out.push({ text: `(abs ${a.text})`, at: (x) => Math.abs(a.at(x)) });
+    for (const m of [2, 3, 4]) out.push({ text: `(mod ${a.text} ${m})`, at: (x) => { const v = a.at(x); return v - m * Math.floor(v / m); } });
+  }
+  return out;
+}
+
 function composeFeatures(feats: Feature[], used: number[]): Feature[] {
   const top = used.slice(0, 6).map((i) => feats[i]);
   const out: Feature[] = [];
@@ -422,8 +433,8 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
     const partA = train.filter((_, k) => k % 2 === 0), partB = train.filter((_, k) => k % 2 === 1);
     const inner = () => { const t = grow(X, best, partA, M, treeDepth, ptr); return partB.filter((i) => best[i].includes(predict(t, X[i]))).length; };
     let score = inner();
-    const tryLets = (seeds: number[]): boolean => {
-      const extra = composeFeatures(feats, seeds);
+    const tryLets = (seeds: number[]): boolean => tryExtra(composeFeatures(feats, seeds));
+    const tryExtra = (extra: Feature[]): boolean => {
       if (!extra.length) return false;
       const width = feats.length;
       feats.push(...extra);
@@ -447,6 +458,14 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
       const first = usedFeatures(tree, 3);
       const head = first.slice(0, 3);
       tryLets([...new Set([...head, ...plain.filter((f) => !head.includes(f)).slice(0, 3), ...first.slice(3)])]);
+    }
+    // Day 55: the remainders of what the tree asks anywhere, not only near its root. A tree whose first questions lead
+    // nowhere can still ask the useful one deep down; on a ring of valves the let that every good split built
+    // (the sum of the cells mod 3) was missing on one split in five, whose gain fell to 0 while the others had 0.4 to 0.7.
+    if (features === 'skill') {
+      const deep = usedFeatures(tree, DEPTH).filter((f) => f < nBase).slice(0, 24);
+      const extra = unaryFeatures(feats, deep);
+      if (extra.length) tryExtra(extra);
     }
   }
   const votes = new Array(M).fill(0);
