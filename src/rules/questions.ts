@@ -3,100 +3,20 @@
  * round that found a one-sentence rule the learner could not say added the questions a player reading
  * the rules and the board would ask: cells and runs (index and run questions), the rules' own
  * expressions, one cell read through another, the row read from value to place, and one move ahead
- * (step and progress questions). skillQuestions() assembles them in the order the learner sees them.
+ * (step and progress questions). skillQuestions() assembles them in the order the learner sees them; rows
+ * of cells are asked about in board.ts, arrangements, loops and grid lines in arrangement.ts, and what a player
+ * solves from the rules in solved.ts.
  */
 import type { CheapGraph } from './cheap';
 import { pulse } from './beat';
 import type { Feature } from './learn';
+import { indexFeatures, lastFallFeatures, runFeatures } from './board';
+import { cycleFeatures, gridLineFeatures, indirectFeatures } from './arrangement';
 import { AHEAD_BUDGET, families, moveFamilies, moveRanks, naturalOrder } from './names';
 import { bitFeatures, cyclicFeatures, foldFeatures, linearFeatures, popFeatures } from './solved';
 
 export { naturalOrder } from './names';
 export { bitFeatures, cyclicFeatures, foldFeatures, linearFeatures, popFeatures } from './solved';
-
-/**
- * Day 21: "the first cell where ..." as features, and as pointers to a move. Day 20's agents won
- * with puzzles whose perfect rule is one sentence ("press the button of the leftmost wrong lamp");
- * a decision tree needed eight levels to say it. With these, the sentence is one leaf.
- */
-function indexFeatures(L: number, goal?: number[]): Feature[] {
-  const first = (test: (x: number[], k: number) => boolean) => (x: number[]) => { for (let k = 0; k < L; k++) if (test(x, k)) return k + 1; return L + 1; };
-  const last = (test: (x: number[], k: number) => boolean) => (x: number[]) => { for (let k = L - 1; k >= 0; k--) if (test(x, k)) return k + 1; return 0; };
-  const out: Feature[] = [
-    { text: `(min k :for k 1 ${L} :where (!= p<k> 0) :else ${L + 1})`, at: first((x, k) => x[k] !== 0) },
-    { text: `(max k :for k 1 ${L} :where (!= p<k> 0) :else 0)`, at: last((x, k) => x[k] !== 0) },
-  ];
-  // Day 23: the cell holding the largest or smallest value (a red-team game's whole strategy was "hit a tallest tower").
-  const argBy = (better: (a: number, b: number) => boolean) => (x: number[]) => { let k = 0; for (let j = 1; j < L; j++) if (better(x[j], x[k])) k = j; return k + 1; };
-  out.push({ text: `(min k :for k 1 ${L} :where (= p<k> (max p<j> :for j 1 ${L})))`, at: argBy((a, b) => a > b) });
-  out.push({ text: `(min k :for k 1 ${L} :where (= p<k> (min p<j> :for j 1 ${L})))`, at: argBy((a, b) => a < b) });
-  if (goal && goal.length === L) {
-    const gs = `[${goal.join(' ')}]`;
-    out.push({ text: `(min k :for k 1 ${L} :where (!= p<k> (at (- k 1) ${gs})) :else ${L + 1})`, at: first((x, k) => x[k] !== goal[k]) });
-    out.push({ text: `(max k :for k 1 ${L} :where (!= p<k> (at (- k 1) ${gs})) :else 0)`, at: last((x, k) => x[k] !== goal[k]) });
-  }
-  // Day 48: the first cell smaller than the one before it (where a row stops rising), and the largest or
-  // smallest among the cells that are not 0, or not as in the won position. A red-team game was played
-  // by "press the smallest item still left", and its taken items read 0, so "the smallest cell" missed.
-  out.push({ text: `(min k :for k 2 ${L} :where (< p<k> p<k-1>) :else ${L + 1})`, at: (x) => { for (let k = 1; k < L; k++) if (x[k] < x[k - 1]) return k + 1; return L + 1; } });
-  const argAmong = (keep: (x: number[], k: number) => boolean, better: (a: number, b: number) => boolean) => (x: number[]) => {
-    let best = -1;
-    for (let k = 0; k < L; k++) if (keep(x, k) && (best < 0 || better(x[k], x[best]))) best = k;
-    return best + 1;
-  };
-  for (const [word, better] of [['largest', (a: number, b: number) => a > b], ['smallest', (a: number, b: number) => a < b]] as const) {
-    out.push({ text: `(the ${word} cell that is not 0)`, at: argAmong((x, k) => x[k] !== 0, better) });
-    if (goal && goal.length === L) out.push({ text: `(the ${word} cell not as in the won position)`, at: argAmong((x, k) => x[k] !== goal[k], better) });
-  }
-  return out;
-}
-
-/**
- * Day 52: the longest run of cells that are 0 (or as in the won position), along the row and around it as a
- * ring: where it starts, its length, and the cell just after it (which may point at a move). A red-team
- * ring of beads was played by "push the bead just after the widest empty stretch", which no single cell or
- * count could say. Asked last, of the whole position only, so they do not crowd out earlier questions.
- */
-function runFeatures(L: number, goal?: number[]): { point: Feature[]; plain: Feature[] } {
-  const point: Feature[] = [], plain: Feature[] = [];
-  // the longest run of cells that are 0 (or as in the won position), along the row and around it as
-  // a ring: where it starts, the cell just after it, and its length. A red-team ring of beads was played by
-  // "push the bead just after the widest empty stretch", which no single cell or count could say.
-  const tests: [string, (x: number[], k: number) => boolean][] = [['0', (x, k) => x[k] === 0]];
-  if (goal && goal.length === L && goal.some((v) => v !== 0)) tests.push(['as in the won position', (x, k) => x[k] === goal[k]]);
-  for (const [what, test] of tests) for (const ring of [false, true]) {
-    const run = (x: number[]) => {
-      let bestStart = -1, bestLen = 0;
-      if (ring) {
-        // start each run just after a cell that fails the test; a row where every cell passes is one run from cell 1
-        let any = -1;
-        for (let k = 0; k < L; k++) if (!test(x, k)) { any = k; break; }
-        if (any < 0) return { start: 0, len: L };
-        for (let i = 1; i <= L; i++) {
-          const k = (any + i) % L;
-          if (!test(x, k)) continue;
-          if (test(x, (k + L - 1) % L)) continue;
-          let len = 0;
-          while (len < L && test(x, (k + len) % L)) len++;
-          if (len > bestLen || (len === bestLen && k < bestStart)) { bestLen = len; bestStart = k; }
-        }
-      } else {
-        for (let k = 0; k < L; k++) {
-          if (!test(x, k) || (k > 0 && test(x, k - 1))) continue;
-          let len = 0;
-          while (k + len < L && test(x, k + len)) len++;
-          if (len > bestLen) { bestLen = len; bestStart = k; }
-        }
-      }
-      return { start: bestStart, len: bestLen };
-    };
-    const where = ring ? ' around the ring' : '';
-    plain.push({ text: `(where the longest run of cells that are ${what}${where} starts)`, at: (x) => run(x).start + 1 });
-    point.push({ text: `(the cell just after the longest run of cells that are ${what}${where})`, at: (x) => { const r = run(x); if (r.start < 0) return 0; const after = r.start + r.len; return ring ? (after % L) + 1 : after + 1; } });
-    plain.push({ text: `(the length of the longest run of cells that are ${what}${where})`, at: (x) => run(x).len });
-  }
-  return { point, plain };
-}
 
 /**
  * The skill learner's questions beyond the plain values, in a fixed order (the order breaks ties, so
@@ -144,17 +64,12 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
     }    // Day 65: the places of the values taken in the won position's order, and where that row last goes down. A
     // red-team deck, played by pulling any card to the front, was won by "pull the latest card in the goal order
     // that lies behind the card after it": the cards that never move are the tail of the goal order.
-    const lastDown = (y: number[]) => { for (let k = L - 2; k >= 0; k--) if (y[k] > y[k + 1]) return k + 1; return 0; };
     const rows: [string, (x: number[]) => number[]][] = [['values', inv]];
     if (goal) {
       const order = new Map<number[], number[]>();
       rows.push(['values in won order', (x) => { let y = order.get(x); if (!y) { const iv = inv(x); y = goal.map((v) => iv[v - base]); order.set(x, y); } return y; }]);
     }
-    for (const [what, row] of rows) {
-      add({ text: `(on ${what}: the last place larger than the one after it)`, at: (x) => lastDown(row(x)) }, true);
-      add({ text: `(on ${what}: the place at the last one larger than the one after it)`, at: (x) => { const y = row(x), k = lastDown(y); return k ? y[k - 1] : -1; } }, true, Infinity);
-      add({ text: `(on ${what}: the place after the last one larger than the one after it)`, at: (x) => { const y = row(x), k = lastDown(y); return k ? y[k] : -1; } }, true, Infinity);
-    }
+    for (const [what, row] of rows) lastFallFeatures(what, row).forEach((f, i) => add(f, true, i ? Infinity : 64));
   }
   // Day 43: one move ahead: the first member of a move family whose move raises or lowers a value. Day 49:
   // the member that brings the won position closest, alone or then a single move. These get a cap of
@@ -281,119 +196,6 @@ function wonSetFeatures(g: CheapGraph, sample: number[], raw: number[][]): Featu
     { text: '(the most cells as in any one won position)', at: (x) => nearOf.get(x) ?? -1 },
     { text: '(the first move that adds the most cells as in a won position)', at: (x) => move.get(x) ?? -1 },
   ];
-}
-
-/**
- * Day 69: a family that holds each of its own cell numbers once is a set of loops: cell k points at the cell its
- * value names. A player follows them: how many loops there are, and the first cell not on the loop through a
- * given cell. A red team's necklace of arrows, where swapping beads joins or splits loops, was played by "swap the
- * loose bead with any bead not on its loop" (5.91, short of 6 only because depth 6 already played 93% as well).
- */
-function cycleFeatures(g: CheapGraph, raw: number[][]): Feature[] {
-  const names = g.names, L = raw[0]?.length ?? 0;
-  if (!names || names.length !== L) return [];
-  const probe = raw.slice(0, 500), out: Feature[] = [];
-  for (const [key, cells] of families(names)) {
-    const n = cells.length;
-    if (n < 3 || n > 32) continue;
-    const base = [1, 0].find((b) => probe.every((x) => { const seen = new Uint8Array(n); for (const k of cells) { const v = x[k]; if (!Number.isInteger(v) || v < b || v >= b + n || seen[v - b]) return false; seen[v - b] = 1; } return true; }));
-    if (base === undefined) continue;
-    const cache = new Map<number[], Int8Array>();
-    const loops = (x: number[]) => {
-      let id = cache.get(x);
-      if (id) return id;
-      id = new Int8Array(n).fill(-1);
-      let c = 0;
-      for (let i = 0; i < n; i++) if (id[i] < 0) { for (let j = i; id[j] < 0; j = x[cells[j]] - base) id[j] = c; c++; }
-      cache.set(x, id);
-      return id;
-    };
-    out.push({ text: `(the number of loops in ${key})`, at: (x) => { const id = loops(x); let m = 0; for (const v of id) if (v + 1 > m) m = v + 1; return m; } });
-    for (let c = 0; c < n; c++) {
-      out.push({ text: `(the first ${key} not on the loop through member ${c + 1})`, at: (x) => { const id = loops(x); for (let i = 0; i < n; i++) if (id[i] !== id[c]) return i + 1; return 0; } });
-    }
-    // and through the cell that a value beside the family names (a loose bead's place)
-    for (let v = 0; v < L; v++) {
-      if (cells.includes(v)) continue;
-      const b2 = [1, 0].find((b) => probe.every((x) => Number.isInteger(x[v]) && x[v] >= b && x[v] < b + n));
-      if (b2 === undefined || new Set(probe.map((x) => x[v])).size < 2) continue;
-      out.push({ text: `(the first ${key} not on the loop through the member ${names[v]} names)`, at: (x) => { const id = loops(x), c = x[v] - b2; for (let i = 0; i < n; i++) if (id[i] !== id[c]) return i + 1; return 0; } });
-    }
-  }
-  return out;
-}
-
-/**
- * Day 69: a family named by two numbers (c<r><k>) is a grid, and a player reads each row, or each column, as one
- * number: its sum (a bar's length, a stack's height). Where those numbers are all different in every position, they
- * are an arrangement, and the learner asks of them what it asks of one: where each sits, the same index questions,
- * and, taken in the won position's order, where that row of places last goes down. A red team's shelf of eight bars,
- * where a move lifts one bar to the top, scored 6.91 with "lift the longest bar that sits below the next longer one".
- */
-function gridLineFeatures(g: CheapGraph, raw: number[][], goal: number[] | undefined): { f: Feature; point: boolean }[] {
-  const names = g.names, L = raw[0]?.length ?? 0;
-  if (!names || names.length !== L) return [];
-  const grids = new Map<string, { r: number; c: number; k: number }[]>();
-  names.forEach((n, k) => {
-    const m = /^([A-Za-z_]+)(\d)(\d)$/.exec(n);
-    if (m) grids.set(m[1], [...(grids.get(m[1]) ?? []), { r: +m[2], c: +m[3], k }]);
-  });
-  const out: { f: Feature; point: boolean }[] = [];
-  const probe = raw.slice(0, 500);
-  for (const [key, cells] of grids) {
-    const rows = [...new Set(cells.map((x) => x.r))].sort((a, b) => a - b), cols = [...new Set(cells.map((x) => x.c))].sort((a, b) => a - b);
-    if (rows.length < 3 || cols.length < 3 || cells.length !== rows.length * cols.length) continue;
-    for (const [what, lines, of] of [['row', rows, (x: { r: number; c: number }) => x.r], ['column', cols, (x: { r: number; c: number }) => x.c]] as const) {
-      const members = lines.map((v) => cells.filter((x) => of(x) === v).map((x) => x.k));
-      const n = lines.length;
-      const sums = (x: number[]) => members.map((ks) => ks.reduce((a, k) => a + x[k], 0));
-      const cache = new Map<number[], number[]>();
-      const line = (x: number[]) => { let y = cache.get(x); if (!y) { y = sums(x); cache.set(x, y); } return y; };
-      const base = [1, 0].find((b) => probe.every((x) => { const y = sums(x), seen = new Uint8Array(n); for (const v of y) { if (!Number.isInteger(v) || v < b || v >= b + n || seen[v - b]) return false; seen[v - b] = 1; } return true; }));
-      if (base === undefined) continue;
-      const tag = `${key} ${what} sums`;
-      const inv = (y: number[]) => { const z = new Array(n); y.forEach((v, i) => { z[v - base] = i + 1; }); return z; };
-      for (const f of indexFeatures(n, goal ? sums(goal) : undefined)) out.push({ f: { text: `(on ${tag}: ${f.text})`, at: (x) => f.at(line(x)) }, point: true });
-      const lastDown = (y: number[]) => { for (let k = n - 2; k >= 0; k--) if (y[k] > y[k + 1]) return k + 1; return 0; };
-      const seqs: [string, (x: number[]) => number[]][] = [[`places of ${tag}`, (x) => inv(line(x))]];
-      if (goal) { const gy = sums(goal); seqs.push([`places of ${tag} in won order`, (x) => { const z = inv(line(x)); return gy.map((v) => z[v - base]); }]); }
-      for (const [w, seq] of seqs) {
-        out.push({ f: { text: `(on ${w}: the last place larger than the one after it)`, at: (x) => lastDown(seq(x)) }, point: true });
-        out.push({ f: { text: `(on ${w}: the place at the last one larger than the one after it)`, at: (x) => { const y = seq(x), k = lastDown(y); return k ? y[k - 1] : -1; } }, point: true });
-        out.push({ f: { text: `(on ${w}: the place after the last one larger than the one after it)`, at: (x) => { const y = seq(x), k = lastDown(y); return k ? y[k] : -1; } }, point: true });
-      }
-    }
-  }
-  return out;
-}
-
-/** For cells whose values are cell numbers (1..L or 0..L-1): p<p_k>, and with a won position, home(p_k) and p<home(p_k)>. */
-function indirectFeatures(raw: number[][], goal?: number[]): Feature[] {
-  const L = raw[0]?.length ?? 0;
-  if (L < 2 || L > 64) return [];
-  const probe = raw.slice(0, 500);
-  // Only where the position is an arrangement of the cell numbers themselves (every value once): there a
-  // value names a cell. On other games (a mod-5 ring of valves) these questions crowded out the lets the
-  // learner builds and one split's gain fell from 0.51 to 0.01.
-  const arrangement = (base: number) => probe.every((x) => { const seen = new Uint8Array(L); for (const v of x) { if (!Number.isInteger(v) || v < base || v >= base + L || seen[v - base]) return false; seen[v - base] = 1; } return true; });
-  if (!arrangement(1) && !arrangement(0)) return [];
-  const out: Feature[] = [];
-  for (const base of [1, 0]) {
-    const isIndex = (v: number) => Number.isInteger(v) && v >= base && v < base + L;
-    const cell = (x: number[], v: number) => (isIndex(v) ? x[v - base] : -1);
-    const home = goal ? (v: number) => { const k = goal.indexOf(v); return k < 0 ? -1 : k + base; } : null;
-    const name = (t: string) => (base === 1 ? `p<${t}>` : `p<${t}+1>`);
-    for (let k = 0; k < L; k++) {
-      if (!probe.every((x) => isIndex(x[k]))) continue;
-      out.push({ text: name(`p${k + 1}`), at: (x) => cell(x, x[k]) });
-      if (home && goal!.every(isIndex)) {
-        out.push({ text: `(home of p${k + 1} in the won position)`, at: (x) => home(x[k]) });
-        out.push({ text: name(`(home of p${k + 1})`), at: (x) => cell(x, home(x[k])) });
-      }
-    }
-    if (out.length) break;
-  }
-  return out;
 }
 
 /**
