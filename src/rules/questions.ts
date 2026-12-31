@@ -184,42 +184,51 @@ export function foldFeatures(g: CheapGraph, sample: number[], raw: number[][], g
     if (values.size < 2 || values.size > 4) continue;
     const V = [...values];
     const kinds: ('own' | 'third')[] = V.length === 3 ? ['own', 'third'] : ['own'];
-    for (const kind of kinds) for (const down of [true, false]) {
-      const seq = down ? [...cells].reverse() : cells; // the cells in the order the target is carried
-      const targets = (x: number[]): number[] => {
-        const t = new Array(cells.length);
-        let cur = goal[seq[0]];
-        for (let j = 0; j < seq.length; j++) {
-          t[j] = cur;
-          const c = x[seq[j]];
-          if (c !== cur) cur = kind === 'own' ? c : V.find((v) => v !== c && v !== cur)!;
-        }
-        return t;
-      };
-      const firstOff = new Map<number[], number>(), lastOff = new Map<number[], number>(), fixFirst = new Map<number[], number>(), fixLast = new Map<number[], number>();
-      raw.forEach((x, i) => {
-        if ((i & 1023) === 0) pulse();
-        const t = targets(x);
-        // positions along the family in its own order (first member = 1), whichever way the target was carried
-        let lo = -1, hi = -1;
-        for (let j = 0; j < seq.length; j++) if (x[seq[j]] !== t[j]) { const at = down ? seq.length - j : j + 1; if (lo < 0 || at < lo) lo = at; if (at > hi) hi = at; }
-        firstOff.set(x, lo);
-        lastOff.set(x, hi);
-        const fix = (at: number) => {
-          if (at < 0) return -1;
-          const j = down ? seq.length - at : at - 1, cell = seq[j], want = t[j], s = sample[i];
-          let r = -1;
-          for (const m of order) { const nx = g.edges[s * M + m]; if (nx >= 0 && vecs[nx]![cell] === want) { r = rank[m]; break; } }
-          return r;
+    // Day 62: the family whole, and cut in two at each place that leaves three cells or more on each side, each
+    // part carrying its own target from the won position. The tenth red team packed two towers into one family.
+    const cuts: number[] = [0];
+    if (cells.length >= 6) for (let c = 3; c <= cells.length - 3; c++) cuts.push(c);
+    for (const cut of cuts) {
+      const parts = cut ? [cells.slice(0, cut), cells.slice(cut)] : [cells];
+      const offset = cut ? [0, cut] : [0];
+      for (const kind of kinds) for (const down of [true, false]) {
+        // each part's target, carried from its far end, as an array in family order
+        const targets = (x: number[]): number[] => {
+          const t = new Array(cells.length);
+          parts.forEach((part, p) => {
+            const seq = down ? [...part.keys()].reverse() : [...part.keys()];
+            let cur = goal[part[seq[0]]];
+            for (const j of seq) {
+              t[offset[p] + j] = cur;
+              const c = x[part[j]];
+              if (c !== cur) cur = kind === 'own' ? c : V.find((v) => v !== c && v !== cur)!;
+            }
+          });
+          return t;
         };
-        fixFirst.set(x, fix(lo));
-        fixLast.set(x, fix(hi));
-      });
-      const how = `${key} carried ${down ? 'down from the last' : 'up from the first'}, a cell off it passing on ${kind === 'own' ? 'its own value' : 'the third value'}`;
-      out.push({ text: `(the first ${key} off its target, ${how})`, at: (x) => firstOff.get(x) ?? -1 });
-      out.push({ text: `(the last ${key} off its target, ${how})`, at: (x) => lastOff.get(x) ?? -1 });
-      out.push({ text: `(the move that puts the first ${key} off its target on it, ${how})`, at: (x) => fixFirst.get(x) ?? -1 });
-      out.push({ text: `(the move that puts the last ${key} off its target on it, ${how})`, at: (x) => fixLast.get(x) ?? -1 });
+        const firstOff = new Map<number[], number>(), lastOff = new Map<number[], number>(), fixFirst = new Map<number[], number>(), fixLast = new Map<number[], number>();
+        raw.forEach((x, i) => {
+          if ((i & 1023) === 0) pulse();
+          const t = targets(x);
+          let lo = -1, hi = -1;
+          for (let j = 0; j < cells.length; j++) if (x[cells[j]] !== t[j]) { if (lo < 0) lo = j + 1; hi = j + 1; }
+          firstOff.set(x, lo);
+          lastOff.set(x, hi);
+          const fix = (at: number) => {
+            if (at < 0) return -1;
+            const cell = cells[at - 1], want = t[at - 1], s = sample[i];
+            for (const m of order) { const nx = g.edges[s * M + m]; if (nx >= 0 && vecs[nx]![cell] === want) return rank[m]; }
+            return -1;
+          };
+          fixFirst.set(x, fix(lo));
+          fixLast.set(x, fix(hi));
+        });
+        const how = `${key}${cut ? ` cut before member ${cut + 1}` : ''} carried ${down ? 'down from the last' : 'up from the first'}, a cell off it passing on ${kind === 'own' ? 'its own value' : 'the third value'}`;
+        out.push({ text: `(the first ${key} off its target, ${how})`, at: (x) => firstOff.get(x) ?? -1 });
+        out.push({ text: `(the last ${key} off its target, ${how})`, at: (x) => lastOff.get(x) ?? -1 });
+        out.push({ text: `(the move that puts the first ${key} off its target on it, ${how})`, at: (x) => fixFirst.get(x) ?? -1 });
+        out.push({ text: `(the move that puts the last ${key} off its target on it, ${how})`, at: (x) => fixLast.get(x) ?? -1 });
+      }
     }
   }
   return out;
