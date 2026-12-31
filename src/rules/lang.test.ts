@@ -199,3 +199,13 @@ describe('two built names on one cell (day 45)', () => {
     expect(applyMove(g, g.start, 'go2')).toEqual([1, 8, 3, 2, 2]);
   });
 });
+
+describe('day 66: :dirs', () => {
+  it(':dirs d W is the four neighbours on a grid W wide', () => {
+    const a = parseRuleGame('(game g (state p 8 c<k> 1 :for k 0 20) (move m<d> :dirs d 7 p (+ p d)) (won (= p 0)))');
+    const b = parseRuleGame('(game g (state p 8 c<k> 1 :for k 0 20) (move m<d> :each [d] [1] [-1] [7] [-7] p (+ p d)) (won (= p 0)))');
+    expect(a.moves.map((m) => m.name)).toEqual(b.moves.map((m) => m.name));
+    expect(a.moves.map((m) => applyMove(a, a.start, m.name)[0])).toEqual([9, 7, 15, 1]);
+    expect(() => parseRuleGame('(game g (state p 8) (move m<d> :dirs d p (+ p d)) (won (= p 0)))')).toThrow(/:dirs takes a name and a grid width/);
+  });
+});

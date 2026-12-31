@@ -1,0 +1,3 @@
+Porter: a porter on a walled 5x5 room with four pillars always carries one thing; stepping onto a tile swaps the hand with that tile, and the goal is to bring two of the three crates to the two corner pads (rules 79 tokens, 31,920 positions, 16-move best solution).
+A good player must know that an item cannot simply be carried (each step drops the hand), so crates move only by the step-on / step-off / step-back 3-cycle; that every walk drags whatever lies on its path, so routes around the pillars must be chosen to avoid scrambling crates already placed; and which of the three crates to send to which pad, and from which side to approach each one.
+Score: 5.46 bits (splits 5.43 5.46 5.46 5.58 5.36, measured with rules depth --round 9 on this exact rule set as lv/M4.gfl).

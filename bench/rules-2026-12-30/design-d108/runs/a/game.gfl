@@ -1,0 +1,10 @@
+; Turnover tray: six two-sided tiles lie in a row on a tray, numbered 1..6;
+; the sign is the face (positive = face up). A clamp up to four tiles wide
+; grips any run of adjacent tiles, lifts it and turns it over: the run comes
+; back in reverse order with every tile on its other face.
+; Goal: tiles 1..6 in order, all face up.
+(game turnover
+ (state p<k> [3 -5 1 -6 2 4] :for k 1 6)
+ (move r<a><b> :for a 1 6 b a 6 :where (< (- b a) 4)
+   (for j a b p<j> (- p<a+b-j>)))
+ (won (all (= p<k> k) :for k 1 6)))

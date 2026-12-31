@@ -102,6 +102,7 @@ Write it as a GFL rule game, game.gfl in this folder: one (game name ...) form.
 - Family tuples: (= [p<k> :for k 1 12] [...]). (state w<k> 0 :for k 1 8 :mod 12) makes those names wrap at 12 after every move; :mod applies to every name in that (state ...) form. A list gives a family its start values in order: (state c<r><k> [2 2 0 1] :for r 1 2 k 1 2).
 - % works in any built name, loop variables included: (for k 1 20 p<k> p<k%20+1>) rotates a ring.
 - Inner loops take :each too, with expressions over outer loop variables: (for :each [i j] [r k] [(+ r 1) k] [(- r 1) k] [r (+ k 1)] [r (- k 1)] :where (and (>= i 1) (<= i 9) (>= j 1) (<= j 9)) c<i><j> (- 1 c<i><j>)) flips a cell and its neighbours.
+- On a grid kept as one row of rows W wide, :dirs d W stands for :each [d] [1] [-1] [W] [-W], the four neighbours: (move m<d> :dirs d 7 :if (= c<p+d> 1) p (+ p d)). Walls are free as start values, so pad the edges with them rather than test the edges.
 - Move sequences may repeat: r^12 repeats a move, (s r)^11 a group, in laws and on the command line.
 - (param n 8 m 12) names constants the rules need; use them anywhere a number goes (values, :mod, :for bounds, inside <...>, r^m). Every command takes --set n=5,m=3 to read the game at another size; (param n) with no default must be given with --set.
 - (law name (moves...) (moves...)) claims that the two sequences end in the same position from every position reachable from the start; () is the empty sequence.
