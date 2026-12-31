@@ -426,6 +426,8 @@ The `shard` loss again, as `shard-ft`, with a new `faults` clause. A NumPy answe
 
 Two agents, one per stack, each passed: the GFL answer is 6 lines (a macro for the square inside the sum), the NumPy answer 47 (fixed blocks of rows, a retry loop around `run`, block sums added in order; bench/ml-2026-12-31/shard-ft). The GFL agent also found two faults in the checker. Its kill fired after a worker's first answer whether or not the worker held more work, so on a program with few grains nothing was lost and the check passed with "0 deaths"; the kill now waits for a worker that holds work, and the clause fails if none ever does, rather than pass untested. And its first draft, with a tensor of squared differences as a separate step (24,000 grains of one element), did not finish the VM checks within 120 seconds, which is the next thing to fix.
 
+It was StreetVM's scheduler, quadratic in the grains: every step copied every result so far, and every finished grain rescanned the 6,000 inputs of the sum that read it. StreetVM #25 keeps a journal instead of copies and counts each grain's missing inputs. One VM run of that draft went from 145 s to 1.8 s on four workers (1.1 s on one), and the whole `ml judge` of it, every clause, now takes 20 s and passes.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
