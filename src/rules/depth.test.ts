@@ -191,3 +191,15 @@ describe('day 50: the split, plain names in a family, and why no win is reachabl
     expect(whyNot(d, 9)).toContain('keeps the order odd');
   }, 60_000);
 });
+
+describe('one line per split (day 51)', () => {
+  it('shows each split, its cut and which one is the score', async () => {
+    const { splitLines } = await import('./depth');
+    const steps = (g6: number) => [{ depth: 4, gain: 0.2, splits: 15 }, { depth: 6, gain: g6, splits: 50 }, { depth: 8, gain: 0.4, splits: 150 }];
+    const lines = splitLines([{ bits: 7.2, steps: steps(0.3) }, { bits: 5.7, steps: steps(0.37) }, { bits: 7.1, steps: steps(0.35) }]);
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toContain('cut at depth 6');
+    expect(lines[2]).toContain('<- the score');
+    expect(lines[0]).toContain('6: 75%');
+  });
+});

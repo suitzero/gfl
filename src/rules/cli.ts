@@ -16,7 +16,7 @@ function* combos(ranges: [string, number[]][], at = 0, acc: Record<string, numbe
 }
 import { askReach, askReachable, askSame, askShortest, structureOf, winningMoves } from './ask';
 import { DESIGN_THEMES, designSheet, hiddenSheet, taskSheet } from './task';
-import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, depthSettings, whyNot, type DesignRules, type Depth } from './depth';
+import { DEPTH_LIMIT, PLAYOUTS, depthOf, depthScore, depthSettings, whyNot, type DesignRules, type Depth, splitLines } from './depth';
 import { availableParallelism } from 'node:os';
 import { DFS_ORDERS } from './cheap';
 import { learnSettings, learntDepth } from './learn';
@@ -200,7 +200,8 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
           const sk = d.skill;
           const ss = d.skillSeeds;
           if (ss) { const sorted = [...ss].sort((a, b) => a - b); log(`skill depth over ${ss.length} different splits into studied and tested positions: ${ss.map((x) => x.toFixed(2)).join(' ')} (lowest ${sorted[0].toFixed(2)}, middle ${sorted[sorted.length >> 1].toFixed(2)}, highest ${sorted[sorted.length - 1].toFixed(2)}); the score uses the middle one`); }
-          if (sk) log(`skill ladder (gain / questions by tree depth): ${sk.steps.map((x) => `${x.depth}: ${x.gain.toFixed(2)} / ${x.splits}`).join(', ')}; the shortest rule within 90% of the best asks ${sk.questions} question${sk.questions === 1 ? '' : 's'}, skill depth ${sk.bits.toFixed(2)} bits`);
+          if (sk) log(`skill ladder of split 1 (gain / questions by tree depth): ${sk.steps.map((x) => `${x.depth}: ${x.gain.toFixed(2)} / ${x.splits}`).join(', ')}; the shortest rule within 90% of the best asks ${sk.questions} question${sk.questions === 1 ? '' : 's'}, skill depth ${sk.bits.toFixed(2)} bits`);
+          if (d.skillSplits && d.skillSplits.length > 1) for (const line of splitLines(d.skillSplits)) log(line);
           const nWrong = Number(values.wrong ?? 0);
           if (sk && nWrong > 0) {
             const ws = (sk.wrong ?? []).slice(0, nWrong);
