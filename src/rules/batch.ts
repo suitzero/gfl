@@ -22,6 +22,8 @@ export interface BatchSpec {
   seeds: number;
   /** The split measured in full (default 1); the others give only their ladders. */
   split?: number;
+  /** Run the learners of rounds 5 to 8 too (default: yes). */
+  oldLearners?: boolean;
   learn: boolean;
   ruleDepth: number;
 }
@@ -32,6 +34,7 @@ export const depthKernel: GrainKernel<BatchSpec, string> = {
     depthSettings.learn = spec.learn;
     depthSettings.seeds = 1;
     depthSettings.split = spec.split ?? 1;
+    depthSettings.oldLearners = spec.oldLearners ?? true;
     const order = splitOrder(spec.seeds, spec.split ?? 1);
     learnSettings.ruleDepth = spec.ruleDepth;
     const explored = new Map<number, Explored>();

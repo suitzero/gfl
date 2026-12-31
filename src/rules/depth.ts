@@ -148,8 +148,12 @@ function familyConditions(g: RuleGame): { text: string; at: (x: number[]) => num
 }
 
 /** Whether `depth` runs the learners (day 20: 3 of 4 design runs asked to skip them while scanning variants). */
-/** split: which split's ladder, rule and mistakes are shown in full (day 54; the score is still the middle of all). */
-export const depthSettings = { learn: true, seeds: 5, split: 1 };
+/**
+ * split: which split's ladder, rule and mistakes are shown in full (day 54; the score is still the middle of all).
+ * oldLearners: also run the learners of rounds 5 to 8 (day 55: round 9 scores only the skill ladder, and the four
+ * old learners were most of each measurement's first split).
+ */
+export const depthSettings = { learn: true, seeds: 5, split: 1, oldLearners: true };
 /** The order in which splits are measured: the one shown in full first, then the others. */
 export const splitOrder = (seeds: number, split: number): number[] => [split, ...Array.from({ length: Math.max(seeds, split) }, (_, k) => k + 1).filter((k) => k !== split)].slice(0, Math.max(seeds, 1));
 
@@ -273,7 +277,7 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   for (let h = 0; h < fq2.length; h++) for (let m = 0; m < M; m++) { const t = edges[fq2[h] * M + m]; if (t >= 0 && dAll[t] < 0) { dAll[t] = dAll[fq2[h]] + 1; fq2.push(t); } }
   const far = fq2.slice(-FAR_KEEP).reverse().map((i) => ({ distance: dAll[i], values: gr.vecs?.[i] ?? null, won: !!won[i] }));
   const skill = learn ? skillLadder(gr, depthSettings.split) : undefined; // the split shown in full, which skillSplits reuses
-  return { kept: goal < 0 && !gr.tooBig ? keptFromStart(gr.vecs) : undefined, positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill, ...seedsOf(gr, !!learn, skill) };
+  return { kept: goal < 0 && !gr.tooBig ? keptFromStart(gr.vecs) : undefined, positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, ...(learn && depthSettings.oldLearners ? { learnt: learnability(gr), learntGfl: learnability(gr, 1, 'gfl'), learntGfl2: learnability(gr, 1, 'gfl2'), learntOwn: learnability(gr, 1, 'own') } : {}), skill, ...seedsOf(gr, !!learn, skill) };
 }
 
 function seedsOf(gr: Graph, learn: boolean, skill: ReturnType<typeof skillLadder> | undefined): Pick<Depth, 'skillSeeds' | 'skillSplits'> {
