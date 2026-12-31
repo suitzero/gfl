@@ -157,7 +157,8 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
     const round = parseRound(values.round);
     depthSettings.learn = !values['no-learn'];
     depthSettings.seeds = Math.max(1, Math.min(20, Number(values.seeds ?? 5) || 5));
-    depthSettings.split = Math.max(1, Math.min(depthSettings.seeds, Number(values.split ?? 1) || 1));
+    // day 56: with --seeds 1, --split N measures split N alone (it used to fall back to split 1)
+    depthSettings.split = Math.max(1, Math.min(depthSettings.seeds > 1 ? depthSettings.seeds : Infinity, Math.floor(Number(values.split ?? 1)) || 1));
     depthSettings.oldLearners = round >= 5 && round <= 8;
     learnSettings.ruleDepth = Math.max(1, Math.min(8, Number(values['rule-depth'] ?? 2) || 2));
     if (positionals.length > 1 || values.workers) return depthMany(positionals, round, Number(values.workers ?? 0) || availableParallelism(), cli, log);
@@ -203,6 +204,7 @@ export function rulesCommand(args: string[], log: (line: string) => void, cli: s
           const ss = d.skillSeeds;
           if (ss) { const sorted = [...ss].sort((a, b) => a - b); log(`skill depth over ${ss.length} different splits into studied and tested positions: ${ss.map((x) => x.toFixed(2)).join(' ')} (lowest ${sorted[0].toFixed(2)}, middle ${sorted[sorted.length >> 1].toFixed(2)}, highest ${sorted[sorted.length - 1].toFixed(2)}); the score uses the middle one`); }
           if (sk) log(`skill ladder of split ${depthSettings.split} (gain / questions by tree depth): ${sk.steps.map((x) => `${x.depth}: ${x.gain.toFixed(2)} / ${x.splits}`).join(', ')}; the shortest rule within 90% of the best asks ${sk.questions} question${sk.questions === 1 ? '' : 's'}, skill depth ${sk.bits.toFixed(2)} bits`);
+          if (sk?.rule && !d.learnt) log(`the ${sk.questions}-question rule of split ${depthSettings.split} starts ${sk.rule}`);
           if (d.skillSplits && d.skillSplits.length > 1) for (const line of splitLines(d.skillSplits)) log(line);
           const nWrong = Number(values.wrong ?? 0);
           if (sk && nWrong > 0) {

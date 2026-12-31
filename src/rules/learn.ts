@@ -46,7 +46,7 @@ export interface Learnt {
   /** Questions in the learnt tree (its inner nodes): how long the rule is. */
   splits: number;
   /** For the skill learner: the same tree cut at each depth of LADDER, with its gain and questions. */
-  ladder?: { depth: number; gain: number; splits: number; wrong?: Wrong[]; mix?: Mix }[];
+  ladder?: { depth: number; gain: number; splits: number; wrong?: Wrong[]; mix?: Mix; rule?: string }[];
 }
 
 /** The tree with every node at `depth` levels below the root replaced by its leaf. */
@@ -507,7 +507,7 @@ export function learnability(g: CheapGraph, seed = 1, features: 'raw' | 'gfl' | 
     }
     return { wrong, tested: test.length, top: [...count.values()].sort((a, b) => b.n - a.n).slice(0, MIX_KEEP) };
   };
-  const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t), wrong: wrongOf(t), mix: mixOf(t) }; }) : undefined;
+  const ladder = features === 'skill' ? LADDER.map((d) => { const t = cut(tree, d); return { depth: d, gain: gainOf(t), splits: splits(t), wrong: wrongOf(t), mix: mixOf(t), rule: say(t, learnSettings.ruleDepth) }; }) : undefined;
   return { positions: sample.length, features, rule: say(tree, learnSettings.ruleDepth), tree: treeRight, fixed: fixedRight, gain, splits: splits(tree), ladder };
 }
 
@@ -532,6 +532,8 @@ export interface Skill {
   wrong?: Wrong[];
   /** That rule's commonest mistakes (day 41). */
   mix?: Mix;
+  /** That rule written out to learnSettings.ruleDepth levels (day 56). */
+  rule?: string;
 }
 export const MIN_GAIN = 0.05;
 
@@ -550,9 +552,9 @@ export function skillLadder(g: CheapGraph, seed = 1): Skill | null {
   const full = l.ladder!;
   const steps = full.map(({ depth, gain, splits }) => ({ depth, gain, splits }));
   const top = Math.max(...steps.map((x) => x.gain));
-  if (top < MIN_GAIN) return { steps, questions: 0, bits: 0, wrong: full[0].wrong, mix: full[0].mix };
+  if (top < MIN_GAIN) return { steps, questions: 0, bits: 0, wrong: full[0].wrong, mix: full[0].mix, rule: full[0].rule };
   const k = steps.findIndex((x) => x.gain >= 0.9 * top);
-  return { steps, questions: steps[k].splits, bits: Math.log2(1 + steps[k].splits), wrong: full[k].wrong, mix: full[k].mix };
+  return { steps, questions: steps[k].splits, bits: Math.log2(1 + steps[k].splits), wrong: full[k].wrong, mix: full[k].mix, rule: full[k].rule };
 }
 
 /** log2 of the cheap players' ratio, times the gain: depth that experience can climb. */

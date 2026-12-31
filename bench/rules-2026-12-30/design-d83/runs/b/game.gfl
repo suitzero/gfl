@@ -1,0 +1,10 @@
+; Crate yard: seven nested crates (1 = smallest, 7 = largest) stand in bay 1
+; of a five-bay loading dock. Smaller crates always sit on top of larger ones.
+; A crate can be lifted only if no smaller crate is in its bay (nothing on top),
+; and set down only in a bay holding no smaller crate. Get every crate to bay 5.
+(game crates
+  (state d<k> 1 :for k 1 7)                       ; d<k> = bay of crate k
+  (move m<b><k> :for k 1 7 b 1 5                  ; m<b><k>: carry crate k to bay b
+     :if (all (not (in d<j> d<k> b)) :for j 1 (- k 1))
+     d<k> b)
+  (won (all (= d<k> 5) :for k 1 7)))

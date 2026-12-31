@@ -1,0 +1,10 @@
+- The round-9 output prints no learnt rule even with --rule-depth N (only the ladder), so I could not see which features the tree used; --round 8 prints rules but for a different learner.
+- --seeds 1 --split 3 still printed split 1's ladder; I had to run all five splits with --split 3 to see split 3.
+- Best gain differs wildly between splits of the same game (0.05 to 0.69 here), yet each split's cut lands at depth 8 because only the share counts; a split that learns almost nothing still scores ~7.7. A minimum-gain floor or a reported confidence would make the score easier to trust.
+- Splits that learn better ask fewer questions (split 3: gain 0.69, 142-157 questions, 7.17 bits); the score rewards a target that stays just barely learnable rather than one a player can really master.
+- Whether a game is learnable at all flips on symmetry with no warning: the symmetric 5-window ring scores 7.7, every asymmetric offset set ({0,1,3}, {0,1,2,4,5}, ...) scores 0; I found this only by trial runs of ~2 minutes each.
+- Many neighbourhoods reach only 4,096-65,536 of the 2^18 positions or no won position at all; `ask reachable` tells you, but a depth run does not stop early or warn about it before running every learner.
+- :each in an inner for costs about 2-3 tokens per row, so a 5-offset neighbourhood costs 12 more tokens than a contiguous (for j 0 4 ...); a literal offset list like (for j [0 1 3] ...) would help.
+- Index arithmetic is the token hog: l<(k+j)%18> written twice in one assignment is ~20 of 67 tokens; a toggle shorthand (flip name) or an assignment that refers to its own target would halve the move.
+- Batch runs of four 2^18-position games take 1.5-3 minutes and exceed the 2-minute foreground timeout of my shell, so I had to background or chain them.
+- The start values have no effect on the score for a game whose positions are all reachable (I tested four starts: identical splits) — good, but nothing in task.md says the split is canonical, so I spent a run checking.
