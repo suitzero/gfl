@@ -16,9 +16,9 @@
  * run of elements) and the health clause (recompute `spotChecks` elements
  * from the trusted inputs and compare bits).
  *
- * What it does not do yet: split one element's reduction between workers (a
- * long dot product stays on one worker), or talk over a network. Workers are
- * threads.
+ * A sum longer than 1024 terms is split into blocks before the program gets
+ * here (split.ts), so its blocks are grains of their own. What it does not do
+ * yet: talk over a network. Workers are threads.
  */
 import {
   Supervisor, localPort, serveWorker, type FromWorker, type GrainGraph, type GrainKernel, type SupervisorStats, type ToWorker, type WorkerPort,

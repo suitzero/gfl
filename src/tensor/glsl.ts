@@ -130,6 +130,13 @@ export function compileTensorGLSL(program: TensorProgram | string, dimOverrides:
           if (saved === undefined) vars.delete(e.index); else vars.set(e.index, saved);
           const init = e.op === 'sum' ? '0.0' : e.op === 'max' ? '(-INF)' : 'INF';
           const step = e.op === 'sum' ? `${acc} = ${acc} + ${eb};` : `${acc} = ${e.op}(${acc}, ${eb});`;
+          if (e.block) {
+            // one block of a long sum (split.ts): k runs from (block index) x size and stops before total
+            const base = fresh('b'), of = vars.get(e.block.of);
+            if (!of) throw new Error(`No index '${e.block.of}'`);
+            out.push(`float ${acc} = 0.0;`, `int ${base} = int(${of}) * ${e.block.size};`, `for (int ${k} = ${base}; ${k} < min(${base} + ${e.block.size}, ${e.block.total}); ${k}++) {`, ...body.map((l) => `  ${l}`), `  ${step}`, '}');
+            return acc;
+          }
           out.push(`float ${acc} = ${init};`, `for (int ${k} = 0; ${k} < ${n}; ${k}++) {`, ...body.map((l) => `  ${l}`), `  ${step}`, '}');
           return acc;
         }

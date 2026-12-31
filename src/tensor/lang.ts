@@ -13,7 +13,8 @@
  *   (output y)
  *
  * Everything is float32 and every element is computed by one evaluation whose
- * reductions run in a fixed order (the reduced index going up). So how the
+ * reductions run in a fixed order (the reduced index going up; a sum of more
+ * than 1024 terms in blocks of 1024, each going up, then the blocks, split.ts). So how the
  * elements are split between threads or machines can never change a bit of the
  * result, which is what the VM (src/tensor/vm.ts) and the judge rely on.
  *
@@ -43,7 +44,13 @@ export type Expr =
   | { k: 'ref'; name: string; args: Expr[]; line: number; column: number }
   | { k: 'op'; op: string; args: Expr[]; line: number; column: number }
   | { k: 'if'; c: Expr; a: Expr; b: Expr }
-  | { k: 'reduce'; op: 'sum' | 'max' | 'min'; index: string; dim: DimRef; body: Expr };
+  | { k: 'reduce'; op: 'sum' | 'max' | 'min'; index: string; dim: DimRef; body: Expr; block?: SumBlock };
+
+/**
+ * One block of a long sum (split.ts): the index runs from (index `of`) x size, `size` values up, and stops
+ * before `total`. Only the rewrite writes it; a program cannot.
+ */
+export interface SumBlock { of: string; size: number; total: number }
 
 /** A size written in the program: a dim name (rebindable) or a literal. */
 export type DimRef = { name: string } | { size: number };

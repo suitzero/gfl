@@ -342,6 +342,21 @@ Fresh agents, told the requirement in the task statement:
 
 Both got there, but the NumPy answer did it by giving up batching: at B = 256, D = 1024, F = 4096, V = 1024 the agent's loop takes 178 ms against 65 ms for the batched product on the same machine. The GFL program keeps its batch, on the interpreter, StreetVM's workers or the GPU, and its bits stay the same. That is the kind of difference section 6 predicted: not in pass rates, which a strong model keeps high, but in what the conventional stack has to give up or add (a loop here; a fixed-order kernel or a numerics policy at scale) to say the same thing.
 
+## 10. One element's sum on many workers
+
+The VM splits a program by elements, so an element whose value is one long sum (a loss over a whole data set, a dot product over a million terms) was one grain on one worker, and the supervisor's spot check recomputed all of it again. Since 2026-12-31 every `(sum [k K] e)` with K above 1024 is rewritten before anything compiles it (`src/tensor/split.ts`): a tensor of partial sums, one element per block of 1024 terms, and a short sum over the blocks. The interpreter, StreetVM's workers and the GPU all compile the rewritten program, so they add in the same order (each block going up, then the blocks going up) and give the same bits whichever worker computes which block. A block is a reduction of its own kind that starts at its block's first term, so reading the index costs no more than in the sum as written. Sums of 1024 terms or fewer keep the bits they always had, and every task in this document is unchanged (`gfl ml adversary --check` passes as before).
+
+The sum of x(k)² over 4,194,304 float32 values, 4 vCPUs, worker threads under Bun, median of 3:
+
+| run | before | after | same bits on every run |
+|---|---|---|---|
+| one thread, no VM | 54 ms | 59 ms | |
+| 1 worker | 305 ms (1 grain) | 148 ms (65 grains) | yes |
+| 2 workers | 307 ms | 94 ms | yes |
+| 4 workers | 351 ms | 91 ms | yes |
+
+NumPy's own table in section 4 shows the other side: splitting a reduction in two changes most elements' last bits (57,567 of 65,536 at n = 256), so a NumPy program that shards a sum across processes has to fix the blocking itself to stay reproducible.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
@@ -369,7 +384,8 @@ Both got there, but the NumPy answer did it by giving up batching: at B = 256, D
 2. Tasks where the conventional stack needs more parts: distributed,
    fault-tolerant and batched versions of the same kernels, graded on the
    same clauses, to measure what "simpler" saves. Batched: done, `serve`,
-   section 9. Distributed and fault-tolerant versions are next.
+   section 9. One element's sum shared by workers with fixed bits: done,
+   section 10. A task that grades sharded NumPy answers is next.
 3. Tensor-level functions and views in the language, so a block is a few
    lines. Functions done: blocks, section 8. Views (heads without `floor`, transposes) are next.
 4. ~~Run `gfl ml adversary` in CI next to the picture judge's.~~ Done (2026-12-30): CI runs `gfl ml adversary --check --stacks gfl`, which fails if the full spec accepts a wrong answer or rejects a right one (the NumPy stack needs NumPy, which CI does not install).
