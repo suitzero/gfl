@@ -420,6 +420,12 @@ That last guess was wrong. A CPU profile of `gfl ml bench` (later the same day) 
 
 Before, more workers made it slower, because each one paid the start-up. A worker now answers its first message after about 65 ms, and every `gfl` command starts in about 90 ms against 530. The rest of the gap to one thread is worker start-up and the round trips between `tiny-lm`'s dependent levels.
 
+## 14. Workers that can be lost
+
+The `shard` loss again, as `shard-ft`, with a new `faults` clause. A NumPy answer is called with `shards` and `run`: `run(f, *args)` runs `f(*args)` "on a worker" and returns its result, except that on the calls the checker chooses the worker is lost and `run` raises `run.WorkerLost`. The answer has to send at least `shards` calls through `run`, redo lost work, and give the bits of a run that lost nothing (the checker loses calls 0; 2 and 3; and 1, 4 and 5). A GFL answer is the same five-line program as `shard`: it runs on four VM workers, and the checker kills a worker that still holds work, after the first answer and after the fourth, and compares the bits with one thread. Wrong answers it catches: skipping a lost worker's rows, not retrying, and computing everything on one machine without `run`.
+
+Two agents, one per stack, each passed: the GFL answer is 6 lines (a macro for the square inside the sum), the NumPy answer 47 (fixed blocks of rows, a retry loop around `run`, block sums added in order; bench/ml-2026-12-31/shard-ft). The GFL agent also found two faults in the checker. Its kill fired after a worker's first answer whether or not the worker held more work, so on a program with few grains nothing was lost and the check passed with "0 deaths"; the kill now waits for a worker that holds work, and the clause fails if none ever does, rather than pass untested. And its first draft, with a tensor of squared differences as a separate step (24,000 grains of one element), did not finish the VM checks within 120 seconds, which is the next thing to fix.
+
 ## Limitations
 
 - One trial per task and stack, 8 tasks: a difference of a check or two is
@@ -449,7 +455,7 @@ Before, more workers made it slower, because each one paid the start-up. A worke
    same clauses, to measure what "simpler" saves. Batched: done, `serve`,
    section 9. One element's sum shared by workers with fixed bits: done,
    section 10. Sharded answers graded on the same bits for any worker count:
-   done, `shard`, section 12. A fault-tolerant NumPy version is next.
+   done, `shard`, section 12. Lost workers: done, `shard-ft`, section 14.
 3. Tensor-level functions and views in the language, so a block is a few
    lines. Functions done: blocks, section 8. Views (heads without `floor`): done, section 11.
    Transposes are still written as tensors.

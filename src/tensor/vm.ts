@@ -145,7 +145,8 @@ export interface TensorVMOptions {
   /** Elements of each grain the supervisor recomputes to check it. */
   spotChecks?: number;
   /** Fault injection: stop worker `worker` without telling the supervisor once it has delivered `afterGrains` grains. */
-  crash?: { worker: number; afterGrains: number };
+  /** Kill `worker` (any worker if left out) once it has answered `afterGrains` grains and still holds work. */
+  crash?: { worker?: number; afterGrains: number };
   /** Fault injection: worker `worker` returns a share `amount` of wrong elements. */
   lie?: { worker: number; amount: number };
   tickMs?: number;
@@ -157,6 +158,8 @@ export type TensorVMStats = SupervisorStats & {
   ms: number;
   /** Grains computed again: a caught liar's, and everything computed from them. */
   redone: number;
+  /** Grains the crashed worker held when it was killed (`crash`), or undefined if it never was. */
+  killedHolding?: number;
 };
 
 const shared = (a: Float32Array): Float32Array => {
@@ -211,13 +214,18 @@ export async function runTensorVM(o: TensorVMOptions): Promise<{ outputs: Values
   });
   const delivered = new Map<number, number>();
   let crash = o.crash;
+  let killedHolding: number | undefined;
   sup.on((e) => {
     if (e.kind === 'spawn' && o.lie && e.worker === o.lie.worker) sup.setFault(e.worker, 'lie', o.lie.amount);
-    if (e.kind === 'grain' && crash && e.worker === crash.worker) {
-      const n = (delivered.get(e.worker) ?? 0) + 1;
-      delivered.set(e.worker, n);
-      if (n >= crash.afterGrains) {
+    if (e.kind === 'grain' && crash && (crash.worker === undefined || e.worker === crash.worker)) {
+      const who = crash.worker ?? -1;
+      const n = (delivered.get(who) ?? 0) + 1;
+      delivered.set(who, n);
+      // 2026-12-31: only while it still holds work, so that something is lost and must be redone (killed
+      // between grains, a worker loses nothing, and an agent saw a faults check pass with 0 deaths)
+      if (n >= crash.afterGrains && sup.inflight(e.worker) > 0) {
         // the worker vanishes: it stops answering, and nobody tells the supervisor
+        killedHolding = sup.inflight(e.worker);
         sup.crash(e.worker);
         crash = undefined;
       }
@@ -236,7 +244,7 @@ export async function runTensorVM(o: TensorVMOptions): Promise<{ outputs: Values
     const stats = await (timeout ? Promise.race([sup.run(), timeout]) : sup.run());
     if (!stats.ok) throw new Error('every worker died and restarts are used up');
     const redone = stats.deaths.reduce((n, d) => n + d.redone, 0) + stats.downstream;
-    return { outputs: finishWith(sup.accepted()), stats: Object.assign(stats, { ms: Date.now() - t0, redone }) };
+    return { outputs: finishWith(sup.accepted()), stats: Object.assign(stats, { ms: Date.now() - t0, redone, killedHolding }) };
   } finally {
     clearTimeout(timer);
   }

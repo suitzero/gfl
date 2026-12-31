@@ -37,6 +37,13 @@ export type Clause =
    * with `shards` = each count and must split the work itself; a GFL answer runs on that many VM workers.
    */
   | { kind: 'shards'; counts: number[] }
+  /**
+   * 2026-12-31: workers can be lost. A NumPy answer is called with `shards` and `run`, which runs a function on a
+   * worker and raises run.WorkerLost on the calls numbered in each list of `lose`; it must redo that work and give
+   * the bits of a run where nothing is lost, and send at least `shards` calls through `run`. A GFL answer runs on
+   * `shards` VM workers, once for each number in `kill`, killing the worker that gives that answer (counting all workers' answers) if it still holds work, else the next one that does.
+   */
+  | { kind: 'faults'; shards: number; lose: number[][]; kill: number[] }
   /** Day 41: the answer compiled to GLSL gives the interpreter's outputs on the GPU (GFL answers only). */
   | ({ kind: 'gpu' } & Tol);
 
@@ -56,8 +63,8 @@ export interface JudgeOptions {
   gpu?: (prog: GLProgram, inputs: Record<string, Float32Array>) => Promise<Record<string, Float32Array>>;
 }
 
-interface Case { label: string; dims: Record<string, number>; inputs: Values; extra?: Record<string, number> }
-type Out = { ok: true; shape: number[]; data: Float32Array } | { ok: false; error: string };
+interface Case { label: string; dims: Record<string, number>; inputs: Values; extra?: Record<string, number | number[]> }
+type Out = { ok: true; shape: number[]; data: Float32Array; calls?: number } | { ok: false; error: string };
 
 function lineCount(source: string, comment: string): number {
   return source.split('\n').filter((l) => { const t = l.trim(); return t !== '' && !t.startsWith(comment); }).length;
@@ -151,7 +158,7 @@ export async function judgeML(task: MLTask, answer: Answer, opts: JudgeOptions =
         plan.push({ clause, cases: [example, ...alone], want: () => null });
         break;
       }
-      case 'deterministic': case 'gpu': break;
+      case 'deterministic': case 'gpu': case 'faults': break;
     }
   }
   const all = plan.flatMap((p) => p.cases);
@@ -193,6 +200,8 @@ export async function judgeML(task: MLTask, answer: Answer, opts: JudgeOptions =
 
   const shardClause = clauses.find((c): c is Extract<Clause, { kind: 'shards' }> => c.kind === 'shards');
   if (shardClause) results.push(await sharded(task, answer, shardClause, opts, example));
+  const faultClause = clauses.find((c): c is Extract<Clause, { kind: 'faults' }> => c.kind === 'faults');
+  if (faultClause) results.push(await faulty(task, answer, faultClause, opts, example));
   const det = clauses.find((c): c is Extract<Clause, { kind: 'deterministic' }> => c.kind === 'deterministic');
   if (det) results.push(await determinism(task, answer, det, opts, example));
   const gpuClause = clauses.find((c): c is Extract<Clause, { kind: 'gpu' }> => c.kind === 'gpu');
@@ -261,6 +270,48 @@ async function sharded(task: MLTask, answer: Answer, clause: Extract<Clause, { k
   return bad.length
     ? fail(`${bad.map((n) => `${n} shards: ${diffs[clause.counts.indexOf(n)]} elements`).join(', ')} differ from ${clause.counts[0]} shard${clause.counts[0] > 1 ? 's' : ''}`)
     : { kind: 'shards', pass: true, error: 0, detail: `same bits on ${clause.counts.join(', ')} ${answer.stack === 'numpy' ? 'shards' : 'VM workers'}` };
+}
+
+/** The `faults` clause: lost workers change nothing. */
+async function faulty(task: MLTask, answer: Answer, clause: Extract<Clause, { kind: 'faults' }>, opts: JudgeOptions, example: Case): Promise<ClauseResult> {
+  const fail = (detail: string): ClauseResult => ({ kind: 'faults', pass: false, error: Infinity, detail });
+  const n = clause.shards;
+  if (answer.stack === 'numpy') {
+    if (!/def\s+solve\s*\([^)]*(\brun\b|\*\*)/.test(answer.source)) return fail('solve takes no run argument, so no work goes to the workers');
+    const patterns = [[], ...clause.lose];
+    const runs = runAnswer(task, answer, patterns.map((lose) => ({ ...example, label: lose.length ? `losing calls ${lose.join(', ')}` : 'losing nothing', extra: { shards: n, run: lose } })));
+    const parts: string[] = [];
+    for (let i = 0; i < runs.length; i++) {
+      const o = runs[i];
+      const label = patterns[i].length ? `losing call${patterns[i].length > 1 ? 's' : ''} ${patterns[i].join(', ')}` : 'losing nothing';
+      if (!o.ok) return fail(`${label}: ${o.error}`);
+      if ((o.calls ?? 0) < n) return fail(`${label}: only ${o.calls ?? 0} of the work went through run, for ${n} shards`);
+      const d = i ? sameBits(o.data, (runs[0] as Extract<Out, { ok: true }>).data) : 0;
+      if (d) return fail(`${label}: ${d} elements differ from a run that lost nothing`);
+      parts.push(`${label} (${o.calls} calls)`);
+    }
+    return { kind: 'faults', pass: true, error: 0, detail: `same bits ${parts.join('; ')}` };
+  }
+  if (!opts.spawn) return fail('no way to start VM workers');
+  let single: Float32Array;
+  try {
+    single = evaluate(compile(answer.source, example.dims), example.inputs)[task.output.name].data;
+  } catch (e) {
+    return fail((e as Error).message);
+  }
+  const parts: string[] = [];
+  for (const after of clause.kill) {
+    try {
+      const { outputs, stats } = await runTensorVM({ source: answer.source, dims: example.dims, inputs: example.inputs, workers: n, spawn: opts.spawn, grain: 1, crash: { afterGrains: after }, timeoutMs: 120_000 });
+      const d = sameBits(outputs[task.output.name].data, single);
+      if (d) return fail(`${n} VM workers, one killed after answer ${after}: ${d} elements differ from one thread`);
+      if (stats.killedHolding === undefined) return fail(`${n} VM workers: no worker held work after answer ${after}, so killing one tests nothing (the program has too few grains)`);
+      parts.push(`one killed after answer ${after}, holding ${stats.killedHolding} grain${stats.killedHolding > 1 ? 's' : ''} (${stats.deaths.length} declared dead, ${stats.hedges} sent again to others)`);
+    } catch (e) {
+      return fail(`VM run failed: ${(e as Error).message}`);
+    }
+  }
+  return { kind: 'faults', pass: true, error: 0, detail: `same bits as one thread on ${n} VM workers, ${parts.join('; ')}` };
 }
 
 async function determinism(task: MLTask, answer: Answer, clause: Extract<Clause, { kind: 'deterministic' }>, opts: JudgeOptions, example: Case): Promise<ClauseResult> {

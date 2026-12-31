@@ -1,0 +1,6 @@
+(dim N 6000) (dim C 4)
+(input p [N C])
+(input t [N C])
+(define (sq u) (* u u))
+(tensor y [c C] (/ (sum [n N] (sq (- (p n c) (t n c)))) N))
+(output y)

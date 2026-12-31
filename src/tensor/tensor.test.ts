@@ -133,6 +133,17 @@ describe.skipIf(!hasNumpy)('ML judge on NumPy answers', () => {
     const v = await judgeML(task, { stack: 'numpy', file, source: naive }, { only: ['matches', 'stable'] });
     expect(v.clauses.map((c) => [c.kind, c.pass])).toEqual([['matches', true], ['stable', false]]);
   }, 60_000);
+  it('faults: a retried shard keeps the bits, a skipped one does not (2026-12-31)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gfl-ml-test-'));
+    const task = findTask('shard-ft');
+    const grade = async (name: string, source: string) => {
+      const file = join(dir, `${name}.py`);
+      writeFileSync(file, `import numpy as np\n\n${source}\n`);
+      return (await judgeML(task, { stack: 'numpy', file, source }, { only: ['faults'] })).clauses[0];
+    };
+    expect((await grade('answer', task.numpy)).pass).toBe(true);
+    for (const w of ['skip-lost', 'no-retry', 'one-machine']) expect((await grade(w, task.wrong.find((x) => x.name === w)!.numpy!)).pass).toBe(false);
+  }, 60_000);
 });
 
 describe('tensor programs compile to GLSL (day 39)', () => {
