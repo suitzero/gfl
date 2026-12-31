@@ -19,7 +19,7 @@ import { mulberry } from './judge';
 import { gflRuleText, gflDesignText } from './report';
 import { lengthOf, stripPython } from './measure';
 import { cheapPlayers, type Cheap } from './cheap';
-import { learnability, learntDepth, naturalOrder, skillLadder, type Learnt, type Skill } from './learn';
+import { learnability, learntDepth, naturalOrder, skillLadder, type Learnt, type Skill, MIN_GAIN } from './learn';
 import { DESIGN_MAX_TOKENS } from './task';
 
 export const DEPTH_LIMIT = 300_000;
@@ -64,6 +64,8 @@ export interface Depth {
   skill?: Skill | null;
   /** Skill depth in bits for each of `depthSettings.seeds` ways of splitting positions into studied and tested (seed 1 first). */
   skillSeeds?: number[];
+  /** Day 51: each split's ladder (the first is skill's), so a designer can see how close each cut was. */
+  skillSplits?: SplitLadder[];
   /** The positions farthest from the start (fewest moves to reach them), farthest first, with their values when known. */
   far?: { distance: number; values: number[] | null; won: boolean }[];
   error?: string;
@@ -268,7 +270,13 @@ function measure(gr: Graph, tokens: number, bigNumbers: string[]): Depth {
   for (let h = 0; h < fq2.length; h++) for (let m = 0; m < M; m++) { const t = edges[fq2[h] * M + m]; if (t >= 0 && dAll[t] < 0) { dAll[t] = dAll[fq2[h]] + 1; fq2.push(t); } }
   const far = fq2.slice(-FAR_KEEP).reverse().map((i) => ({ distance: dAll[i], values: gr.vecs?.[i] ?? null, won: !!won[i] }));
   const skill = learn ? skillLadder(gr) : undefined; // seed 1, which the first of skillSeeds reuses
-  return { kept: goal < 0 && !gr.tooBig ? keptFromStart(gr.vecs) : undefined, positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill, skillSeeds: learn && depthSettings.seeds > 1 ? Array.from({ length: depthSettings.seeds }, (_, k) => (k === 0 ? skill : skillLadder(gr, k + 1))?.bits ?? 0) : undefined };
+  return { kept: goal < 0 && !gr.tooBig ? keptFromStart(gr.vecs) : undefined, positions: count, tooBig: gr.tooBig, shortest: goal < 0 ? null : solution.length, solution, randomWins, tokens, bigNumbers, moves, unused, offPath: count ? 1 - onPath / count : 0, wrongTurns: count ? wrong / count : 0, wrongTurnCost: wrongCost, cheap, far, learnt: learn ? learnability(gr) : undefined, learntGfl: learn ? learnability(gr, 1, 'gfl') : undefined, learntGfl2: learn ? learnability(gr, 1, 'gfl2') : undefined, learntOwn: learn ? learnability(gr, 1, 'own') : undefined, skill, ...seedsOf(gr, !!learn, skill) };
+}
+
+function seedsOf(gr: Graph, learn: boolean, skill: ReturnType<typeof skillLadder> | undefined): Pick<Depth, 'skillSeeds' | 'skillSplits'> {
+  if (!learn || depthSettings.seeds <= 1) return {};
+  const skillSplits = Array.from({ length: depthSettings.seeds }, (_, k) => splitOf(k === 0 ? skill : skillLadder(gr, k + 1)));
+  return { skillSplits, skillSeeds: skillSplits.map((x) => x.bits) };
 }
 
 const none = (tokens: number, bigNumbers: string[], error: string): Depth => ({ positions: 0, tooBig: false, shortest: null, solution: [], randomWins: 0, tokens, bigNumbers, moves: [], unused: [], offPath: 0, wrongTurns: 0, wrongTurnCost: 0, error });
@@ -280,9 +288,27 @@ export function depthGFL(source: string, limit = DEPTH_LIMIT, provided: Provided
 /** A game explored once, measured whole or one split at a time (day 37: a batch worker reuses it). */
 export type Explored = ReturnType<typeof exploreGFL>;
 export const depthOfExplored = (e: Explored): Depth => ('graph' in e ? measure(e.graph, e.tokens, e.bigNumbers) : e);
-export const skillBitsOfExplored = (e: Explored, seed: number): number => ('graph' in e ? skillLadder(e.graph, seed)?.bits ?? 0 : 0);
+/** One split's skill: its bits and its ladder (gain and questions by depth). */
+export interface SplitLadder { bits: number; steps: { depth: number; gain: number; splits: number }[] }
+const splitOf = (sk: { bits: number; steps: SplitLadder['steps'] } | null | undefined): SplitLadder => ({ bits: sk?.bits ?? 0, steps: sk?.steps ?? [] });
 
-/** Skill depth in bits for one split (seed) alone. */
+/** Skill depth for one split (seed) alone, with its ladder. */
+export const skillOfExplored = (e: Explored, seed: number): SplitLadder => splitOf('graph' in e ? skillLadder(e.graph, seed) : null);
+
+/**
+ * One line per split: the gain at each depth as a share of that split's best, and where the 90% cut fell.
+ * Two designers wrote that only the first split's ladder was shown while the score is the middle split.
+ */
+export function splitLines(splits: SplitLadder[]): string[] {
+  const order = splits.map((_, i) => i).sort((a, b) => splits[a].bits - splits[b].bits);
+  const middle = order[order.length >> 1];
+  return splits.map((sp, i) => {
+    const top = Math.max(0, ...sp.steps.map((x) => x.gain));
+    const cut = sp.steps.find((x) => top >= MIN_GAIN && x.gain >= 0.9 * top);
+    const shares = sp.steps.filter((x) => x.depth >= 3).map((x) => `${x.depth}: ${top > 0 ? Math.round((100 * x.gain) / top) : 0}%`).join(', ');
+    return `  split ${i + 1}: best gain ${top.toFixed(2)}; share of it by depth ${shares}; cut at depth ${cut ? cut.depth : 0}, ${sp.bits.toFixed(2)} bits${i === middle ? '  <- the score' : ''}`;
+  });
+}
 
 /** Every position of a GFL game and its moves, or a Depth that says why there is no graph. */
 export function exploreGFL(source: string, limit: number, provided: Provided, progress?: (line: string) => void): { graph: Graph; tokens: number; bigNumbers: string[] } | Depth {

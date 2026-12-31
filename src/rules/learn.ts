@@ -680,7 +680,7 @@ export interface Skill {
   /** That rule's commonest mistakes (day 41). */
   mix?: Mix;
 }
-const MIN_GAIN = 0.05;
+export const MIN_GAIN = 0.05;
 
 /**
  * Day 21: depth as the length of what a skilled player knows. The learner may point at a move by
