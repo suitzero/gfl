@@ -1,0 +1,7 @@
+- A loop inside a move can't read the position (:where or bounds), so "flip everything above the spatula at height s" can't be written cheaply; I dropped a spatula-position design (92 tokens, and the error "Unknown name 's' in (for ...)").
+- The 80-token cap rules out most two-mechanism machines: a 3x3 sliding block costs 126 tokens, and grid moves with edge guards are the most expensive part.
+- No cheap way to say "this tile has no back face" (symmetric pieces mixed with two-sided ones); 0 is the only sign-free value, so mixed tile sets either blow past 300,000 positions or can't be written.
+- Results near the 90% cut swing a lot between splits (5.29 to 7.06 for the same game), so telling two close designs apart takes several full 5-split runs.
+- Running several games at once with the learner went past the shell's 2-minute timeout; a progress line per game on stdout (not only per split on stderr) would help.
+- No way to price a variant's tokens and validity in one go across many files except running tokens per file; a "rules tokens a.gfl b.gfl" batch mode would help.
+- Wanted a ring/wrap reversal without paying for % index arithmetic: the ring version cost 82 tokens, the straight one 77.

@@ -265,6 +265,13 @@ function options(items: SExpr[], where: string, allowed: string[]): Options {
       if (!values.length) throw new RuleError(`:each [${names.join(' ')}] needs rows of values in ${where}`);
       out.loops.push({ vars: names, values });
       i = j - 1;
+    } else if (it.value === 'dirs') {
+      // Day 66: :dirs d 7 is :each [d] [1] [-1] [7] [-7], the four neighbours on a row of rows 7 wide. Two
+      // designers of grid games in one round paid 13 of their 80 tokens for that list.
+      const v = items[i + 1], w = items[i + 2] && staticNumber(items[i + 2]);
+      if (v?.kind !== 'symbol' || !Number.isInteger(w) || !w) throw new RuleError(`:dirs takes a name and a grid width, as in :dirs d 7, in ${where}`);
+      out.loops.push({ vars: [v.value], values: [[1], [-1], [w!], [-w!]] });
+      i += 2;
     } else if (it.value === 'where') out.whereC = items[++i];
     else if (it.value === 'if') out.guard = items[++i];
     else if (it.value === 'else') out.otherwise = items[++i];
@@ -688,7 +695,7 @@ export function parseRuleGame(source: string, provided: Provided = {}, check = t
   const moveForms: List[] = [];
   const lawForms: List[] = [];
   const empty: Env = new Map();
-  const FAMILY = ['for', 'each', 'where'];
+  const FAMILY = ['for', 'each', 'where', 'dirs'];
 
   for (const f of body) {
     const h = head(f);
@@ -862,7 +869,7 @@ export function parseRuleGame(source: string, provided: Provided = {}, check = t
               if (staticNumber(xs[t + 1]) === null || staticNumber(xs[t + 2]) === null) break;
             }
             const [loops, j] = rangeLoops(xs, 0);
-            const rest = options(xs.slice(j), `(for ...) in ${where}`, ['where', 'each', 'for']);
+            const rest = options(xs.slice(j), `(for ...) in ${where}`, ['where', 'each', 'for', 'dirs']);
             loops.push(...rest.loops);
             if (!loops.length) {
               const bad = [xs[1], xs[2]].find((x) => x !== undefined && staticNumber(x) === null);

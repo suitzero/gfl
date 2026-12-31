@@ -1,0 +1,7 @@
+- The 80-token cap made a real Sokoban push (box-ahead check plus two-cell update) cost ~100 tokens, so I had to switch to a swap mechanic; a built-in "neighbour in direction d" or push primitive would have let the classic rule fit.
+- Each call of a one-argument function like (b d) costs 3 tokens and negative literals in :each rows cost extra, so four grid directions alone eat 13 tokens; I wanted a cheap way to say "the four grid directions of width W".
+- No 2D family with bounds: wrapping needs % in every built name (8 tokens), so I padded the grid with two rows of wall cells to make c<p+i> safe; a bounded-grid state form would remove this.
+- Adding a third goal cell to (won (= c15 c45 3)) costs 2 tokens and pushed me over the cap; I wanted a cheap "these cells all equal v" or a target layout given as free start-style data.
+- Games with three identical crates ran 4-6 minutes per full measurement (vs ~10 s with two), and the run gives no progress estimate before the first split finishes, which made the 40-minute budget hard to plan.
+- A level whose goal cell was accidentally a wall just reported "no won position is reachable"; a warning that a goal cell can never hold the value would have saved a run.
+- rules tokens --expr rejects fragments that are not whole forms (e.g. "(move m<d>"), so pricing a partial form needed workarounds.

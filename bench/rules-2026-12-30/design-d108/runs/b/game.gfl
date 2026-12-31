@@ -1,0 +1,19 @@
+; Porter: a porter walks a walled room and always carries exactly one thing.
+; Stepping onto a tile swaps what it carries with what lies there
+; (0 = wall, 1 = bare floor / empty hand, 3 = crate). Bring crates to the
+; two corner pads (cells 15 and 45). An item moves only by the step-in,
+; step-on, step-back dance, and every walk drags whatever lies on the path.
+(game carry
+  (state p 15 h 1 c<k> [0 0 0 0 0 0 0
+                        0 0 0 0 0 0 0
+                        0 1 1 1 1 1 0
+                        0 1 0 3 0 1 0
+                        0 1 1 3 1 1 0
+                        0 1 0 3 0 1 0
+                        0 1 1 1 1 1 0
+                        0 0 0 0 0 0 0
+                        0 0 0 0 0 0 0] :for k 0 62)
+  (let (b i) c<p+i>)                                  ; the tile i steps from the porter
+  (move m<d> :each [d] [1] [-1] [7] [-7] :if (b d)    ; walk right, left, down, up; walls stop it
+    p (+ p d) h (b d) (b d) h)                        ; swap hand and tile
+  (won (= c15 c45 3)))
