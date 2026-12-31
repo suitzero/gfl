@@ -119,3 +119,34 @@ describe('positions a rule plays wrongly (day 33)', () => {
     for (const x of w) { expect(x.values).toHaveLength(6); expect(x.best).not.toContain(x.chose); }
   }, 60_000);
 });
+
+describe('day 58: presses that win, solved modulo a prime', () => {
+  it('on wired lamps (each button flips its own lamp and both neighbours on a ring of 7), the first press it names is a best move', async () => {
+    const { linearFeatures } = await import('./questions');
+    const L = 7;
+    const flip = (s: number, m: number) => s ^ (1 << m) ^ (1 << ((m + 1) % L)) ^ (1 << ((m + L - 1) % L));
+    const ring = graph(1 << L, L, flip, (s) => s === 0, (s) => Array.from({ length: L }, (_, k) => (s >> k) & 1));
+    ring.moves = Array.from({ length: L }, (_, m) => `b${m + 1}`);
+    const sample = Array.from({ length: (1 << L) - 1 }, (_, i) => i + 1);
+    const raw = sample.map((s) => ring.vecs![s]!);
+    const [first, presses] = linearFeatures(ring, sample, raw, new Array(L).fill(0));
+    expect(first.text).toContain('mod 2');
+    // breadth-first distances to the won position, to check the named press brings it one step closer
+    const dist = new Map<number, number>([[0, 0]]);
+    for (let frontier = [0], d = 1; frontier.length; d++) {
+      const next: number[] = [];
+      for (const s of frontier) for (let m = 0; m < L; m++) { const t = flip(s, m); if (!dist.has(t)) { dist.set(t, d); next.push(t); } }
+      frontier = next;
+    }
+    sample.forEach((s, i) => {
+      const m = first.at(raw[i]);
+      expect(dist.get(flip(s, m))).toBe(dist.get(s)! - 1);
+      expect(presses.at(raw[i])).toBe(dist.get(s));
+    });
+  });
+  it('asks nothing of a game whose moves are not sums', async () => {
+    const { linearFeatures } = await import('./questions');
+    const g = graph(30, 2, (s, m) => (m === 0 ? Math.min(29, s + 1) : Math.max(0, s - 1)), (s) => s === 0, (s) => [s]);
+    expect(linearFeatures(g, [1, 2, 3, 4], [[1], [2], [3], [4]], [0])).toEqual([]);
+  });
+});
