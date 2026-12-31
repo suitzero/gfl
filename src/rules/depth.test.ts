@@ -250,6 +250,13 @@ describe('day 60: rules rule checks a strategy over every position', () => {
     expect(good.positions).toBeGreaterThan(0);
     expect(good.right).toBe(good.positions);
     expect(good.order).toEqual(['b1', 'b2', 'b3', 'b4']);
+    // a rule that cannot be evaluated somewhere is wrong there, with the reason, not an error for the whole check
+    const empty = checkRule(game, '(- (min k :for k 1 4 :where (= l<k> 1)) 1)');
+    expect(empty.error).toBeUndefined();
+    expect(empty.right).toBe(empty.positions);
+    const never = checkRule(game, '(min k :for k 1 4 :where (= l<k> 7))');
+    expect(never.right).toBe(0);
+    expect(never.wrong[0].chose).toContain('no value');
     const bad = checkRule(game, '0');
     expect(bad.right).toBeLessThan(bad.positions);
     expect(bad.wrong.length).toBeGreaterThan(0);

@@ -30,8 +30,9 @@ export function withForms(source: string, forms: string[]): string {
 
 export function checkRule(source: string, move: string, lets: string[] = [], keep = 10, provided: Provided = {}): RuleCheck {
   const full = withForms(source, [...lets, `(let __rule ${move})`]);
-  const g = parseRuleGame(full, provided);
-  const explored = exploreGFL(full, DEPTH_LIMIT, provided);
+  const g = parseRuleGame(full, provided, false);
+  // the game itself is explored; the rule and its lets are only read at its positions (lets add no state)
+  const explored = exploreGFL(source, DEPTH_LIMIT, provided);
   if (!('graph' in explored)) return { positions: 0, right: 0, order: [], wrong: [], names: g.names, error: explored.error || (explored.tooBig ? `more than ${DEPTH_LIMIT} positions` : 'the game could not be explored') };
   const gr = explored.graph;
   const M = gr.moves.length;
@@ -44,10 +45,12 @@ export function checkRule(source: string, move: string, lets: string[] = [], kee
     positions++;
     const best: number[] = [];
     for (let m = 0; m < M; m++) { const t = gr.edges[s * M + m]; if (t >= 0 && toGo[t] === toGo[s] - 1) best.push(m); }
-    const v = valueOf(g, gr.vecs![s]!, '__rule');
+    // Day 65: a rule that cannot be evaluated at a position (an empty min with no :else) is wrong there, not a stop
+    let v: number, why = '';
+    try { v = valueOf(g, gr.vecs![s]!, '__rule'); } catch (e) { v = NaN; why = (e as Error).message; }
     const m = Number.isInteger(v) && v >= 0 && v < M ? order[v] : -1;
     if (m >= 0 && best.includes(m)) { right++; continue; }
-    if (wrong.length < keep) wrong.push({ values: gr.vecs![s]!, chose: m >= 0 ? gr.moves[m] : `(no move: ${v})`, best: best.map((b) => gr.moves[b]) });
+    if (wrong.length < keep) wrong.push({ values: gr.vecs![s]!, chose: m >= 0 ? gr.moves[m] : why ? `(no value: ${why})` : `(no move: ${v})`, best: best.map((b) => gr.moves[b]) });
   }
   return { positions, right, order: order.map((m) => gr.moves[m]), wrong, names: g.names };
 }

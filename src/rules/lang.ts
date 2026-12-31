@@ -672,7 +672,8 @@ function expandFunctions(body: SExpr[]): SExpr[] {
   return rest.map((f) => expand(f, 0));
 }
 
-export function parseRuleGame(source: string, provided: Provided = {}): RuleGame {
+/** `check`: read every let and try every move at the start, to fail early (off for `rules rule`, whose rule may have no value at the start). */
+export function parseRuleGame(source: string, provided: Provided = {}, check = true): RuleGame {
   const forms = readForms(source);
   const game = forms.find((f) => head(f) === 'game') as List | undefined;
   if (!game) throw new RuleError('A rule game is one (game name ...) form');
@@ -931,6 +932,7 @@ export function parseRuleGame(source: string, provided: Provided = {}): RuleGame
   }
   const g: RuleGame = { name, names, start, lets, moves, laws, source, read, letSrc: new Map(letForms), mods, params, compile: (f) => compileExpr(f, scope, 'expression') };
   // Fail early on bad arithmetic and unknown names: read every let and try every move once.
+  if (!check) return g;
   const ctx = context(g, start);
   lets.forEach((n) => read(n)!(ctx));
   for (const m of moves) applyMove(g, start, m.name);
