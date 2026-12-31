@@ -152,6 +152,129 @@ export function skillQuestions(g: CheapGraph, sample: number[], raw: number[][],
   const runs = runFeatures(L, goal);
   for (const f of runs.point) add(f, true, cap + 4);
   for (const f of runs.plain) add(f, false);
+  // Day 58: where every move adds a constant to the cells modulo one prime, the presses that win
+  for (const f of linearFeatures(g, sample, raw, goal)) add(f, true, Infinity);
+}
+
+/**
+ * Day 58: games where every move adds a fixed amount to some cells modulo one prime p, from every position
+ * (lamps that flip, dials that turn). A player who reads such rules can solve for the presses that win: a
+ * system of linear equations modulo p, one per cell. Two runs a day apart, a red team's wired lamps and a
+ * designer's ring of 18 lamps, scored 7.6 and 7.7 because a depth-8 tree cannot say "the parity of these
+ * nine lamps". The learner may now ask it: the first move, in name order, in the fewest presses that win
+ * (as a move number), and how many presses that takes. Only for a game with one won position.
+ */
+export function linearFeatures(g: CheapGraph, sample: number[], raw: number[][], goal: number[] | undefined): Feature[] {
+  const M = g.moves.length, L = raw[0]?.length ?? 0, vecs = g.vecs;
+  if (!goal || !vecs || M < 2 || L === 0 || M > 64 || L > 64) return [];
+  let wins = 0;
+  for (let s = 0; s < g.count && wins < 2; s++) if (g.won[s]) wins++;
+  if (wins !== 1) return [];
+  // the modulus: every cell a move changes runs over 0..p-1 for one prime p
+  const lo = raw[0].slice(), hi = raw[0].slice();
+  for (const x of raw) for (let k = 0; k < L; k++) { if (x[k] < lo[k]) lo[k] = x[k]; if (x[k] > hi[k]) hi[k] = x[k]; }
+  const probe = sample.slice(0, 2000);
+  const delta: number[][] = [];
+  let p = 0;
+  for (let m = 0; m < M; m++) {
+    const s0 = probe[0], t0 = g.edges[s0 * M + m];
+    if (t0 < 0) return [];
+    delta.push(vecs[t0]!.map((v, k) => v - vecs[s0]![k]));
+  }
+  for (let k = 0; k < L; k++) {
+    if (!delta.some((d) => d[k] !== 0)) continue;
+    if (lo[k] !== 0) return [];
+    const r = hi[k] + 1;
+    if (p === 0) p = r;
+    else if (p !== r) return [];
+  }
+  if (p < 2 || p > 31 || ![2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31].includes(p)) return [];
+  const mod = (v: number) => ((v % p) + p) % p;
+  for (let m = 0; m < M; m++) delta[m] = delta[m].map(mod);
+  for (const s of probe) {
+    const x = vecs[s]!;
+    for (let m = 0; m < M; m++) {
+      const t = g.edges[s * M + m];
+      if (t < 0) return [];
+      const y = vecs[t]!;
+      for (let k = 0; k < L; k++) if (mod(y[k] - x[k]) !== delta[m][k]) return [];
+    }
+  }
+  // Row-reduce [A | I] where A is L x M (column m = delta[m]); E A = R, so A x = b becomes R x = E b.
+  const A = Array.from({ length: L }, (_, k) => Array.from({ length: M }, (_, m) => delta[m][k]));
+  const E: number[][] = Array.from({ length: L }, (_, k) => Array.from({ length: L }, (_, j) => (j === k ? 1 : 0)));
+  const inv = (a: number) => { for (let b = 1; b < p; b++) if ((a * b) % p === 1) return b; return 0; };
+  const pivots: number[] = [];
+  let row = 0;
+  for (let c = 0; c < M && row < L; c++) {
+    let r = row;
+    while (r < L && A[r][c] === 0) r++;
+    if (r === L) continue;
+    [A[row], A[r]] = [A[r], A[row]];
+    [E[row], E[r]] = [E[r], E[row]];
+    const f = inv(A[row][c]);
+    A[row] = A[row].map((v) => (v * f) % p);
+    E[row] = E[row].map((v) => (v * f) % p);
+    for (let i = 0; i < L; i++) {
+      if (i === row || A[i][c] === 0) continue;
+      const t = A[i][c];
+      A[i] = A[i].map((v, j) => mod(v - t * A[row][j]));
+      E[i] = E[i].map((v, j) => mod(v - t * E[row][j]));
+    }
+    pivots.push(c);
+    row++;
+  }
+  const rank = pivots.length;
+  const free = Array.from({ length: M }, (_, c) => c).filter((c) => !pivots.includes(c));
+  // kernel: for each free column f, x_f = 1 and x_pivot(i) = -A[i][f]
+  const kernel = free.map((f) => { const v = new Array(M).fill(0); v[f] = 1; pivots.forEach((c, i) => { v[c] = mod(-A[i][f]); }); return v; });
+  const weight = (x: number[]) => x.reduce((a, b) => a + b, 0);
+  const exhaustive = Math.pow(p, kernel.length) <= 4096;
+  const solve = (pos: number[]): number[] | null => {
+    const b = goal.map((v, k) => mod(v - pos[k]));
+    const c = E.map((e) => mod(e.reduce((a, v, j) => a + v * b[j], 0)));
+    for (let i = rank; i < L; i++) if (c[i] !== 0) return null;
+    const x0 = new Array(M).fill(0);
+    pivots.forEach((col, i) => { x0[col] = c[i]; });
+    if (!kernel.length) return x0;
+    let best = x0, bw = weight(x0);
+    if (exhaustive) {
+      const t = new Array(kernel.length).fill(0);
+      for (;;) {
+        let i = 0;
+        while (i < t.length && ++t[i] === p) t[i++] = 0;
+        if (i === t.length) break;
+        const x = x0.map((v, m) => mod(v + kernel.reduce((a, kv, j) => a + t[j] * kv[m], 0)));
+        const w = weight(x);
+        if (w < bw) { bw = w; best = x; }
+      }
+      return best;
+    }
+    for (let pass = 0, better = true; pass < 6 && better; pass++) {
+      better = false;
+      for (const v of kernel) for (let t = 1; t < p; t++) {
+        const x = best.map((u, m) => mod(u + t * v[m]));
+        const w = weight(x);
+        if (w < bw) { bw = w; best = x; better = true; }
+      }
+    }
+    return best;
+  };
+  const order = naturalOrder(g.moves);
+  const first = new Map<number[], number>(), presses = new Map<number[], number>();
+  raw.forEach((x, i) => {
+    if ((i & 1023) === 0) pulse();
+    const sol = solve(x);
+    if (!sol) return;
+    const r = order.findIndex((m) => sol[m] !== 0);
+    first.set(x, r);
+    presses.set(x, weight(sol));
+  });
+  if (!first.size) return [];
+  return [
+    { text: '(the first move in the fewest presses that win, solving the moves as sums mod ' + p + ')', at: (x) => first.get(x) ?? -1 },
+    { text: '(the fewest presses that win, solving the moves as sums mod ' + p + ')', at: (x) => presses.get(x) ?? -1 },
+  ];
 }
 
 /** For cells whose values are cell numbers (1..L or 0..L-1): p<p_k>, and with a won position, home(p_k) and p<home(p_k)>. */
