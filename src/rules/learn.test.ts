@@ -224,3 +224,30 @@ describe('day 63: a carried target restarts where a family is cut', () => {
     expect(first.at(x)).toBe(4);
   });
 });
+
+describe('day 64: presses counted in clicks along the cycle of each cell', () => {
+  it('on dials whose faces run 0, 2, 3, 1 (mod 4), names a best move everywhere', async () => {
+    const { cyclicFeatures, linearFeatures } = await import('./questions');
+    const L = 4, next = [2, 0, 3, 1]; // face v turns to next[v]: 0 -> 2 -> 3 -> 1 -> 0
+    const enc = (f: number[]) => f.reduce((a, v, k) => a + v * 4 ** k, 0);
+    const dec = (s: number) => Array.from({ length: L }, (_, k) => Math.floor(s / 4 ** k) % 4);
+    // pressing dial k turns every other dial one click
+    const press = (s: number, k: number) => enc(dec(s).map((v, j) => (j === k ? v : next[v])));
+    const g = graph(4 ** L, L, press, (s) => s === 0, dec);
+    g.moves = Array.from({ length: L }, (_, k) => `p${k + 1}`);
+    const sample = Array.from({ length: 4 ** L - 1 }, (_, i) => i + 1), raw = sample.map((s) => g.vecs![s]!);
+    const goal = new Array(L).fill(0);
+    expect(linearFeatures(g, sample, raw, goal)).toEqual([]);
+    const [first, presses] = cyclicFeatures(g, sample, raw, goal);
+    const dist = new Map<number, number>([[0, 0]]);
+    for (let q = [0], d = 1; q.length; d++) {
+      const nq: number[] = [];
+      for (const s of q) for (let t = 0; t < 4 ** L; t++) if (!dist.has(t) && Array.from({ length: L }, (_, k) => press(t, k)).includes(s)) { dist.set(t, d); nq.push(t); }
+      q = nq;
+    }
+    sample.forEach((s, i) => {
+      expect(presses.at(raw[i])).toBe(dist.get(s));
+      expect(dist.get(press(s, first.at(raw[i])))).toBe(dist.get(s)! - 1);
+    });
+  });
+});

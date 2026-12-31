@@ -1,0 +1,7 @@
+- Scores of one game swing from 0.00 to 7.4 bits between splits (e.g. c1: 7.32 0.00 0.00 4.64 7.48), so comparing two variants needs all five splits, about 30 s each; --seeds 1 misleads often.
+- A depth run of 4+ games with five splits takes over 2 minutes and prints nothing on stdout until the end (only stderr progress), so piping through grep hid the progress lines and hit my 120 s shell timeout once.
+- `rules rule` with a :where that is never true stops with "(min ...) is empty and has no :else" instead of reporting the positions where the rule found no move, so a sign mistake in my rule gave no clue which positions failed.
+- There is no bitwise xor (or bit-test) operator: a Hamming-code win condition needed (mod (floor (/ k (pow 2 b))) 2) inside a double loop, 97 tokens for one let.
+- A non-numeric dial order (0→2→3→1) can only be written as an (at v 2 0 3 1) table, and :mod cannot be combined with such a cycle, so "turn one click" has no shorter spelling.
+- (param n 8 w 2) costs tokens even when the param only sweeps sizes, so I had to strip params out of the final file and lost the ability to --set it.
+- The tool reports "best gain" per split but does not flag that a 7-bit score came from a tree that closes only 14% of the gap; I had to read the split lines to notice.

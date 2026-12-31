@@ -1,0 +1,12 @@
+- Moves are numbered by sorted name, not by declaration: a move `d` came before `x1`..`x14`, so my `rules rule` expression was off by one and the only clue was "it chose d".
+- I could declare a state `w` and a move `w` with no warning; I then had to rename the move because it wasn't clear which one `w` meant inside --move.
+- `--let "(let t9 2 t<k> ... :for k 1 8)"` fails with "A let name is defined twice" (each member needed its own --let), and `t<n+1>` with a param failed with "Unknown name".
+- A let family `st<k> :for k 2 14` plus a separate `st1` gave a wrong count in `(count st<k> :for k 1 14)`, with no error; I only found it by probing values through --move.
+- There's no command to print a let's value at a position. To debug a count I had to return it as a move number and read "it chose xN".
+- An inner `(for j ... :where <reads the position> ...)` fails with "Unknown name 'c1' in (for ...)"; the message doesn't say that :where in a move loop can't read state.
+- `:for` has no step, so paths on odd/even cells (which hide the learner's whole-row ascent count) need `c<k+2*m>` built names. That cost 97 tokens, against 79 for contiguous paths.
+- 2D names `c<r><k>` are the only way to interleave two rows in declaration order, and they cost about 2 tokens per use. The interleaved version learnt more slowly (about 5.75 bits on one split) but came to 97 tokens.
+- With the 80-token limit, three paths (86 tokens) and interleaved rows (97 tokens) were out of reach; the guard and the won condition took most of the budget.
+- There are no bitwise integer operators. XOR-mask games need mod/floor expressions, and the learner then gets those as ready-made bit features.
+- A 5-split measurement of a 131k-position game takes 80-130 s, more than the 2-minute foreground limit, so each candidate had to run in the background.
+- Only the questions at the cut depth (at most 63 at depth 6) count. Any default leaf that names a good move (here "first rock" or the carried-target feature) raises the depth-0 gain. That pushes the depth-6 share above 90%, so the cut stayed at depth 6 and no design could go past about 6 bits.
